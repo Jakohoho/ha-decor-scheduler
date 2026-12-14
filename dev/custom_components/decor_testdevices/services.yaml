@@ -1,0 +1,47 @@
+set_behavior:
+  fields:
+    entity_id:
+      example: switch.a_stern
+      selector:
+        entity:
+          integration: decor_testdevices
+          multiple: true
+    echo_delay_s:
+      example: 8
+      selector:
+        number:
+          min: 0
+          max: 600
+          unit_of_measurement: s
+    intermediate:
+      selector:
+        boolean:
+    available:
+      selector:
+        boolean:
+    drop_context:
+      selector:
+        boolean:
+    fail:
+      selector:
+        boolean:
+press:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: decor_testdevices
+          multiple: true
+    state:
+      required: true
+      selector:
+        select:
+          options: ["on", "off"]
+reset:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          integration: decor_testdevices
+          multiple: true

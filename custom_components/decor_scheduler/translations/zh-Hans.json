@@ -1,0 +1,256 @@
+{
+  "title": "Decor Scheduler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "设置 Decor Scheduler",
+        "description": "Decor Scheduler 根据时间计划、日出日落和在家状态控制装饰插座和灯光。设置完成后，在“装饰”面板中创建群组。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Decor Scheduler 已设置，只能添加一个实例。"
+    }
+  },
+  "device": {
+    "central": {
+      "name": "Decor Scheduler"
+    }
+  },
+  "entity": {
+    "switch": {
+      "master": {
+        "name": "自动模式（所有群组）"
+      },
+      "automation": {
+        "name": "自动模式"
+      },
+      "subgroup_automation": {
+        "name": "{subgroup}的自动模式"
+      },
+      "decor": {
+        "name": "装饰"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "状态",
+        "state": {
+          "problem": "异常",
+          "paused": "已暂停",
+          "off_season": "不在装饰季范围内",
+          "temporary": "临时开关",
+          "away": "关闭：无人在家",
+          "early_off": "提前关闭：有人在家",
+          "manual_on": "手动模式（开）",
+          "manual_off": "手动模式（关）",
+          "partly_manual": "部分设备处于手动模式",
+          "switching": "正在切换",
+          "on_schedule": "开启",
+          "off_schedule": "关闭",
+          "not_today": "今天没有时间段",
+          "no_devices": "无设备"
+        }
+      },
+      "next_switch": {
+        "name": "下次切换"
+      },
+      "last_switch": {
+        "name": "上次切换"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "异常"
+      },
+      "in_window": {
+        "name": "在时间段内"
+      }
+    }
+  },
+  "exceptions": {
+    "store_too_new": {
+      "message": "已保存的数据来自更高版本的 Decor Scheduler。请更新集成或恢复备份。"
+    },
+    "store_invalid": {
+      "message": "已保存的数据无效：{error}。请恢复备份，原有数据未被覆盖。"
+    },
+    "store_missing": {
+      "message": "已保存的配置缺失或损坏。请恢复备份，系统未用空配置替换原配置。"
+    },
+    "stale_revision": {
+      "message": "群组已变更，请重新加载后重试。"
+    },
+    "invalid_group": {
+      "message": "群组无效：{problems}"
+    },
+    "device_conflict": {
+      "message": "有设备已在其他活动群组中：{detail}"
+    },
+    "duration_or_until": {
+      "message": "请二选一：指定时长或结束时间。"
+    },
+    "until_in_past": {
+      "message": "结束时间必须晚于当前时间。"
+    },
+    "group_archived": {
+      "message": "无法修改已归档的群组，请先恢复。"
+    },
+    "unknown_group": {
+      "message": "群组不存在。"
+    },
+    "wrong_target": {
+      "message": "此操作不适用于该实体。"
+    },
+    "not_loaded": {
+      "message": "Decor Scheduler 尚未加载。"
+    },
+    "unknown_issue": {
+      "message": "未知的修复项。"
+    },
+    "invalid_config": {
+      "message": "配置无效：{errors}"
+    },
+    "unknown_member": {
+      "message": "此群组中没有该设备。"
+    },
+    "unknown_subgroup": {
+      "message": "子群组不存在。"
+    },
+    "unknown_template": {
+      "message": "模板不存在。"
+    },
+    "unknown_history": {
+      "message": "历史记录中已没有此配置版本。"
+    },
+    "same_group": {
+      "message": "设备已在此群组中。"
+    },
+    "no_dawn": {
+      "message": "今天没有清晨（日出后30分钟），无法暂停至该时间。"
+    },
+    "group_or_config": {
+      "message": "请提供群组或配置草稿。"
+    },
+    "entity_required": {
+      "message": "请选择替换设备。"
+    },
+    "revision_required": {
+      "message": "请提供当前配置版本。"
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "群组{group}中有设备缺失",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "设备{name}缺失",
+            "description": "Home Assistant 中已找不到{entity_id}。群组中的其他设备会继续运行。",
+            "menu_options": {
+              "remove": "从群组移除",
+              "replace": "替换为其他设备"
+            }
+          },
+          "replace": {
+            "title": "替换设备",
+            "description": "新设备将沿用装饰名称、子群组和位置。",
+            "data": {
+              "entity_id": "新设备"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "此设备已在此群组或其他活动群组中。",
+          "invalid_group": "无法使用此设备。只能选择不属于 Decor Scheduler 的开关和灯光。",
+          "unknown_member": "此设备已不属于该群组。"
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler 尚未加载。请重载集成后重试。"
+        }
+      }
+    },
+    "member_conflict": {
+      "title": "设备重叠：{entity_id}和{other_entity_id}",
+      "description": "{entity_id}（群组{group}）和{other_entity_id}（群组{other_group}）包含相同的设备，例如修改 Home Assistant 群组后可能出现这种情况。请从其中一个群组移除该设备。"
+    },
+    "entity_replaced": {
+      "title": "{entity_id}现在对应另一台设备（群组{group}）",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name}还是原来的设备吗？",
+            "description": "{entity_id}现在对应另一台设备。确认前，群组不会切换它。",
+            "menu_options": {
+              "confirm": "是，使用此设备",
+              "remove": "从群组移除",
+              "replace": "替换为其他设备"
+            }
+          },
+          "replace": {
+            "title": "替换设备",
+            "description": "新设备将沿用装饰名称、子群组和位置。",
+            "data": {
+              "entity_id": "新设备"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "此设备已在此群组或其他活动群组中。",
+          "invalid_group": "无法使用此设备。只能选择不属于 Decor Scheduler 的开关和灯光。",
+          "unknown_member": "此设备已不属于该群组。"
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler 尚未加载。请重载集成后重试。"
+        }
+      }
+    }
+  },
+  "services": {
+    "switch_temporarily": {
+      "name": "临时开启或关闭",
+      "description": "临时开启或关闭群组中的所有设备。结束后按计划运行；若群组不受控，则恢复原状态。",
+      "fields": {
+        "state": {
+          "name": "状态",
+          "description": "开启（真）或关闭（假）。"
+        },
+        "duration": {
+          "name": "时长",
+          "description": "持续时长。时长与结束时间二选一。"
+        },
+        "until": {
+          "name": "截止时间",
+          "description": "结束日期和时间。时长与结束时间二选一。"
+        }
+      }
+    },
+    "pause": {
+      "name": "暂停自动模式",
+      "description": "暂时暂停群组的自动模式。",
+      "fields": {
+        "duration": {
+          "name": "时长",
+          "description": "持续时长。时长与结束时间二选一。"
+        },
+        "until": {
+          "name": "截止时间",
+          "description": "结束日期和时间。时长与结束时间二选一。"
+        }
+      }
+    },
+    "clear_override": {
+      "name": "恢复自动模式",
+      "description": "结束群组设备的手动模式。"
+    },
+    "get_plan": {
+      "name": "获取计划",
+      "description": "返回群组指定日期的计划切换时间。",
+      "fields": {
+        "date": {
+          "name": "日期",
+          "description": "要查询的日期，默认为今天。"
+        }
+      }
+    }
+  }
+}

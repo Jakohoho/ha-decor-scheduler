@@ -1,0 +1,256 @@
+{
+  "title": "Deko-Zeitplan",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Deko-Zeitplan einrichten",
+        "description": "Der Deko-Zeitplan schaltet Deko-Steckdosen und -Lampen nach Zeitplan, Sonne und Anwesenheit. Die Gruppen richtest du nach der Einrichtung im Bereich „Deko“ ein."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Der Deko-Zeitplan ist schon eingerichtet. Es ist nur eine Instanz möglich."
+    }
+  },
+  "device": {
+    "central": {
+      "name": "Deko-Zeitplan"
+    }
+  },
+  "entity": {
+    "switch": {
+      "master": {
+        "name": "Automatik (alle Gruppen)"
+      },
+      "automation": {
+        "name": "Automatik"
+      },
+      "subgroup_automation": {
+        "name": "Automatik {subgroup}"
+      },
+      "decor": {
+        "name": "Deko"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "problem": "Störung",
+          "paused": "Pausiert",
+          "off_season": "Außerhalb der Saison",
+          "temporary": "Vorübergehend",
+          "away": "Aus – niemand da",
+          "early_off": "Früher aus – jemand da",
+          "manual_on": "Von Hand (an)",
+          "manual_off": "Von Hand (aus)",
+          "partly_manual": "Teilweise von Hand",
+          "switching": "Schaltet gerade",
+          "on_schedule": "An",
+          "off_schedule": "Aus",
+          "not_today": "Heute kein Fenster",
+          "no_devices": "Keine Geräte"
+        }
+      },
+      "next_switch": {
+        "name": "Nächste Schaltung"
+      },
+      "last_switch": {
+        "name": "Letzte Schaltung"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Probleme"
+      },
+      "in_window": {
+        "name": "Im Zeitfenster"
+      }
+    }
+  },
+  "exceptions": {
+    "store_too_new": {
+      "message": "Die gespeicherten Daten stammen von einer neueren Version des Deko-Zeitplans. Aktualisiere die Integration oder spiele ein Backup ein."
+    },
+    "store_invalid": {
+      "message": "Die gespeicherten Daten sind ungültig: {error}. Spiele ein Backup ein; es wurde nichts überschrieben."
+    },
+    "store_missing": {
+      "message": "Die gespeicherte Konfiguration fehlt oder war beschädigt. Spiele ein Backup ein; es wurde nicht durch eine leere Konfiguration ersetzt."
+    },
+    "stale_revision": {
+      "message": "Die Gruppe wurde inzwischen geändert. Neu laden und erneut versuchen."
+    },
+    "invalid_group": {
+      "message": "Die Gruppe ist ungültig: {problems}"
+    },
+    "device_conflict": {
+      "message": "Ein Gerät steckt schon in einer anderen aktiven Gruppe: {detail}"
+    },
+    "duration_or_until": {
+      "message": "Gib entweder eine Dauer oder eine Endzeit an."
+    },
+    "until_in_past": {
+      "message": "Die Endzeit muss in der Zukunft liegen."
+    },
+    "group_archived": {
+      "message": "Eine archivierte Gruppe lässt sich nicht ändern. Stelle sie zuerst wieder her."
+    },
+    "unknown_group": {
+      "message": "Die Gruppe gibt es nicht."
+    },
+    "wrong_target": {
+      "message": "Diese Aktion passt nicht zu dieser Entität."
+    },
+    "not_loaded": {
+      "message": "Der Deko-Zeitplan ist nicht geladen."
+    },
+    "unknown_issue": {
+      "message": "Unbekannte Reparatur."
+    },
+    "invalid_config": {
+      "message": "Die Konfiguration ist ungültig: {errors}"
+    },
+    "unknown_member": {
+      "message": "Das Gerät gibt es in dieser Gruppe nicht."
+    },
+    "unknown_subgroup": {
+      "message": "Die Untergruppe gibt es nicht."
+    },
+    "unknown_template": {
+      "message": "Die Vorlage gibt es nicht."
+    },
+    "unknown_history": {
+      "message": "Dieser Konfigurationsstand ist nicht mehr in der Historie."
+    },
+    "same_group": {
+      "message": "Das Gerät ist schon in dieser Gruppe."
+    },
+    "no_dawn": {
+      "message": "Heute gibt es keinen Tagesanbruch (Sonnenaufgang + 30 min), bis zu dem pausiert werden könnte."
+    },
+    "group_or_config": {
+      "message": "Entweder eine Gruppe oder eine Entwurfskonfiguration angeben."
+    },
+    "entity_required": {
+      "message": "Ein Ersatzgerät ist nötig."
+    },
+    "revision_required": {
+      "message": "Die aktuelle Revision ist nötig."
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "Gerät fehlt in Gruppe {group}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Gerät {name} fehlt",
+            "description": "{entity_id} gibt es in Home Assistant nicht mehr. Die übrigen Geräte der Gruppe laufen weiter.",
+            "menu_options": {
+              "remove": "Aus der Gruppe entfernen",
+              "replace": "Durch ein anderes Gerät ersetzen"
+            }
+          },
+          "replace": {
+            "title": "Gerät ersetzen",
+            "description": "Das neue Gerät übernimmt Deko-Name, Untergruppe und Position.",
+            "data": {
+              "entity_id": "Neues Gerät"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "Dieses Gerät ist schon in dieser oder einer anderen aktiven Gruppe.",
+          "invalid_group": "Dieses Gerät kann nicht verwendet werden (nur Schalter und Lichter, die nicht zu Deko-Zeitplan gehören).",
+          "unknown_member": "Das Gerät gehört nicht mehr zur Gruppe."
+        },
+        "abort": {
+          "not_loaded": "Deko-Zeitplan ist nicht geladen. Integration neu laden und erneut versuchen."
+        }
+      }
+    },
+    "member_conflict": {
+      "title": "Geräte überschneiden sich: {entity_id} und {other_entity_id}",
+      "description": "{entity_id} (Gruppe {group}) und {other_entity_id} (Gruppe {other_group}) teilen sich Geräte, z. B. weil eine Home-Assistant-Gruppe geändert wurde. Nimm das Gerät aus einer der Gruppen."
+    },
+    "entity_replaced": {
+      "title": "Anderes Gerät hinter {entity_id} (Gruppe {group})",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Ist {name} noch das richtige Gerät?",
+            "description": "Unter {entity_id} steckt jetzt ein anderes Gerät. Bis zur Bestätigung schaltet die Gruppe es nicht.",
+            "menu_options": {
+              "confirm": "Ja, dieses Gerät verwenden",
+              "remove": "Aus der Gruppe entfernen",
+              "replace": "Durch ein anderes Gerät ersetzen"
+            }
+          },
+          "replace": {
+            "title": "Gerät ersetzen",
+            "description": "Das neue Gerät übernimmt Deko-Name, Untergruppe und Position.",
+            "data": {
+              "entity_id": "Neues Gerät"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "Dieses Gerät ist schon in dieser oder einer anderen aktiven Gruppe.",
+          "invalid_group": "Dieses Gerät kann nicht verwendet werden (nur Schalter und Lichter, die nicht zu Deko-Zeitplan gehören).",
+          "unknown_member": "Das Gerät gehört nicht mehr zur Gruppe."
+        },
+        "abort": {
+          "not_loaded": "Deko-Zeitplan ist nicht geladen. Integration neu laden und erneut versuchen."
+        }
+      }
+    }
+  },
+  "services": {
+    "switch_temporarily": {
+      "name": "Vorübergehend schalten",
+      "description": "Schaltet alle Geräte der Gruppe für eine Weile an oder aus. Danach gilt wieder der Plan, wenn die Gruppe gesteuert wird, sonst der Zustand davor.",
+      "fields": {
+        "state": {
+          "name": "Zustand",
+          "description": "An (wahr) oder aus (falsch)."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange. Entweder Dauer oder Endzeit."
+        },
+        "until": {
+          "name": "Bis",
+          "description": "Endzeit. Entweder Dauer oder Endzeit."
+        }
+      }
+    },
+    "pause": {
+      "name": "Automatik pausieren",
+      "description": "Pausiert die Automatik der Gruppe für eine Weile.",
+      "fields": {
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange. Entweder Dauer oder Endzeit."
+        },
+        "until": {
+          "name": "Bis",
+          "description": "Endzeit. Entweder Dauer oder Endzeit."
+        }
+      }
+    },
+    "clear_override": {
+      "name": "Zurück zur Automatik",
+      "description": "Beendet den Handbetrieb für die Geräte der Gruppe."
+    },
+    "get_plan": {
+      "name": "Plan abrufen",
+      "description": "Liefert die geplanten Schaltzeiten der Gruppe für einen Tag.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Plans. Standard: heute."
+        }
+      }
+    }
+  }
+}

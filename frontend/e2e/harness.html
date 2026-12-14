@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Decor Scheduler panel harness</title>
+    <style>
+      html, body { margin: 0; height: 100%; }
+      body { background: var(--primary-background-color); font-family: Roboto, sans-serif; }
+      decor-scheduler-panel { display: block; height: 100vh; }
+      /* HA-Theme (hell/dunkel) – nur Variablen, wie sie HA setzt */
+      body.light { --primary-color: #3f51b5; --primary-background-color: #eef2f8; --card-background-color: #fff; --primary-text-color: #1b2442; --secondary-text-color: #5a6480; --divider-color: #d9deea; --warning-color: #b26a00; --error-color: #b3261e; --success-color: #2e7d32; --text-primary-color: #fff; }
+      body.dark { --primary-color: #8c9eff; --primary-background-color: #101522; --card-background-color: #1b2233; --primary-text-color: #e7ebf7; --secondary-text-color: #9aa5c4; --divider-color: #333d57; --warning-color: #ffb74d; --error-color: #ff8a80; --success-color: #81c784; --text-primary-color: #101522; }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./harness.js"></script>
+  </body>
+</html>

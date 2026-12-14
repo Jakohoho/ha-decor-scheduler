@@ -1,0 +1,2173 @@
+{
+ "config": {
+  "archived": [
+   {
+    "id": "alt",
+    "members": [
+     {
+      "decor_name": "",
+      "entity_id": "light.altlast",
+      "id": "m0",
+      "order": 0,
+      "subgroup_id": null
+     }
+    ],
+    "name": "Weihnachten 2025",
+    "occasion": "weihnachten",
+    "pattern": {
+     "off": {
+      "interval": null,
+      "jitter_min": 0,
+      "like_on": true,
+      "mode": "simultaneous",
+      "reverse": false
+     },
+     "on": {
+      "interval": null,
+      "jitter_min": 0,
+      "mode": "simultaneous"
+     }
+    },
+    "presence": {
+     "early_off_at": null,
+     "mode": "none",
+     "sources": []
+    },
+    "season": null,
+    "subgroups": [],
+    "windows": [
+     {
+      "end": {
+       "not_after": null,
+       "not_before": null,
+       "time": "23:00",
+       "type": "time"
+      },
+      "end_next_day": false,
+      "id": "a",
+      "label": "",
+      "start": {
+       "not_after": null,
+       "not_before": null,
+       "time": "18:00",
+       "type": "time"
+      },
+      "weekdays": null
+     }
+    ]
+   }
+  ],
+  "groups": [
+   {
+    "id": "stube",
+    "members": [
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "id": "m0",
+      "order": 0,
+      "subgroup_id": null
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "id": "m1",
+      "order": 1,
+      "subgroup_id": null
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "id": "m2",
+      "order": 2,
+      "subgroup_id": null
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "id": "m3",
+      "order": 3,
+      "subgroup_id": "balkon"
+     }
+    ],
+    "name": "Weihnachten Stube",
+    "occasion": "weihnachten",
+    "pattern": {
+     "off": {
+      "interval": null,
+      "jitter_min": 0,
+      "like_on": true,
+      "mode": "simultaneous",
+      "reverse": false
+     },
+     "on": {
+      "interval": null,
+      "jitter_min": 0,
+      "mode": "simultaneous"
+     }
+    },
+    "presence": {
+     "early_off_at": null,
+     "mode": "only_when_present",
+     "sources": [
+      {
+       "absent_after_min": null,
+       "entity_id": "person.alex",
+       "kind": "tracker",
+       "present_when_on": true
+      }
+     ]
+    },
+    "season": null,
+    "subgroups": [
+     {
+      "early_end": {
+       "abend": {
+        "minutes": 120,
+        "type": "before_end"
+       }
+      },
+      "excluded_windows": [],
+      "id": "balkon",
+      "name": "Balkon",
+      "presence": "inherit",
+      "presence_config": null
+     }
+    ],
+    "windows": [
+     {
+      "end": {
+       "event": "sunrise",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": 30,
+       "type": "sun"
+      },
+      "end_next_day": false,
+      "id": "frueh",
+      "label": "",
+      "start": {
+       "not_after": null,
+       "not_before": null,
+       "time": "05:00",
+       "type": "time"
+      },
+      "weekdays": null
+     },
+     {
+      "end": {
+       "not_after": null,
+       "not_before": null,
+       "time": "01:00",
+       "type": "time"
+      },
+      "end_next_day": true,
+      "id": "abend",
+      "label": "",
+      "start": {
+       "event": "sunset",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": -30,
+       "type": "sun"
+      },
+      "weekdays": null
+     }
+    ]
+   },
+   {
+    "id": "flur",
+    "members": [
+     {
+      "decor_name": "",
+      "entity_id": "light.flur",
+      "id": "m0",
+      "order": 0,
+      "subgroup_id": null
+     }
+    ],
+    "name": "Winter Flur",
+    "occasion": "winter",
+    "pattern": {
+     "off": {
+      "interval": null,
+      "jitter_min": 0,
+      "like_on": true,
+      "mode": "simultaneous",
+      "reverse": false
+     },
+     "on": {
+      "interval": null,
+      "jitter_min": 0,
+      "mode": "simultaneous"
+     }
+    },
+    "presence": {
+     "early_off_at": null,
+     "mode": "none",
+     "sources": []
+    },
+    "season": null,
+    "subgroups": [],
+    "windows": [
+     {
+      "end": {
+       "event": "sunrise",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": 30,
+       "type": "sun"
+      },
+      "end_next_day": true,
+      "id": "nacht",
+      "label": "",
+      "start": {
+       "event": "sunset",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": -30,
+       "type": "sun"
+      },
+      "weekdays": null
+     }
+    ]
+   }
+  ],
+  "revision": 1,
+  "settings": {
+   "dawn_rule": true,
+   "echo_s": 45,
+   "history_days": 14,
+   "settle_s": 60
+  },
+  "version": 1
+ },
+ "explain": {
+  "assignments": [
+   {
+    "archived": false,
+    "decor_name": "Fenstersterne",
+    "group_id": "stube",
+    "group_name": "Weihnachten Stube",
+    "member_id": "m0",
+    "subgroup_id": null
+   }
+  ],
+  "chains": [
+   {
+    "chain": [
+     {
+      "name": "exists",
+      "result": "passed",
+      "stage": 1
+     },
+     {
+      "name": "temporary",
+      "result": "passed",
+      "stage": 2
+     },
+     {
+      "name": "controlled",
+      "result": "passed",
+      "stage": 3
+     },
+     {
+      "name": "manual",
+      "result": "passed",
+      "stage": 4
+     },
+     {
+      "name": "window",
+      "result": "passed",
+      "stage": 5
+     },
+     {
+      "name": "early_end",
+      "result": "passed",
+      "stage": 6
+     },
+     {
+      "name": "presence",
+      "result": "passed",
+      "stage": 7
+     },
+     {
+      "name": "on",
+      "result": "applies",
+      "stage": 8
+     }
+    ],
+    "control": {
+     "controlled": true,
+     "reason": null,
+     "until": null
+    },
+    "decision": {
+     "code": "on_schedule",
+     "extra": {},
+     "notes": [],
+     "stage": 8,
+     "target": true,
+     "until": "2026-12-12T00:00:00+00:00"
+    },
+    "group_id": "stube",
+    "group_name": "Weihnachten Stube",
+    "member": {
+     "decision": {
+      "code": "on_schedule",
+      "extra": {},
+      "notes": [],
+      "stage": 8,
+      "target": true,
+      "until": "2026-12-12T00:00:00+00:00"
+     },
+     "decor_name": "Fenstersterne",
+     "entity_id": "light.fenster",
+     "execution": null,
+     "exists": true,
+     "id": "m0",
+     "name": "fenster",
+     "order": 0,
+     "override": null,
+     "state": "on",
+     "subgroup_id": null,
+     "temporary": null
+    },
+    "next_edges": [
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "off",
+      "time": "2026-12-11T23:00:00+01:00",
+      "window": "abend"
+     }
+    ],
+    "presence": "present"
+   }
+  ],
+  "entity_id": "light.fenster",
+  "evaluated_at": "2026-12-11T15:31:00+00:00"
+ },
+ "explain_manual": {
+  "assignments": [
+   {
+    "archived": false,
+    "decor_name": "Baum Stube",
+    "group_id": "stube",
+    "group_name": "Weihnachten Stube",
+    "member_id": "m1",
+    "subgroup_id": null
+   }
+  ],
+  "chains": [
+   {
+    "chain": [
+     {
+      "name": "exists",
+      "result": "passed",
+      "stage": 1
+     },
+     {
+      "name": "temporary",
+      "result": "passed",
+      "stage": 2
+     },
+     {
+      "name": "controlled",
+      "result": "passed",
+      "stage": 3
+     },
+     {
+      "name": "manual",
+      "result": "applies",
+      "stage": 4
+     },
+     {
+      "name": "window",
+      "result": "not_reached",
+      "stage": 5
+     },
+     {
+      "name": "early_end",
+      "result": "not_reached",
+      "stage": 6
+     },
+     {
+      "name": "presence",
+      "result": "not_reached",
+      "stage": 7
+     },
+     {
+      "name": "on",
+      "result": "not_reached",
+      "stage": 8
+     }
+    ],
+    "control": {
+     "controlled": true,
+     "reason": null,
+     "until": null
+    },
+    "decision": {
+     "code": "manual",
+     "extra": {
+      "since": "2026-12-11T15:30:00+00:00",
+      "source": "user:user1"
+     },
+     "notes": [],
+     "stage": 4,
+     "target": false,
+     "until": "2026-12-12T00:00:00+00:00"
+    },
+    "group_id": "stube",
+    "group_name": "Weihnachten Stube",
+    "member": {
+     "decision": {
+      "code": "manual",
+      "extra": {
+       "since": "2026-12-11T15:30:00+00:00",
+       "source": "user:user1"
+      },
+      "notes": [],
+      "stage": 4,
+      "target": false,
+      "until": "2026-12-12T00:00:00+00:00"
+     },
+     "decor_name": "Baum Stube",
+     "entity_id": "light.baum",
+     "execution": null,
+     "exists": true,
+     "id": "m1",
+     "name": "baum",
+     "order": 1,
+     "override": {
+      "since": "2026-12-11T15:30:00+00:00",
+      "source": "user:user1",
+      "state": false,
+      "until": "2026-12-12T00:00:00+00:00",
+      "user_id": "user1"
+     },
+     "state": "off",
+     "subgroup_id": null,
+     "temporary": null
+    },
+    "next_edges": [
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "off",
+      "time": "2026-12-11T23:00:00+01:00",
+      "window": "abend"
+     }
+    ],
+    "presence": "present"
+   }
+  ],
+  "entity_id": "light.baum",
+  "evaluated_at": "2026-12-11T15:31:00+00:00"
+ },
+ "history": [
+  {
+   "detail": "unavailable",
+   "group_id": "stube",
+   "kind": "unavailable",
+   "member_id": "m2",
+   "time": "2026-12-11T15:30:00+00:00"
+  },
+  {
+   "detail": "user:user1:off:switch_point",
+   "group_id": "stube",
+   "kind": "manual_detected",
+   "member_id": "m1",
+   "time": "2026-12-11T15:30:00+00:00"
+  },
+  {
+   "detail": "not_controlled:on",
+   "group_id": "flur",
+   "kind": "skipped",
+   "member_id": "m0",
+   "time": "2026-12-11T15:30:00+00:00"
+  },
+  {
+   "detail": "on:plan:on:abend",
+   "group_id": "stube",
+   "kind": "command",
+   "member_id": "m3",
+   "time": "2026-12-11T15:30:00+00:00"
+  },
+  {
+   "detail": "on:plan:on:abend",
+   "group_id": "stube",
+   "kind": "command",
+   "member_id": "m2",
+   "time": "2026-12-11T15:30:00+00:00"
+  },
+  {
+   "detail": "on:plan:on:abend",
+   "group_id": "stube",
+   "kind": "command",
+   "member_id": "m1",
+   "time": "2026-12-11T15:30:00+00:00"
+  },
+  {
+   "detail": "on:plan:on:abend",
+   "group_id": "stube",
+   "kind": "command",
+   "member_id": "m0",
+   "time": "2026-12-11T15:30:00+00:00"
+  },
+  {
+   "detail": "",
+   "group_id": "",
+   "kind": "ha_start",
+   "member_id": "",
+   "time": "2026-12-11T11:00:00+00:00"
+  }
+ ],
+ "restore_check": {
+  "blocked": false,
+  "conflicts": [],
+  "missing": [],
+  "would_switch": []
+ },
+ "search": {
+  "": [
+   {
+    "area": null,
+    "assignments": [
+     {
+      "archived": true,
+      "decor_name": "",
+      "group_id": "alt",
+      "group_name": "Weihnachten 2025",
+      "member_id": "m0",
+      "subgroup_id": null
+     }
+    ],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.altlast",
+    "exists": true,
+    "ha_group_members": null,
+    "line": null,
+    "name": "altlast",
+    "state": "off"
+   },
+   {
+    "area": null,
+    "assignments": [
+     {
+      "archived": false,
+      "decor_name": "",
+      "group_id": "stube",
+      "group_name": "Weihnachten Stube",
+      "member_id": "m3",
+      "subgroup_id": "balkon"
+     }
+    ],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.balkon",
+    "exists": true,
+    "ha_group_members": null,
+    "line": {
+     "code": "on_schedule",
+     "extra": {},
+     "notes": [],
+     "stage": 8,
+     "target": true,
+     "until": "2026-12-11T22:00:00+00:00"
+    },
+    "name": "balkon",
+    "state": "on"
+   },
+   {
+    "area": null,
+    "assignments": [
+     {
+      "archived": false,
+      "decor_name": "Baum Stube",
+      "group_id": "stube",
+      "group_name": "Weihnachten Stube",
+      "member_id": "m1",
+      "subgroup_id": null
+     }
+    ],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.baum",
+    "exists": true,
+    "ha_group_members": null,
+    "line": {
+     "code": "manual",
+     "extra": {
+      "since": "2026-12-11T15:30:00+00:00",
+      "source": "user:user1"
+     },
+     "notes": [],
+     "stage": 4,
+     "target": false,
+     "until": "2026-12-12T00:00:00+00:00"
+    },
+    "name": "baum",
+    "state": "off"
+   },
+   {
+    "area": null,
+    "assignments": [
+     {
+      "archived": false,
+      "decor_name": "Fenstersterne",
+      "group_id": "stube",
+      "group_name": "Weihnachten Stube",
+      "member_id": "m0",
+      "subgroup_id": null
+     }
+    ],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.fenster",
+    "exists": true,
+    "ha_group_members": null,
+    "line": {
+     "code": "on_schedule",
+     "extra": {},
+     "notes": [],
+     "stage": 8,
+     "target": true,
+     "until": "2026-12-12T00:00:00+00:00"
+    },
+    "name": "fenster",
+    "state": "on"
+   },
+   {
+    "area": null,
+    "assignments": [
+     {
+      "archived": false,
+      "decor_name": "",
+      "group_id": "flur",
+      "group_name": "Winter Flur",
+      "member_id": "m0",
+      "subgroup_id": null
+     }
+    ],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.flur",
+    "exists": true,
+    "ha_group_members": null,
+    "line": {
+     "code": "not_controlled",
+     "extra": {
+      "reason": "paused"
+     },
+     "notes": [],
+     "stage": 3,
+     "target": null,
+     "until": null
+    },
+    "name": "flur",
+    "state": "off"
+   },
+   {
+    "area": null,
+    "assignments": [],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.frei",
+    "exists": true,
+    "ha_group_members": null,
+    "line": null,
+    "name": "frei",
+    "state": "off"
+   },
+   {
+    "area": null,
+    "assignments": [
+     {
+      "archived": false,
+      "decor_name": "Lichterkette Tür",
+      "group_id": "stube",
+      "group_name": "Weihnachten Stube",
+      "member_id": "m2",
+      "subgroup_id": null
+     }
+    ],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.kette",
+    "exists": true,
+    "ha_group_members": null,
+    "line": {
+     "code": "on_schedule",
+     "extra": {},
+     "notes": [],
+     "stage": 8,
+     "target": true,
+     "until": "2026-12-12T00:00:00+00:00"
+    },
+    "name": "kette",
+    "state": "unavailable"
+   }
+  ],
+  "frei": [
+   {
+    "area": null,
+    "assignments": [],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.frei",
+    "exists": true,
+    "ha_group_members": null,
+    "line": null,
+    "name": "frei",
+    "state": "off"
+   }
+  ],
+  "stern": [
+   {
+    "area": null,
+    "assignments": [
+     {
+      "archived": false,
+      "decor_name": "Fenstersterne",
+      "group_id": "stube",
+      "group_name": "Weihnachten Stube",
+      "member_id": "m0",
+      "subgroup_id": null
+     }
+    ],
+    "blocked_by_groups": [],
+    "domain": "light",
+    "entity_id": "light.fenster",
+    "exists": true,
+    "ha_group_members": null,
+    "line": {
+     "code": "on_schedule",
+     "extra": {},
+     "notes": [],
+     "stage": 8,
+     "target": true,
+     "until": "2026-12-12T00:00:00+00:00"
+    },
+    "name": "fenster",
+    "state": "on"
+   }
+  ]
+ },
+ "state": {
+  "archived": {
+   "alt": {
+    "archived_at": "2026-12-11T11:01:01+00:00",
+    "config": {
+     "id": "alt",
+     "members": [
+      {
+       "decor_name": "",
+       "entity_id": "light.altlast",
+       "id": "m0",
+       "order": 0,
+       "subgroup_id": null
+      }
+     ],
+     "name": "Weihnachten 2025",
+     "occasion": "weihnachten",
+     "pattern": {
+      "off": {
+       "interval": null,
+       "jitter_min": 0,
+       "like_on": true,
+       "mode": "simultaneous",
+       "reverse": false
+      },
+      "on": {
+       "interval": null,
+       "jitter_min": 0,
+       "mode": "simultaneous"
+      }
+     },
+     "presence": {
+      "early_off_at": null,
+      "mode": "none",
+      "sources": []
+     },
+     "season": null,
+     "subgroups": [],
+     "windows": [
+      {
+       "end": {
+        "not_after": null,
+        "not_before": null,
+        "time": "23:00",
+        "type": "time"
+       },
+       "end_next_day": false,
+       "id": "a",
+       "label": "",
+       "start": {
+        "not_after": null,
+        "not_before": null,
+        "time": "18:00",
+        "type": "time"
+       },
+       "weekdays": null
+      }
+     ]
+    },
+    "id": "alt",
+    "members": [
+     {
+      "decor_name": "",
+      "entity_id": "light.altlast",
+      "id": "m0",
+      "subgroup_id": null
+     }
+    ],
+    "name": "Weihnachten 2025",
+    "occasion": "weihnachten",
+    "with_devices": true
+   }
+  },
+  "conflicts": [],
+  "group_order": [
+   "stube",
+   "flur"
+  ],
+  "groups": {
+   "flur": {
+    "automation": {
+     "enabled": false,
+     "paused_until": null,
+     "subgroups": {}
+    },
+    "config": {
+     "id": "flur",
+     "members": [
+      {
+       "decor_name": "",
+       "entity_id": "light.flur",
+       "id": "m0",
+       "order": 0,
+       "subgroup_id": null
+      }
+     ],
+     "name": "Winter Flur",
+     "occasion": "winter",
+     "pattern": {
+      "off": {
+       "interval": null,
+       "jitter_min": 0,
+       "like_on": true,
+       "mode": "simultaneous",
+       "reverse": false
+      },
+      "on": {
+       "interval": null,
+       "jitter_min": 0,
+       "mode": "simultaneous"
+      }
+     },
+     "presence": {
+      "early_off_at": null,
+      "mode": "none",
+      "sources": []
+     },
+     "season": null,
+     "subgroups": [],
+     "windows": [
+      {
+       "end": {
+        "event": "sunrise",
+        "not_after": null,
+        "not_before": null,
+        "offset_min": 30,
+        "type": "sun"
+       },
+       "end_next_day": true,
+       "id": "nacht",
+       "label": "",
+       "start": {
+        "event": "sunset",
+        "not_after": null,
+        "not_before": null,
+        "offset_min": -30,
+        "type": "sun"
+       },
+       "weekdays": null
+      }
+     ]
+    },
+    "deko_on": false,
+    "id": "flur",
+    "in_window": false,
+    "last_switch": null,
+    "members": [
+     {
+      "decision": {
+       "code": "not_controlled",
+       "extra": {
+        "reason": "paused"
+       },
+       "notes": [],
+       "stage": 3,
+       "target": null,
+       "until": null
+      },
+      "decor_name": "",
+      "entity_id": "light.flur",
+      "execution": null,
+      "exists": true,
+      "id": "m0",
+      "name": "flur",
+      "order": 0,
+      "override": null,
+      "state": "off",
+      "subgroup_id": null,
+      "temporary": null
+     }
+    ],
+    "name": "Winter Flur",
+    "next_switch": "2026-12-12T07:21:31.326009+00:00",
+    "occasion": "winter",
+    "plan": {
+     "today": [
+      {
+       "decor_name": "",
+       "entity_id": "light.flur",
+       "state": "off",
+       "time": "2026-12-11T08:20:32.652353+01:00",
+       "window": "nacht"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.flur",
+       "state": "on",
+       "time": "2026-12-11T15:28:08.413820+01:00",
+       "window": "nacht"
+      }
+     ],
+     "tomorrow": [
+      {
+       "decor_name": "",
+       "entity_id": "light.flur",
+       "state": "off",
+       "time": "2026-12-12T08:21:31.326009+01:00",
+       "window": "nacht"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.flur",
+       "state": "on",
+       "time": "2026-12-12T15:28:06.368467+01:00",
+       "window": "nacht"
+      }
+     ]
+    },
+    "revision": 1,
+    "status": "paused"
+   },
+   "stube": {
+    "automation": {
+     "enabled": true,
+     "paused_until": null,
+     "subgroups": {
+      "balkon": true
+     }
+    },
+    "config": {
+     "id": "stube",
+     "members": [
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "id": "m0",
+       "order": 0,
+       "subgroup_id": null
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "id": "m1",
+       "order": 1,
+       "subgroup_id": null
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "id": "m2",
+       "order": 2,
+       "subgroup_id": null
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "id": "m3",
+       "order": 3,
+       "subgroup_id": "balkon"
+      }
+     ],
+     "name": "Weihnachten Stube",
+     "occasion": "weihnachten",
+     "pattern": {
+      "off": {
+       "interval": null,
+       "jitter_min": 0,
+       "like_on": true,
+       "mode": "simultaneous",
+       "reverse": false
+      },
+      "on": {
+       "interval": null,
+       "jitter_min": 0,
+       "mode": "simultaneous"
+      }
+     },
+     "presence": {
+      "early_off_at": null,
+      "mode": "only_when_present",
+      "sources": [
+       {
+        "absent_after_min": null,
+        "entity_id": "person.alex",
+        "kind": "tracker",
+        "present_when_on": true
+       }
+      ]
+     },
+     "season": null,
+     "subgroups": [
+      {
+       "early_end": {
+        "abend": {
+         "minutes": 120,
+         "type": "before_end"
+        }
+       },
+       "excluded_windows": [],
+       "id": "balkon",
+       "name": "Balkon",
+       "presence": "inherit",
+       "presence_config": null
+      }
+     ],
+     "windows": [
+      {
+       "end": {
+        "event": "sunrise",
+        "not_after": null,
+        "not_before": null,
+        "offset_min": 30,
+        "type": "sun"
+       },
+       "end_next_day": false,
+       "id": "frueh",
+       "label": "",
+       "start": {
+        "not_after": null,
+        "not_before": null,
+        "time": "05:00",
+        "type": "time"
+       },
+       "weekdays": null
+      },
+      {
+       "end": {
+        "not_after": null,
+        "not_before": null,
+        "time": "01:00",
+        "type": "time"
+       },
+       "end_next_day": true,
+       "id": "abend",
+       "label": "",
+       "start": {
+        "event": "sunset",
+        "not_after": null,
+        "not_before": null,
+        "offset_min": -30,
+        "type": "sun"
+       },
+       "weekdays": null
+      }
+     ]
+    },
+    "deko_on": true,
+    "id": "stube",
+    "in_window": true,
+    "last_switch": "2026-12-11T15:30:00+00:00",
+    "members": [
+     {
+      "decision": {
+       "code": "on_schedule",
+       "extra": {},
+       "notes": [],
+       "stage": 8,
+       "target": true,
+       "until": "2026-12-12T00:00:00+00:00"
+      },
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "execution": null,
+      "exists": true,
+      "id": "m0",
+      "name": "fenster",
+      "order": 0,
+      "override": null,
+      "state": "on",
+      "subgroup_id": null,
+      "temporary": null
+     },
+     {
+      "decision": {
+       "code": "manual",
+       "extra": {
+        "since": "2026-12-11T15:30:00+00:00",
+        "source": "user:user1"
+       },
+       "notes": [],
+       "stage": 4,
+       "target": false,
+       "until": "2026-12-12T00:00:00+00:00"
+      },
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "execution": null,
+      "exists": true,
+      "id": "m1",
+      "name": "baum",
+      "order": 1,
+      "override": {
+       "since": "2026-12-11T15:30:00+00:00",
+       "source": "user:user1",
+       "state": false,
+       "until": "2026-12-12T00:00:00+00:00",
+       "user_id": "user1"
+      },
+      "state": "off",
+      "subgroup_id": null,
+      "temporary": null
+     },
+     {
+      "decision": {
+       "code": "on_schedule",
+       "extra": {},
+       "notes": [],
+       "stage": 8,
+       "target": true,
+       "until": "2026-12-12T00:00:00+00:00"
+      },
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "execution": null,
+      "exists": true,
+      "id": "m2",
+      "name": "kette",
+      "order": 2,
+      "override": null,
+      "state": "unavailable",
+      "subgroup_id": null,
+      "temporary": null
+     },
+     {
+      "decision": {
+       "code": "on_schedule",
+       "extra": {},
+       "notes": [],
+       "stage": 8,
+       "target": true,
+       "until": "2026-12-11T22:00:00+00:00"
+      },
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "execution": null,
+      "exists": true,
+      "id": "m3",
+      "name": "balkon",
+      "order": 3,
+      "override": null,
+      "state": "on",
+      "subgroup_id": "balkon",
+      "temporary": null
+     }
+    ],
+    "name": "Weihnachten Stube",
+    "next_switch": "2026-12-11T22:00:00+00:00",
+    "occasion": "weihnachten",
+    "plan": {
+     "today": [
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "state": "off",
+       "time": "2026-12-11T01:00:00+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "state": "off",
+       "time": "2026-12-11T01:00:00+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "state": "off",
+       "time": "2026-12-11T01:00:00+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "state": "on",
+       "time": "2026-12-11T05:00:00+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "state": "on",
+       "time": "2026-12-11T05:00:00+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "state": "on",
+       "time": "2026-12-11T05:00:00+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "state": "on",
+       "time": "2026-12-11T05:00:00+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "state": "off",
+       "time": "2026-12-11T08:20:32.652353+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "state": "off",
+       "time": "2026-12-11T08:20:32.652353+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "state": "off",
+       "time": "2026-12-11T08:20:32.652353+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "state": "off",
+       "time": "2026-12-11T08:20:32.652353+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "state": "on",
+       "time": "2026-12-11T15:28:08.413820+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "state": "on",
+       "time": "2026-12-11T15:28:08.413820+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "state": "on",
+       "time": "2026-12-11T15:28:08.413820+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "state": "on",
+       "time": "2026-12-11T15:28:08.413820+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "state": "off",
+       "time": "2026-12-11T23:00:00+01:00",
+       "window": "abend"
+      }
+     ],
+     "tomorrow": [
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "state": "off",
+       "time": "2026-12-12T01:00:00+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "state": "off",
+       "time": "2026-12-12T01:00:00+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "state": "off",
+       "time": "2026-12-12T01:00:00+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "state": "on",
+       "time": "2026-12-12T05:00:00+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "state": "on",
+       "time": "2026-12-12T05:00:00+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "state": "on",
+       "time": "2026-12-12T05:00:00+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "state": "on",
+       "time": "2026-12-12T05:00:00+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "state": "off",
+       "time": "2026-12-12T08:21:31.326009+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "state": "off",
+       "time": "2026-12-12T08:21:31.326009+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "state": "off",
+       "time": "2026-12-12T08:21:31.326009+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "state": "off",
+       "time": "2026-12-12T08:21:31.326009+01:00",
+       "window": "frueh"
+      },
+      {
+       "decor_name": "Fenstersterne",
+       "entity_id": "light.fenster",
+       "state": "on",
+       "time": "2026-12-12T15:28:06.368467+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Baum Stube",
+       "entity_id": "light.baum",
+       "state": "on",
+       "time": "2026-12-12T15:28:06.368467+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "Lichterkette Tür",
+       "entity_id": "light.kette",
+       "state": "on",
+       "time": "2026-12-12T15:28:06.368467+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "state": "on",
+       "time": "2026-12-12T15:28:06.368467+01:00",
+       "window": "abend"
+      },
+      {
+       "decor_name": "",
+       "entity_id": "light.balkon",
+       "state": "off",
+       "time": "2026-12-12T23:00:00+01:00",
+       "window": "abend"
+      }
+     ]
+    },
+    "revision": 1,
+    "status": "partly_manual"
+   }
+  },
+  "master": true,
+  "now": "2026-12-11T15:31:00+00:00",
+  "occasions": [
+   {
+    "id": "weihnachten",
+    "season": {
+     "end": {
+      "day": 6,
+      "month": 1,
+      "type": "fixed"
+     },
+     "start": {
+      "anchor": "advent_1",
+      "offset_days": 0,
+      "type": "movable"
+     }
+    }
+   },
+   {
+    "id": "winter",
+    "season": {
+     "end": {
+      "day": 28,
+      "month": 2,
+      "type": "fixed"
+     },
+     "start": {
+      "day": 1,
+      "month": 12,
+      "type": "fixed"
+     }
+    }
+   },
+   {
+    "id": "fasching",
+    "season": {
+     "end": {
+      "anchor": "easter_sunday",
+      "offset_days": -46,
+      "type": "movable"
+     },
+     "start": {
+      "anchor": "easter_sunday",
+      "offset_days": -52,
+      "type": "movable"
+     }
+    }
+   },
+   {
+    "id": "ostern",
+    "season": {
+     "end": {
+      "anchor": "easter_sunday",
+      "offset_days": 1,
+      "type": "movable"
+     },
+     "start": {
+      "anchor": "easter_sunday",
+      "offset_days": -14,
+      "type": "movable"
+     }
+    }
+   },
+   {
+    "id": "fruehling",
+    "season": {
+     "end": {
+      "day": 31,
+      "month": 5,
+      "type": "fixed"
+     },
+     "start": {
+      "day": 20,
+      "month": 3,
+      "type": "fixed"
+     }
+    }
+   },
+   {
+    "id": "sommer",
+    "season": {
+     "end": {
+      "day": 31,
+      "month": 8,
+      "type": "fixed"
+     },
+     "start": {
+      "day": 1,
+      "month": 6,
+      "type": "fixed"
+     }
+    }
+   },
+   {
+    "id": "herbst",
+    "season": {
+     "end": {
+      "day": 30,
+      "month": 11,
+      "type": "fixed"
+     },
+     "start": {
+      "day": 1,
+      "month": 9,
+      "type": "fixed"
+     }
+    }
+   },
+   {
+    "id": "halloween",
+    "season": {
+     "end": {
+      "day": 1,
+      "month": 11,
+      "type": "fixed"
+     },
+     "start": {
+      "day": 15,
+      "month": 10,
+      "type": "fixed"
+     }
+    }
+   },
+   {
+    "id": "feier",
+    "season": null
+   },
+   {
+    "id": "ganzjaehrig",
+    "season": null
+   },
+   {
+    "id": "sonstiges",
+    "season": null
+   }
+  ],
+  "problems": [
+   {
+    "entity_id": "light.kette",
+    "kind": "offline"
+   }
+  ],
+  "revision": 1,
+  "settings": {
+   "dawn_rule": true,
+   "echo_s": 45,
+   "history_days": 14,
+   "settle_s": 60
+  },
+  "templates": [
+   {
+    "builtin": true,
+    "id": "evening",
+    "name": "Abends",
+    "windows": [
+     {
+      "end": {
+       "not_after": null,
+       "not_before": null,
+       "time": "01:00",
+       "type": "time"
+      },
+      "end_next_day": true,
+      "id": "abend",
+      "label": "Abend",
+      "start": {
+       "event": "sunset",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": -30,
+       "type": "sun"
+      },
+      "weekdays": null
+     }
+    ]
+   },
+   {
+    "builtin": true,
+    "id": "morning_evening",
+    "name": "Früh und abends",
+    "windows": [
+     {
+      "end": {
+       "event": "sunrise",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": 30,
+       "type": "sun"
+      },
+      "end_next_day": false,
+      "id": "frueh",
+      "label": "Früh",
+      "start": {
+       "not_after": null,
+       "not_before": null,
+       "time": "05:00",
+       "type": "time"
+      },
+      "weekdays": null
+     },
+     {
+      "end": {
+       "not_after": null,
+       "not_before": null,
+       "time": "01:00",
+       "type": "time"
+      },
+      "end_next_day": true,
+      "id": "abend",
+      "label": "Abend",
+      "start": {
+       "event": "sunset",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": -30,
+       "type": "sun"
+      },
+      "weekdays": null
+     }
+    ]
+   },
+   {
+    "builtin": true,
+    "id": "all_night",
+    "name": "Ganze Nacht",
+    "windows": [
+     {
+      "end": {
+       "event": "sunrise",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": 30,
+       "type": "sun"
+      },
+      "end_next_day": true,
+      "id": "nacht",
+      "label": "Nacht",
+      "start": {
+       "event": "sunset",
+       "not_after": null,
+       "not_before": null,
+       "offset_min": -30,
+       "type": "sun"
+      },
+      "weekdays": null
+     }
+    ]
+   },
+   {
+    "builtin": true,
+    "id": "custom",
+    "name": "Eigene",
+    "windows": []
+   }
+  ]
+ },
+ "validate": {
+  "affected": [],
+  "diff": [],
+  "errors": [],
+  "removed_groups": [],
+  "revision": 1,
+  "schedule": {
+   "flur": {
+    "today": [
+     {
+      "decor_name": "",
+      "entity_id": "light.flur",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "nacht"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.flur",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "nacht"
+     }
+    ],
+    "tomorrow": [
+     {
+      "decor_name": "",
+      "entity_id": "light.flur",
+      "state": "off",
+      "time": "2026-12-12T08:21:31.326009+01:00",
+      "window": "nacht"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.flur",
+      "state": "on",
+      "time": "2026-12-12T15:28:06.368467+01:00",
+      "window": "nacht"
+     }
+    ]
+   },
+   "stube": {
+    "today": [
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "off",
+      "time": "2026-12-11T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "on",
+      "time": "2026-12-11T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "off",
+      "time": "2026-12-11T08:20:32.652353+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "on",
+      "time": "2026-12-11T15:28:08.413820+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "off",
+      "time": "2026-12-11T23:00:00+01:00",
+      "window": "abend"
+     }
+    ],
+    "tomorrow": [
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "off",
+      "time": "2026-12-12T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "off",
+      "time": "2026-12-12T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "off",
+      "time": "2026-12-12T01:00:00+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "on",
+      "time": "2026-12-12T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "on",
+      "time": "2026-12-12T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "on",
+      "time": "2026-12-12T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "on",
+      "time": "2026-12-12T05:00:00+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "off",
+      "time": "2026-12-12T08:21:31.326009+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "off",
+      "time": "2026-12-12T08:21:31.326009+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "off",
+      "time": "2026-12-12T08:21:31.326009+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "off",
+      "time": "2026-12-12T08:21:31.326009+01:00",
+      "window": "frueh"
+     },
+     {
+      "decor_name": "Fenstersterne",
+      "entity_id": "light.fenster",
+      "state": "on",
+      "time": "2026-12-12T15:28:06.368467+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Baum Stube",
+      "entity_id": "light.baum",
+      "state": "on",
+      "time": "2026-12-12T15:28:06.368467+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "Lichterkette Tür",
+      "entity_id": "light.kette",
+      "state": "on",
+      "time": "2026-12-12T15:28:06.368467+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "on",
+      "time": "2026-12-12T15:28:06.368467+01:00",
+      "window": "abend"
+     },
+     {
+      "decor_name": "",
+      "entity_id": "light.balkon",
+      "state": "off",
+      "time": "2026-12-12T23:00:00+01:00",
+      "window": "abend"
+     }
+    ]
+   }
+  },
+  "skipped": [],
+  "valid": true,
+  "warnings": []
+ }
+}

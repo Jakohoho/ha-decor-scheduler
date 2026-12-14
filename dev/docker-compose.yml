@@ -1,0 +1,14 @@
+# Wegwerf-HA für Decor Scheduler (Spezifikation Schritt 5). Start/Stopp nur über dev/ha.sh.
+services:
+  ha-dev:
+    image: homeassistant/home-assistant:2026.12.1
+    container_name: ha-dev
+    volumes:
+      - ./config:/config
+      - ../custom_components/decor_scheduler:/config/custom_components/decor_scheduler:ro
+      - ./custom_components/decor_testdevices:/config/custom_components/decor_testdevices:ro
+    environment:
+      - TZ=Europe/Berlin
+    ports:
+      - "8123:8123"
+    restart: "no"

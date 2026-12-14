@@ -1,0 +1,143 @@
+/** Abgeleitete Daten für die Oberfläche (rein, testbar): Leisten, Hinweise, Gruppierungen. */
+import { dayKey, minutesOfDay, type FormatCtx } from "./format";
+import type { Span } from "./components/ds-timebar";
+import type { DecorState, GroupView, HistoryEntry, MemberView, PlanEdge } from "./types";
+
+/** Soll-Abschnitte (Minuten) eines Geräts an einem Kalendertag aus Schaltkanten. */
+export function sollSpans(edges: PlanEdge[], entityId: string, day: string, ctx: FormatCtx): Span[] {
+  const mine = edges
+    .filter((e) => e.entity_id === entityId)
+    .sort((a, b) => a.time.localeCompare(b.time) || (a.time < b.time ? -1 : 0));
+  const spans: Span[] = [];
+  let openFrom: number | null = null;
+  for (const e of mine) {
+    const sameDay = dayKey(e.time, ctx) === day;
+    const m = sameDay ? minutesOfDay(e.time, ctx) : dayKey(e.time, ctx) > day ? 1440 : 0;
+    if (e.state === "on") {
+      if (openFrom === null) openFrom = m;
+    } else {
+      spans.push({ from: openFrom ?? 0, to: m });
+      openFrom = null;
+    }
+  }
+  if (openFrom !== null && openFrom < 1440) spans.push({ from: openFrom, to: 1440 });
+  return spans.filter((s) => s.to > s.from);
+}
+
+/** Ist-Abschnitte aus Verlaufseinträgen vom Typ `command` (`on:…`/`off:…`) und erkannten Handschaltungen. */
+export function istSpans(
+  entries: HistoryEntry[],
+  memberId: string,
+  day: string,
+  ctx: FormatCtx,
+  nowIso: string | null,
+  currentOn: boolean,
+): Span[] {
+  const mine = entries
+    .filter((e) => e.member_id === memberId && (e.kind === "command" || e.kind === "manual_detected"))
+    .map((e) => ({ at: e.time, on: eventIsOn(e) }))
+    .filter((e): e is { at: string; on: boolean } => e.on !== null && dayKey(e.at, ctx) === day)
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const spans: Span[] = [];
+  let openFrom: number | null = null;
+  if (mine[0] && !mine[0].on) openFrom = 0;
+  for (const e of mine) {
+    const m = minutesOfDay(e.at, ctx);
+    if (e.on) {
+      if (openFrom === null) openFrom = m;
+    } else if (openFrom !== null) {
+      spans.push({ from: openFrom, to: m });
+      openFrom = null;
+    }
+  }
+  if (openFrom !== null) {
+    const isToday = nowIso !== null && dayKey(nowIso, ctx) === day;
+    if (!isToday) spans.push({ from: openFrom, to: 1440 });
+    else if (currentOn) spans.push({ from: openFrom, to: minutesOfDay(nowIso, ctx) });
+  } else if (nowIso !== null && dayKey(nowIso, ctx) === day && currentOn && mine.length === 0) {
+    spans.push({ from: 0, to: minutesOfDay(nowIso, ctx) });
+  }
+  return spans.filter((s) => s.to > s.from);
+}
+
+function eventIsOn(e: HistoryEntry): boolean | null {
+  const first = e.detail.split(":");
+  if (e.kind === "command") return first[0] === "on" ? true : first[0] === "off" ? false : null;
+  // manual_detected: "<source>:<on|off>:<reason>[:temp]"; die Quelle eines Benutzers ist "user:<id>" (enthält einen Doppelpunkt)
+  const state = first[0] === "user" ? first[2] : first[1];
+  return state === "on" ? true : state === "off" ? false : null;
+}
+
+export type NoticeKind = "missing" | "offline" | "failed" | "manual" | "manual_automation" | "conflict" | "source";
+export interface Notice {
+  id: string;
+  severity: "error" | "warn" | "info";
+  kind: NoticeKind;
+  groupId?: string;
+  memberName?: string;
+  entityId?: string;
+  groupName?: string;
+}
+
+export function displayName(m: { decor_name: string; name?: string | null; entity_id: string }): string {
+  return m.decor_name || m.name || m.entity_id;
+}
+
+/** Hinweise der Übersicht: Fehler vor Warnung vor Info. */
+export function notices(state: DecorState): Notice[] {
+  const out: Notice[] = [];
+  for (const gid of state.group_order) {
+    const g = state.groups[gid];
+    if (!g) continue;
+    for (const m of g.members) {
+      const base = { groupId: g.id, groupName: g.name, memberName: displayName(m), entityId: m.entity_id };
+      if (!m.exists) out.push({ ...base, id: `missing:${m.id}`, kind: "missing", severity: "error" });
+      else if (m.execution === "failed") out.push({ ...base, id: `failed:${m.id}`, kind: "failed", severity: "warn" });
+      else if (m.state === "unavailable" && m.decision.target === true)
+        out.push({ ...base, id: `offline:${m.id}`, kind: "offline", severity: "warn" });
+      if (m.override && !m.override.source.startsWith("user:") && m.override.source !== "user" && m.decision.code === "manual")
+        out.push({ ...base, id: `manual:${m.id}`, kind: m.override.source === "automation" ? "manual_automation" : "manual", severity: "info" });
+    }
+  }
+  for (const c of state.conflicts)
+    out.push({ id: `conflict:${c.member_id}`, kind: "conflict", severity: "error", entityId: c.entity_id, groupId: c.group_id });
+  for (const p of state.problems)
+    if (p.kind === "presence_source")
+      out.push({ id: `source:${p.entity_id}`, kind: "source", severity: "warn", entityId: p.entity_id });
+  const rank = { error: 0, warn: 1, info: 2 } as const;
+  return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
+}
+
+/** „Auffällig“ (Filter): Ist ≠ Soll, Handbetrieb, Abwesenheit oder Störung. */
+export function isNoteworthy(m: MemberView): boolean {
+  const target = m.decision.target;
+  const on = m.state === "on";
+  if (!m.exists || m.execution === "failed" || m.state === "unavailable") return true;
+  if (m.override || m.temporary) return true;
+  if (m.decision.code === "away" || m.decision.code === "early_off_present") return true;
+  return target !== null && target !== on;
+}
+
+/** Aktive Gruppen nach Anlass (Reihenfolge der ersten Nennung). */
+export function byOccasion(state: DecorState): { occasion: string; groups: GroupView[] }[] {
+  const order: string[] = [];
+  const map = new Map<string, GroupView[]>();
+  for (const gid of state.group_order) {
+    const g = state.groups[gid];
+    if (!g) continue;
+    if (!map.has(g.occasion)) {
+      map.set(g.occasion, []);
+      order.push(g.occasion);
+    }
+    map.get(g.occasion)?.push(g);
+  }
+  return order.map((occasion) => ({ occasion, groups: map.get(occasion) ?? [] }));
+}
+
+export function groupCounts(g: GroupView): { on: number; total: number; unreachable: number } {
+  return {
+    total: g.members.length,
+    on: g.members.filter((m) => m.state === "on").length,
+    unreachable: g.members.filter((m) => m.state === "unavailable" || !m.exists).length,
+  };
+}

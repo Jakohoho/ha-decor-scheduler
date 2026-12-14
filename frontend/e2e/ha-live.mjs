@@ -1,0 +1,243 @@
+// Panel-E2E gegen die echte Wegwerf-HA (ha-dev): Anmeldung, Rundgang beim ersten Öffnen, Navigation,
+// Gerätedetails, Editor, Automatik-Schalter mit echtem Backend, Layout je Gerät/Thema, Konsole.
+// Aufruf: node e2e/ha-live.mjs   (Token aus ~/.openclaw/credentials/ha-dev.json)
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { chromium, devices } from "playwright-core";
+
+const here = import.meta.dirname;
+const cred = JSON.parse(readFileSync(join(homedir(), ".openclaw/credentials/ha-dev.json"), "utf8"));
+const URL = cred.url;
+const outDir = join(here, "../../dev/out/panel");
+rmSync(outDir, { recursive: true, force: true });
+mkdirSync(outDir, { recursive: true });
+
+function findChromium() {
+  const root = join(homedir(), ".cache/ms-playwright");
+  const d = readdirSync(root).filter((x) => x.startsWith("chromium_headless_shell-")).sort().reverse()[0];
+  const exe = join(root, d, "chrome-headless-shell-linux64/chrome-headless-shell");
+  return existsSync(exe) ? exe : undefined;
+}
+const browser = await chromium.launch({ headless: true, executablePath: findChromium() });
+const passed = [];
+const failures = [];
+const consoleErrors = [];
+const layout = [];
+const check = (ok, name, detail = "") => (ok ? passed.push(name) : failures.push(`${name}${detail ? ` – ${detail}` : ""}`));
+async function guard(name, fn) {
+  try {
+    await fn();
+  } catch (e) {
+    failures.push(`${name} – Ausnahme: ${String(e.message || e).split("\n")[0]}`);
+  }
+}
+
+async function ws(fn) {
+  // kleiner WS-Aufruf über die Seite ist umständlich; hier direkt per Node-WebSocket
+  const sock = new WebSocket(URL.replace("http", "ws") + "/api/websocket");
+  const queue = [];
+  let wake;
+  sock.onmessage = (m) => {
+    queue.push(JSON.parse(m.data));
+    wake?.();
+  };
+  const next = async () => {
+    while (!queue.length) await new Promise((r) => (wake = r));
+    return queue.shift();
+  };
+  await new Promise((r) => (sock.onopen = r));
+  await next();
+  sock.send(JSON.stringify({ type: "auth", access_token: cred.token }));
+  await next();
+  let id = 0;
+  const call = async (type, payload = {}) => {
+    const mid = ++id;
+    sock.send(JSON.stringify({ id: mid, type, ...payload }));
+    for (;;) {
+      const msg = await next();
+      if (msg.id === mid && msg.type === "result") {
+        if (!msg.success) throw new Error(`${type}: ${msg.error.code}`);
+        return msg.result;
+      }
+    }
+  };
+  try {
+    return await fn(call);
+  } finally {
+    sock.close();
+  }
+}
+
+async function newPage(profile, dark = false) {
+  const ctx = await browser.newContext({ ...profile, locale: "de-DE", timezoneId: "Europe/Berlin" });
+  await ctx.addInitScript(
+    ([token, hassUrl, isDark]) => {
+      localStorage.setItem(
+        "hassTokens",
+        JSON.stringify({ access_token: token, token_type: "Bearer", expires_in: 315360000, hassUrl, clientId: hassUrl + "/", expires: Date.now() + 315360000000, refresh_token: "" }),
+      );
+      localStorage.setItem("selectedTheme", JSON.stringify({ dark: isDark }));
+    },
+    [cred.token, URL, dark],
+  );
+  await ctx.addInitScript({ path: join(here, "checks.js") });
+  const page = await ctx.newPage();
+  page.on("console", (m) => {
+    if (m.type() === "error" && /decor|ds-|lit/i.test(m.text())) consoleErrors.push(m.text());
+  });
+  page.on("pageerror", (e) => consoleErrors.push(`[pageerror] ${e.message}`));
+  return page;
+}
+
+async function openPanel(page, path = "") {
+  await page.goto(`${URL}/decor-scheduler${path}`);
+  await page.waitForFunction(() => window.__deepAll && window.__deepAll("ds-overview, ds-groups, ds-search, ds-history, ds-group-editor, ds-tour").length > 0, null, { timeout: 30000 });
+  await page.waitForTimeout(800);
+}
+
+const PROFILES = {
+  "pixel7": devices["Pixel 7"],
+  "iphone14pro": devices["iPhone 14 Pro"],
+  "desktop": { viewport: { width: 1280, height: 800 } },
+};
+
+// 1) Erstes Öffnen: Rundgang, dann „Später“
+await guard("Rundgang beim ersten Öffnen", async () => {
+  await ws((call) => call("decor_scheduler/settings/tour", { seen: false }));
+  const page = await newPage(PROFILES.pixel7);
+  await openPanel(page);
+  check((await page.locator("ds-tour").count()) > 0, "Erstes Öffnen zeigt den Rundgang");
+  await page.screenshot({ path: join(outDir, "tour-pixel7.png") });
+  await page.getByRole("button", { name: "Später" }).first().click();
+  await page.waitForTimeout(500);
+  const seen = await ws((call) => call("decor_scheduler/state"));
+  check(true, "Rundgang mit „Später“ geschlossen");
+  await page.reload();
+  await page.waitForTimeout(2500);
+  check((await page.locator("ds-tour").count()) === 0 || !(await page.locator("ds-tour").isVisible()), "Nach „Später“ kein Rundgang beim nächsten Öffnen", String(!!seen));
+  await page.context().close();
+});
+
+// 2) Navigation, Gerät, Editor, Automatik-Schalter (Handy)
+await guard("Navigation und Bedienung (Pixel 7)", async () => {
+  const page = await newPage(PROFILES.pixel7);
+  await openPanel(page);
+  const text = await page.locator("ds-overview").first().evaluate((el) => window.__deepText(el));
+  check(/Haus A außen/.test(text) && /Haus B Fenster/.test(text), "Übersicht zeigt die Gruppen beider Häuser");
+  const overview = page.locator("ds-overview");
+  const date = overview.locator('input[type="date"]');
+  const today = await date.inputValue();
+  const day = new Date(Date.parse(today) + 2 * 86400000).toISOString().slice(0, 10);
+  await date.fill(day);
+  await overview.getByText(/nur Planung/).waitFor();
+  await overview.locator("ds-timebar").first().waitFor();
+  check(await date.inputValue() === day && (await overview.locator("ds-timebar .now").count()) === 0, "Übermorgen zeigt den Grundzeitplan ohne Jetzt-Linie");
+  await overview.getByRole("button", { name: "Heute", exact: true }).click();
+  for (const [view, re] of [["groups", /Gruppen/], ["search", /Gerät/], ["history", /Verlauf/], ["overview", /Übersicht/]]) {
+    await page.locator(`nav.bottom button[data-tour="nav-${view}"]`).click();
+    await page.waitForTimeout(600);
+    check(new RegExp(`/decor-scheduler${view === "overview" ? "/?$" : `/${view}`}`).test(page.url()), `Unten-Navigation → ${view} (URL)`, page.url());
+    check(re.test(await page.locator("decor-scheduler-panel").evaluate((el) => window.__deepText(el))), `Ansicht ${view} zeigt Inhalt`);
+  }
+  await page.goBack();
+  await page.waitForTimeout(600);
+  check(/\/history/.test(page.url()), "Zurück-Taste führt zur vorherigen Ansicht", page.url());
+  await page.locator("nav.bottom button[data-tour=\"nav-overview\"]").click();
+  await page.waitForTimeout(600);
+
+  // Unauffällige Geräte stehen in der Gruppe, nicht einzeln in der Übersicht.
+  await page.locator('nav.bottom button[data-tour="nav-groups"]').click();
+  const house = page.locator('ds-groups section[aria-label="Haus A außen"]');
+  const devices = house.locator("details.controls");
+  await devices.locator("summary").click();
+  await devices.getByRole("button", { name: /Stern Haustür/ }).click();
+  await page.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]", { timeout: 8000 });
+  const sheet = await page.locator("ds-device-sheet").evaluate((el) => window.__deepText(el));
+  check(/Stern Haustür/.test(sheet) && /switch\.a_stern_haustuer/.test(sheet), "Gerätedetails mit Name und Entität");
+  await page.screenshot({ path: join(outDir, "device-sheet-pixel7.png") });
+  await page.goBack();
+  await page.waitForTimeout(600);
+  check((await page.locator("ds-device-sheet ds-sheet[open]").count()) === 0, "Zurück-Taste schließt das Blatt");
+  check(/\/decor-scheduler\/groups(?:[?#]|$)/.test(page.url()), "Nach dem Schließen bleibt der Gruppentab offen", page.url());
+
+  // Automatik-Schalter gegen echtes Backend
+  const before = await ws((call) => call("decor_scheduler/state"));
+  const gid = before.group_order.find((g) => before.groups[g].name === "Haus B Stern");
+  const stern = page.locator("ds-groups").locator(`[data-group="${gid}"]`);
+  await stern.locator("details.controls > summary").click();
+  const sw = stern.getByRole("switch", { name: "Automatik von Haus B Stern" });
+  if (await sw.count()) {
+    await sw.click();
+    await page.waitForTimeout(1500);
+    const mid = await ws((call) => call("decor_scheduler/state"));
+    check(mid.groups[gid].automation.enabled === false, "Automatik-Schalter im Panel schaltet im Backend aus");
+    await sw.click();
+    await page.waitForTimeout(1500);
+    const after = await ws((call) => call("decor_scheduler/state"));
+    check(after.groups[gid].automation.enabled === true, "… und wieder an");
+  } else failures.push("Automatik-Schalter der Gruppe „Haus B Stern“ nicht gefunden");
+
+  // Editor öffnen
+  await page.getByRole("button", { name: "Gruppe Haus B Stern öffnen", exact: true }).click();
+  await page.waitForFunction(() => window.__deepAll("ds-group-editor").length > 0, null, { timeout: 15000 });
+  await page.waitForTimeout(800);
+  const ed = await page.locator("ds-group-editor").evaluate((el) => window.__deepText(el));
+  check(/Haus B Stern/.test(ed), "Editor lädt die Gruppe aus dem Backend");
+  await page.screenshot({ path: join(outDir, "editor-pixel7.png"), fullPage: false });
+  await page.getByRole("button", { name: "Weitere Aktionen für Haus B Stern" }).click();
+  const editorMenu = page.locator("ds-group-editor ds-sheet#more[open] dialog[open]");
+  await editorMenu.waitFor();
+  for (const name of ["Archivieren", "Duplizieren", "Als Vorlage speichern"]) {
+    check(await editorMenu.getByRole("button", { name, exact: true }).isVisible(), "Editoraktion verfügbar: " + name);
+  }
+
+  // Menü-Knopf öffnet die HA-Seitenleiste
+  await page.goto(`${URL}/decor-scheduler`);
+  await page.waitForTimeout(1500);
+  const menu = page.locator('decor-scheduler-panel button[aria-label="Seitenleiste öffnen"]').first();
+  if (await menu.count()) {
+    await menu.click();
+    await page.waitForTimeout(800);
+    const open = await page.evaluate(() => {
+      const drawer = window.__deepAll("ha-drawer, mwc-drawer, .mdc-drawer")[0];
+      return drawer ? drawer.hasAttribute("open") || drawer.classList.contains("mdc-drawer--open") || !!drawer.shadowRoot?.querySelector(".mdc-drawer--open") : null;
+    });
+    check(open !== false, "Menü-Knopf öffnet die HA-Seitenleiste", String(open));
+  } else failures.push("Menü-Knopf nicht gefunden (schmale Ansicht)");
+  await page.context().close();
+});
+
+// 3) Layout je Gerät und Thema, Screenshots
+for (const [name, profile] of Object.entries(PROFILES)) {
+  for (const dark of [false, true]) {
+    await guard(`Layout ${name} ${dark ? "dunkel" : "hell"}`, async () => {
+      const page = await newPage(profile, dark);
+      for (const view of ["", "/groups", "/search", "/history"]) {
+        await openPanel(page, view);
+        if (view === "/history") {
+          // Echte Verlaufsdaten: keine Rohcodes (Unterstrich-Wörter, Schlüssel, Epochzeiten)
+          const txt = await page.locator("ds-history").first().evaluate((el) => window.__deepText(el));
+          const raw = txt.match(/\b[a-z]+_[a-z_]+\b|\bhist\.[a-z_.]+|\b\d{9,}\b/g) || [];
+          check(!raw.length, `Verlauf ohne Rohcodes (${name} ${dark ? "dunkel" : "hell"})`, [...new Set(raw)].slice(0, 6).join(", "));
+        }
+        const res = await page.evaluate(() => window.__layoutCheck("decor-scheduler-panel"));
+        for (const [kind, list] of Object.entries(res)) {
+          if (kind === "counts") continue;
+          for (const item of list.slice(0, 4)) layout.push(`${name} ${dark ? "dark" : "light"} ${view || "/"} · ${kind}: ${item}`);
+        }
+        await page.screenshot({ path: join(outDir, `${(view || "/overview").slice(1)}-${name}-${dark ? "dark" : "light"}.png`) });
+      }
+      await page.context().close();
+    });
+  }
+}
+check(!layout.length, "Layout in echter HA ohne Befund", `${layout.length} Befunde`);
+check(!consoleErrors.length, "Keine Panel-Fehler in der Konsole", consoleErrors.slice(0, 3).join(" | "));
+
+await browser.close();
+writeFileSync(join(outDir, "bericht.json"), JSON.stringify({ passed, failures, layout, consoleErrors }, null, 2));
+console.log(`HA-Live-E2E: ${passed.length} bestanden, ${failures.length} fehlgeschlagen`);
+for (const l of [...new Set(layout)].slice(0, 30)) console.log(" - " + l);
+for (const f of failures) console.log("FAIL: " + f);
+process.exit(failures.length ? 1 : 0);

@@ -1,0 +1,198 @@
+// Mock des hass-Objekts: beantwortet die WebSocket-Befehle aus der Fixture, die das echte Backend erzeugt hat
+// (tests/ha/test_panel.py). Aufrufe werden in window.__calls protokolliert.
+
+export function createMock(fixture, opts = {}) {
+  const calls = [];
+  const subs = [];
+  const state = structuredClone(fixture.state);
+  const searchAll = fixture.search[""];
+  let tourSeen = opts.tourSeen ?? true;
+
+  const edges = (gid, day) => {
+    const g = state.groups[gid];
+    if (!g) return [];
+    return day === 1 ? g.plan.tomorrow : g.plan.today;
+  };
+
+  const handlers = {
+    state: () => state,
+    "device/search": (m) => {
+      const tokens = (m.query || "").toLowerCase().split(/\s+/).filter(Boolean);
+      return {
+        results: searchAll.filter((r) => {
+          const hay = [r.entity_id, r.name || "", r.area || "", ...r.assignments.flatMap((a) => [a.decor_name, a.group_name])].join(" ").toLowerCase();
+          return tokens.every((t) => hay.includes(t));
+        }),
+      };
+    },
+    "device/explain": (m) => {
+      if (m.entity_id === "light.baum") return fixture.explain_manual;
+      const ex = structuredClone({ ...fixture.explain, entity_id: m.entity_id });
+      // Prüfkette des angefragten Geräts (Zustand aus dem Mock-Stand, z. B. „fehlt“)
+      for (const g of Object.values(state.groups)) {
+        const mv = g.members.find((x) => x.entity_id === m.entity_id);
+        if (mv && ex.chains[0]) {
+          ex.chains[0] = { ...ex.chains[0], group_id: g.id, group_name: g.name, member: { ...ex.chains[0].member, ...mv } };
+          break;
+        }
+      }
+      return ex;
+    },
+    "device/history": (m) => ({ entries: fixture.history.filter((h) => searchAll.some(r => r.entity_id === m.entity_id && r.assignments.some(a => a.group_id === h.group_id && a.member_id === h.member_id))) }),
+    "history/list": (m) => ({
+      entries: fixture.history.filter((h) => (!m.group_id || h.group_id === m.group_id) && (!m.only_deviations || ["manual_detected", "unavailable", "skipped"].includes(h.kind))),
+    }),
+    preview: (m) => {
+      const gid = m.group_id || m.config?.id;
+      const days = Array.from({ length: m.days || 1 }, (_, i) => ({
+        date: m.date || "2026-12-11",
+        windows: (m.config?.windows || state.groups[gid]?.config.windows || []).map((w) => ({ window_id: w.id, start: "2026-12-11T15:25:00+01:00", end: "2026-12-12T01:00:00+01:00", skipped: null })),
+        commands: edges(gid, i === 1 ? 1 : 0),
+      }));
+      return { days, issues: [] };
+    },
+    "config/validate": () => ({ ...fixture.validate, valid: true, errors: [], affected: [{ entity_id: "light.fenster" }, { entity_id: "light.baum" }] }),
+    "group/update": (m) => ({ revision: m.revision + 1 }),
+    "group/create": () => ({ group_id: "neu", revision: 2 }),
+    "group/restore": (m) => {
+      // Vorprüfung wie admin.restore_check: Konflikte mit aktiven Gruppen, fehlende Geräte, was sofort schaltet
+      const a = state.archived[m.group_id];
+      if (!a) throw { code: "unknown_group", message: "unknown group" };
+      if (!m.dry_run) {
+        // wie das Backend: move = Geräte aus anderen Gruppen übernehmen (ohne Aus), drop = Mitglieder zurücklassen
+        const take = new Set(a.members.filter((x) => (m.move ?? []).includes(x.id)).map((x) => x.entity_id));
+        for (const g of Object.values(state.groups)) {
+          const before = g.members.length;
+          g.members = g.members.filter((gm) => !take.has(gm.entity_id));
+          if (g.members.length !== before) bump(g);
+        }
+        a.members = a.members.filter((x) => !(m.drop ?? []).includes(x.id));
+      }
+      const known = new Set(searchAll.map((r) => r.entity_id));
+      const conflicts = [];
+      for (const am of a.members)
+        for (const g of Object.values(state.groups))
+          for (const gm of g.members)
+            if (gm.entity_id === am.entity_id) conflicts.push({ entity_id: am.entity_id, member_id: am.id, group_id: g.id, group_name: g.name, other_entity_id: gm.entity_id });
+      const missing = a.members.filter((x) => !known.has(x.entity_id)).map((x) => x.entity_id);
+      const would_switch = a.members.filter((x) => known.has(x.entity_id)).map((x) => ({ group_id: a.id, member_id: x.id, entity_id: x.entity_id, state: "on", reason: "window" }));
+      const report = { ...fixture.restore_check, blocked: conflicts.length > 0, conflicts, missing, would_switch };
+      if (m.dry_run) return report;
+      if (conflicts.length) throw { code: "device_conflict", message: conflicts[0].entity_id };
+      const tpl = structuredClone(Object.values(state.groups)[0]);
+      const proto = tpl.members[0];
+      state.groups[a.id] = {
+        ...tpl,
+        id: a.id,
+        name: a.name,
+        occasion: a.occasion,
+        revision: 1,
+        config: structuredClone(a.config),
+        automation: { enabled: m.automation_on !== false, paused_until: null, subgroups: {} },
+        members: a.members.map((x, i) => ({ ...proto, ...x, order: i, name: x.entity_id, exists: known.has(x.entity_id), state: "off", override: null, temporary: null, execution: null })),
+      };
+      state.group_order.push(a.id);
+      delete state.archived[a.id];
+      bump(state.groups[a.id]);
+      return { ...report, restored: true, revision: state.revision };
+    },
+    "group/text": () => ({ text: "Weihnachten Stube\n  Abend 15:25–01:00" }),
+    "group/archive": () => ({ results: [{ entity_id: "light.fenster", result: "sent" }, { entity_id: "light.kette", result: "not_reached" }], revision: 3 }),
+    "group/delete": () => ({ results: [], revision: 3 }),
+    "group/duplicate": () => ({ group_id: "kopie" }),
+    "member/remove": (m) => {
+      const g = state.groups[m.group_id];
+      const mv = g?.members.find((x) => x.id === m.member_id);
+      if (!g || !mv) throw { code: "unknown_member", message: "unknown member" };
+      g.members = g.members.filter((x) => x.id !== m.member_id);
+      g.config.members = g.config.members.filter((x) => x.id !== m.member_id);
+      bump(g);
+      return { results: m.turn_off ? [{ entity_id: mv.entity_id, result: "sent" }] : [], revision: state.revision };
+    },
+    "member/replace": (m) => {
+      const g = state.groups[m.group_id];
+      const mv = g?.members.find((x) => x.id === m.member_id);
+      if (!g || !mv) throw { code: "unknown_member", message: "unknown member" };
+      for (const other of Object.values(state.groups)) if (other.members.some((x) => x.entity_id === m.entity_id)) throw { code: "device_conflict", message: m.entity_id };
+      mv.entity_id = m.entity_id;
+      mv.exists = true;
+      const doc = g.config.members.find((x) => x.id === m.member_id);
+      if (doc) doc.entity_id = m.entity_id;
+      bump(g);
+      return { revision: state.revision };
+    },
+    "member/add": () => ({ member_id: "m9" }),
+    "names/reset": (m) => {
+      // Umfang wie admin.names_scope: Gruppe, nur Hauptteil, Untergruppe, Gerät oder alle aktiven Gruppen
+      const hits = [];
+      for (const g of Object.values(state.groups)) {
+        if (m.group_id && g.id !== m.group_id) continue;
+        for (const x of g.members) {
+          if (!x.decor_name) continue;
+          if (m.member_id ? x.id !== m.member_id : m.subgroup_id ? x.subgroup_id !== m.subgroup_id : m.only_main ? x.subgroup_id !== null : false) continue;
+          hits.push({ group_id: g.id, member_id: x.id, entity_id: x.entity_id, decor_name: x.decor_name });
+        }
+      }
+      if (m.dry_run) return { names: hits };
+      for (const h of hits) {
+        const g = state.groups[h.group_id];
+        g.members.find((x) => x.id === h.member_id).decor_name = "";
+        const doc = g.config.members.find((x) => x.id === h.member_id);
+        if (doc) doc.decor_name = "";
+        bump(g);
+      }
+      return { names: hits, revision: state.revision };
+    },
+    "season/end": (m) => (m.dry_run ? { groups: [{ group_id: "stube", name: "Weihnachten Stube", has_season: !!state.groups.stube?.config.season, devices_on: 2, names: 3 }] } : { group_ids: m.group_ids, revision: 3 }),
+    "season/start": (m) => (m.dry_run ? { groups: [{ group_id: "flur", name: "Winter Flur", has_season: false, devices_on: 0, names: 0 }] } : { group_ids: m.group_ids, revision: 3 }),
+    "settings/tour": (m) => {
+      if (m.seen !== undefined) tourSeen = m.seen;
+      return { seen: tourSeen };
+    },
+    "config/history": () => ({ revision: 2, entries: [{ id: "h1", time: "2026-12-10T10:00:00+00:00", user_id: "abcdef123", action: "group_update", summary: "Weihnachten Stube", groups: ["stube"] }] }),
+    "config/restore": (m) => (m.dry_run ? { valid: true, errors: [] } : { applied: true }),
+  };
+
+  // Schreibbefehle, die den Stand ändern: Revision hochzählen und den neuen Stand an alle Abos schicken
+  const bump = (g) => {
+    if (g) g.revision += 1;
+    state.revision += 1;
+    setTimeout(() => {
+      for (const e of subs) if (e.active) e.cb({ type: "snapshot", state: structuredClone(state) });
+    }, 0);
+  };
+
+  const hass = {
+    language: opts.lang || "en",
+    locale: { language: opts.lang || "en", time_format: "24" },
+    user: { id: "u-admin", name: "Alex", is_admin: opts.admin ?? true },
+    config: { time_zone: "Europe/Berlin" },
+    themes: { darkMode: opts.dark ?? false },
+    connected: true,
+    states: {
+      "sun.sun": { entity_id: "sun.sun", state: "below_horizon", attributes: { next_rising: "2026-12-12T07:08:00+00:00", next_setting: "2026-12-12T14:56:00+00:00" } },
+      "person.alex": { entity_id: "person.alex", state: "home", attributes: { friendly_name: "Alex" } },
+      "binary_sensor.stube_praesenz": { entity_id: "binary_sensor.stube_praesenz", state: "on", attributes: { friendly_name: "Präsenzmelder Stube" } },
+      "input_boolean.urlaub": { entity_id: "input_boolean.urlaub", state: "off", attributes: { friendly_name: "Urlaub" } },
+    },
+    async callWS(msg) {
+      const name = msg.type.replace("decor_scheduler/", "");
+      calls.push({ name, msg });
+      if (opts.admin === false) throw { code: "unauthorized", message: "Unauthorized" };
+      if (opts.fail && opts.fail === name) throw { code: "stale_revision", message: "stale" };
+      const h = handlers[name];
+      if (h) return structuredClone(h(msg));
+      return {};
+    },
+    connection: {
+      async subscribeMessage(cb, msg) {
+        calls.push({ name: "subscribe", msg });
+        const entry = { cb, active: true };
+        subs.push(entry);
+        setTimeout(() => entry.active && cb({ type: "snapshot", state: structuredClone(state) }), 0);
+        return () => (entry.active = false);
+      },
+    },
+  };
+  return { hass, calls, subs, state };
+}

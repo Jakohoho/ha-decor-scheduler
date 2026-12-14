@@ -1,0 +1,54 @@
+# Wegwerf-HA für Decor Scheduler (Schritt 5). Keine Zugangsdaten, keine Heimnetz-Geräte, kein MQTT.
+# Bewusst ohne default_config: keine Discovery (zeroconf/ssdp/dhcp/bluetooth/usb), kein Cloud-Zugang.
+homeassistant:
+  name: ha-dev (Decor Scheduler Test)
+  latitude: 50.9
+  longitude: 14.7
+  elevation: 300
+  time_zone: Europe/Berlin
+  unit_system: metric
+  country: DE
+  currency: EUR
+  language: de
+
+frontend:
+config:
+history:
+logbook:
+person:
+sun:
+mobile_app:
+system_health:
+
+logger:
+  default: warning
+  logs:
+    custom_components.decor_scheduler: debug
+    custom_components.decor_testdevices: info
+
+input_boolean:
+  jemand_da_walt:
+    name: Jemand da (Haus A)
+  jemand_da_haus_b:
+    name: Jemand da (Haus B)
+
+decor_testdevices:
+  devices:
+    # Haus A (Vater) – Steckdosen wie in der alten Zeitsteuerung, Namen frei erfunden
+    - {id: a_stern_haustuer, name: Stern Haustür, kind: switch}
+    - {id: a_lichterkette_balkon, name: Lichterkette Balkon, kind: switch}
+    - {id: a_baum_garten, name: Baum Garten, kind: switch}
+    - {id: a_fenster_kueche, name: Fensterbild Küche, kind: switch}
+    - {id: a_pyramide, name: Pyramide Stube, kind: light}
+    - {id: a_schwibbogen, name: Schwibbogen Stube, kind: light}
+    # Haus B (Oberlausitz)
+    - {id: haus_b_stern, name: Adventsstern, kind: switch}
+    - {id: haus_b_kette_tuer, name: Lichterkette Tür, kind: switch}
+    - {id: haus_b_fenster_1, name: Fensterstern links, kind: switch}
+    - {id: haus_b_fenster_2, name: Fensterstern rechts, kind: switch}
+    - {id: haus_b_baum, name: Baum Wohnzimmer, kind: light}
+    # Freie Geräte für Live-Szenarien und Suche
+    - {id: lab_a, name: Labor A, kind: switch}
+    - {id: lab_b, name: Labor B, kind: switch}
+    - {id: lab_c, name: Labor C, kind: light}
+    - {id: frei_1, name: Freie Steckdose, kind: switch}

@@ -1,0 +1,17 @@
+# Decor Scheduler (Deko-Zeitplan)
+
+> Home Assistant custom integration (domain `decor_scheduler`) that switches decoration sockets and lamps by
+> schedule, sun and presence. Groups hold devices, time windows, a switching pattern and presence rules.
+
+## Control it as an agent
+
+- API (Home Assistant WebSocket, administrators only): docs/automation-api.md
+- Configuration schema (JSON Schema 2020-12): schema/decor_scheduler-config.v1.json
+
+Required procedure: read (`decor_scheduler/config/get`) → change → validate (`decor_scheduler/config/validate`)
+→ show the diff to the human → apply (`decor_scheduler/config/apply`) → check (`decor_scheduler/state`,
+`decor_scheduler/device/explain`).
+
+Rules: the configuration contains no runtime state (automation, pause, manual override, temporary commands);
+those are changed with `decor_scheduler/command/*`. A device belongs to at most one active group. Never apply
+without the matching `revision`. Do not change anything on the real Home Assistant installations without approval.

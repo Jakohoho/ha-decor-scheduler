@@ -1,0 +1,256 @@
+{
+  "title": "Decor Scheduler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Decor Scheduler instellen",
+        "description": "Decor Scheduler schakelt je deco-stekkers en -lampen volgens schema, zon en aanwezigheid. Groepen stel je na de installatie in via het Deco-paneel."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Decor Scheduler is al ingesteld. Er is maar één instantie mogelijk."
+    }
+  },
+  "device": {
+    "central": {
+      "name": "Decor Scheduler"
+    }
+  },
+  "entity": {
+    "switch": {
+      "master": {
+        "name": "Automatische modus (alle groepen)"
+      },
+      "automation": {
+        "name": "Automatische modus"
+      },
+      "subgroup_automation": {
+        "name": "Automatische modus: {subgroup}"
+      },
+      "decor": {
+        "name": "Deco"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "problem": "Probleem",
+          "paused": "Gepauzeerd",
+          "off_season": "Buiten het seizoen",
+          "temporary": "Tijdelijk",
+          "away": "Uit – niemand thuis",
+          "early_off": "Eerder uit – iemand thuis",
+          "manual_on": "Handmatig (aan)",
+          "manual_off": "Handmatig (uit)",
+          "partly_manual": "Deels handmatig",
+          "switching": "Schakelt",
+          "on_schedule": "Aan",
+          "off_schedule": "Uit",
+          "not_today": "Vandaag geen venster",
+          "no_devices": "Geen apparaten"
+        }
+      },
+      "next_switch": {
+        "name": "Volgende schakeling"
+      },
+      "last_switch": {
+        "name": "Laatste schakeling"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problemen"
+      },
+      "in_window": {
+        "name": "In tijdvenster"
+      }
+    }
+  },
+  "exceptions": {
+    "store_too_new": {
+      "message": "De opgeslagen gegevens zijn door een nieuwere versie van Decor Scheduler geschreven. Werk de integratie bij of zet een back-up terug."
+    },
+    "store_invalid": {
+      "message": "De opgeslagen gegevens zijn ongeldig: {error}. Zet een back-up terug; er is niets overschreven."
+    },
+    "store_missing": {
+      "message": "De opgeslagen configuratie ontbreekt of was beschadigd. Zet een back-up terug; er is niets vervangen door een lege configuratie."
+    },
+    "stale_revision": {
+      "message": "De groep is intussen gewijzigd. Herlaad en probeer het opnieuw."
+    },
+    "invalid_group": {
+      "message": "De groep is ongeldig: {problems}"
+    },
+    "device_conflict": {
+      "message": "Een apparaat zit al in een andere actieve groep: {detail}"
+    },
+    "duration_or_until": {
+      "message": "Geef een duur of een eindtijd op."
+    },
+    "until_in_past": {
+      "message": "De eindtijd moet in de toekomst liggen."
+    },
+    "group_archived": {
+      "message": "Een gearchiveerde groep kan niet worden bewerkt. Herstel die eerst."
+    },
+    "unknown_group": {
+      "message": "De groep bestaat niet."
+    },
+    "wrong_target": {
+      "message": "Deze actie geldt niet voor deze entiteit."
+    },
+    "not_loaded": {
+      "message": "Decor Scheduler is niet geladen."
+    },
+    "unknown_issue": {
+      "message": "Onbekende reparatie."
+    },
+    "invalid_config": {
+      "message": "De configuratie is ongeldig: {errors}"
+    },
+    "unknown_member": {
+      "message": "Het apparaat bestaat niet in deze groep."
+    },
+    "unknown_subgroup": {
+      "message": "De subgroep bestaat niet."
+    },
+    "unknown_template": {
+      "message": "Het sjabloon bestaat niet."
+    },
+    "unknown_history": {
+      "message": "Deze configuratiestand staat niet meer in de geschiedenis."
+    },
+    "same_group": {
+      "message": "Het apparaat zit al in deze groep."
+    },
+    "no_dawn": {
+      "message": "Pauzeren tot de dageraad kan vandaag niet: er is geen dageraad (zonsopkomst + 30 min)."
+    },
+    "group_or_config": {
+      "message": "Geef een groep of een conceptconfiguratie op."
+    },
+    "entity_required": {
+      "message": "Er is een vervangend apparaat nodig."
+    },
+    "revision_required": {
+      "message": "De huidige revisie is nodig."
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "Apparaat ontbreekt in groep {group}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Apparaat {name} ontbreekt",
+            "description": "{entity_id} bestaat niet meer in Home Assistant. De andere apparaten van de groep blijven werken.",
+            "menu_options": {
+              "remove": "Uit groep verwijderen",
+              "replace": "Door ander apparaat vervangen"
+            }
+          },
+          "replace": {
+            "title": "Apparaat vervangen",
+            "description": "Het nieuwe apparaat neemt deconaam, subgroep en positie over.",
+            "data": {
+              "entity_id": "Nieuw apparaat"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "Dit apparaat zit al in deze of een andere actieve groep.",
+          "invalid_group": "Dit apparaat kan niet worden gebruikt (alleen schakelaars en lampen die niet bij Decor Scheduler horen).",
+          "unknown_member": "Het apparaat hoort niet meer bij de groep."
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler is niet geladen. Herlaad de integratie en probeer het opnieuw."
+        }
+      }
+    },
+    "member_conflict": {
+      "title": "Gedeelde apparaten: {entity_id} en {other_entity_id}",
+      "description": "{entity_id} (groep {group}) en {other_entity_id} (groep {other_group}) delen apparaten, bijvoorbeeld nadat een groep in Home Assistant is gewijzigd. Verwijder het apparaat uit een van de groepen."
+    },
+    "entity_replaced": {
+      "title": "{entity_id} hoort nu bij een ander apparaat (groep {group})",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Is {name} nog het juiste apparaat?",
+            "description": "Een ander apparaat gebruikt nu {entity_id}. Tot je dat bevestigt, schakelt de groep het niet.",
+            "menu_options": {
+              "confirm": "Ja, dit apparaat gebruiken",
+              "remove": "Uit groep verwijderen",
+              "replace": "Door ander apparaat vervangen"
+            }
+          },
+          "replace": {
+            "title": "Apparaat vervangen",
+            "description": "Het nieuwe apparaat neemt deconaam, subgroep en positie over.",
+            "data": {
+              "entity_id": "Nieuw apparaat"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "Dit apparaat zit al in deze of een andere actieve groep.",
+          "invalid_group": "Dit apparaat kan niet worden gebruikt (alleen schakelaars en lampen die niet bij Decor Scheduler horen).",
+          "unknown_member": "Het apparaat hoort niet meer bij de groep."
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler is niet geladen. Herlaad de integratie en probeer het opnieuw."
+        }
+      }
+    }
+  },
+  "services": {
+    "switch_temporarily": {
+      "name": "Tijdelijk schakelen",
+      "description": "Schakelt alle apparaten van de groep een tijdje aan of uit. Daarna geldt het plan weer als de groep wordt aangestuurd; anders keren de apparaten terug naar hun vorige stand.",
+      "fields": {
+        "state": {
+          "name": "Stand",
+          "description": "Aan (true) of uit (false)."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Hoe lang. Gebruik duur of eindtijd."
+        },
+        "until": {
+          "name": "Tot",
+          "description": "Eindtijd. Gebruik duur of eindtijd."
+        }
+      }
+    },
+    "pause": {
+      "name": "Automatische modus pauzeren",
+      "description": "Pauzeert de automatische modus van de groep een tijdje.",
+      "fields": {
+        "duration": {
+          "name": "Duur",
+          "description": "Hoe lang. Gebruik duur of eindtijd."
+        },
+        "until": {
+          "name": "Tot",
+          "description": "Eindtijd. Gebruik duur of eindtijd."
+        }
+      }
+    },
+    "clear_override": {
+      "name": "Terug naar automatische modus",
+      "description": "Beëindigt de handbediening voor de apparaten van de groep."
+    },
+    "get_plan": {
+      "name": "Plan ophalen",
+      "description": "Geeft de geplande schakeltijden van de groep voor een dag.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Dag van het plan. Standaard: vandaag."
+        }
+      }
+    }
+  }
+}

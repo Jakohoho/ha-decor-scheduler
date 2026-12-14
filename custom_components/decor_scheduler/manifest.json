@@ -1,0 +1,16 @@
+{
+  "domain": "decor_scheduler",
+  "name": "Decor Scheduler",
+  "after_dependencies": ["logbook"],
+  "categories": ["helpers", "lighting"],
+  "codeowners": ["@Jakohoho"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom"],
+  "documentation": "https://github.com/Jakohoho/ha-decor-scheduler",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Jakohoho/ha-decor-scheduler/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

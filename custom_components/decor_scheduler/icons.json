@@ -1,0 +1,43 @@
+{
+  "entity": {
+    "switch": {
+      "master": {"default": "mdi:power", "state": {"off": "mdi:power-off"}},
+      "automation": {"default": "mdi:calendar-clock", "state": {"off": "mdi:calendar-remove"}},
+      "subgroup_automation": {"default": "mdi:calendar-clock", "state": {"off": "mdi:calendar-remove"}},
+      "decor": {"default": "mdi:string-lights", "state": {"off": "mdi:string-lights-off"}}
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:information-outline",
+        "state": {
+          "problem": "mdi:alert-circle",
+          "paused": "mdi:pause-circle",
+          "off_season": "mdi:calendar-blank",
+          "temporary": "mdi:timer-outline",
+          "away": "mdi:home-off",
+          "early_off": "mdi:account-clock",
+          "manual_on": "mdi:hand-back-right",
+          "manual_off": "mdi:hand-back-right-off",
+          "partly_manual": "mdi:hand-back-right",
+          "switching": "mdi:progress-clock",
+          "on_schedule": "mdi:string-lights",
+          "off_schedule": "mdi:string-lights-off",
+          "not_today": "mdi:calendar-remove",
+          "no_devices": "mdi:link-off"
+        }
+      },
+      "next_switch": {"default": "mdi:clock-start"},
+      "last_switch": {"default": "mdi:clock-check"}
+    },
+    "binary_sensor": {
+      "problem": {"default": "mdi:check-circle", "state": {"on": "mdi:alert-circle"}},
+      "in_window": {"default": "mdi:calendar-clock"}
+    }
+  },
+  "services": {
+    "switch_temporarily": {"service": "mdi:timer-play"},
+    "pause": {"service": "mdi:pause-circle"},
+    "clear_override": {"service": "mdi:hand-back-right-off"},
+    "get_plan": {"service": "mdi:calendar-search"}
+  }
+}

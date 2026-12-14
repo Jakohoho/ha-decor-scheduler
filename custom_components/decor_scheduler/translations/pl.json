@@ -1,0 +1,256 @@
+{
+  "title": "Decor Scheduler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfiguracja Decor Scheduler",
+        "description": "Decor Scheduler przełącza gniazdka i lampy dekoracyjne według harmonogramu, słońca i obecności. Grupy konfiguruje się po instalacji w panelu Dekoracje."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Decor Scheduler jest już skonfigurowany. Możliwa jest tylko jedna instancja."
+    }
+  },
+  "device": {
+    "central": {
+      "name": "Decor Scheduler"
+    }
+  },
+  "entity": {
+    "switch": {
+      "master": {
+        "name": "Automatyka (wszystkie grupy)"
+      },
+      "automation": {
+        "name": "Automatyka"
+      },
+      "subgroup_automation": {
+        "name": "Automatyka {subgroup}"
+      },
+      "decor": {
+        "name": "Dekoracja"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "problem": "Problem",
+          "paused": "Wstrzymane",
+          "off_season": "Poza sezonem",
+          "temporary": "Tymczasowo",
+          "away": "Wyłączone – nikogo w domu",
+          "early_off": "Wcześniej wyłączone – ktoś w domu",
+          "manual_on": "Ręcznie (włączone)",
+          "manual_off": "Ręcznie (wyłączone)",
+          "partly_manual": "Częściowo ręcznie",
+          "switching": "Przełącza",
+          "on_schedule": "Włączone",
+          "off_schedule": "Wyłączone",
+          "not_today": "Dziś brak okna",
+          "no_devices": "Brak urządzeń"
+        }
+      },
+      "next_switch": {
+        "name": "Następne przełączenie"
+      },
+      "last_switch": {
+        "name": "Ostatnie przełączenie"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problemy"
+      },
+      "in_window": {
+        "name": "W oknie czasowym"
+      }
+    }
+  },
+  "exceptions": {
+    "store_too_new": {
+      "message": "Zapisane dane pochodzą z nowszej wersji Decor Scheduler. Zaktualizuj integrację albo przywróć kopię zapasową."
+    },
+    "store_invalid": {
+      "message": "Zapisane dane są nieprawidłowe: {error}. Przywróć kopię zapasową; nic nie zostało nadpisane."
+    },
+    "store_missing": {
+      "message": "Zapisana konfiguracja jest niedostępna lub uszkodzona. Przywróć kopię zapasową; konfiguracji nie zastąpiono pustą."
+    },
+    "stale_revision": {
+      "message": "Grupa została w międzyczasie zmieniona. Wczytaj ponownie i spróbuj jeszcze raz."
+    },
+    "invalid_group": {
+      "message": "Grupa jest nieprawidłowa: {problems}"
+    },
+    "device_conflict": {
+      "message": "Urządzenie jest już w innej aktywnej grupie: {detail}"
+    },
+    "duration_or_until": {
+      "message": "Podaj albo czas trwania, albo godzinę zakończenia."
+    },
+    "until_in_past": {
+      "message": "Godzina zakończenia musi być w przyszłości."
+    },
+    "group_archived": {
+      "message": "Zarchiwizowanej grupy nie można edytować. Najpierw ją przywróć."
+    },
+    "unknown_group": {
+      "message": "Grupa nie istnieje."
+    },
+    "wrong_target": {
+      "message": "Ta akcja nie dotyczy tej encji."
+    },
+    "not_loaded": {
+      "message": "Decor Scheduler nie jest załadowany."
+    },
+    "unknown_issue": {
+      "message": "Nieznany problem."
+    },
+    "invalid_config": {
+      "message": "Konfiguracja jest nieprawidłowa: {errors}"
+    },
+    "unknown_member": {
+      "message": "Tego urządzenia nie ma w tej grupie."
+    },
+    "unknown_subgroup": {
+      "message": "Podgrupa nie istnieje."
+    },
+    "unknown_template": {
+      "message": "Szablon nie istnieje."
+    },
+    "unknown_history": {
+      "message": "Tego stanu konfiguracji nie ma już w historii."
+    },
+    "same_group": {
+      "message": "Urządzenie jest już w tej grupie."
+    },
+    "no_dawn": {
+      "message": "Nie można wstrzymać do świtu (wschód słońca + 30 min): dziś nie ma wschodu słońca."
+    },
+    "group_or_config": {
+      "message": "Podaj albo grupę, albo szkic konfiguracji."
+    },
+    "entity_required": {
+      "message": "Wymagane jest urządzenie zastępcze."
+    },
+    "revision_required": {
+      "message": "Wymagana jest bieżąca wersja konfiguracji."
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "Brak urządzenia w grupie {group}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Brak urządzenia {name}",
+            "description": "{entity_id} już nie istnieje w Home Assistant. Pozostałe urządzenia grupy działają dalej.",
+            "menu_options": {
+              "remove": "Usuń z grupy",
+              "replace": "Wymień na inne urządzenie"
+            }
+          },
+          "replace": {
+            "title": "Wymień urządzenie",
+            "description": "Nowe urządzenie przejmuje nazwę dekoracji, podgrupę i pozycję.",
+            "data": {
+              "entity_id": "Nowe urządzenie"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "To urządzenie jest już w tej lub innej aktywnej grupie.",
+          "invalid_group": "Tego urządzenia nie można użyć (tylko przełączniki i światła, które nie należą do Decor Scheduler).",
+          "unknown_member": "Urządzenie nie należy już do grupy."
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler nie jest załadowany. Wczytaj ponownie integrację i spróbuj jeszcze raz."
+        }
+      }
+    },
+    "member_conflict": {
+      "title": "Wspólne urządzenia: {entity_id} i {other_entity_id}",
+      "description": "{entity_id} (grupa {group}) i {other_entity_id} (grupa {other_group}) mają wspólne urządzenia, np. po zmianie grupy Home Assistant. Usuń urządzenie z jednej z grup."
+    },
+    "entity_replaced": {
+      "title": "{entity_id} należy teraz do innego urządzenia (grupa {group})",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Czy {name} to nadal właściwe urządzenie?",
+            "description": "Inne urządzenie używa teraz {entity_id}. Dopóki tego nie potwierdzisz, grupa go nie przełącza.",
+            "menu_options": {
+              "confirm": "Tak, użyj tego urządzenia",
+              "remove": "Usuń z grupy",
+              "replace": "Wymień na inne urządzenie"
+            }
+          },
+          "replace": {
+            "title": "Wymień urządzenie",
+            "description": "Nowe urządzenie przejmuje nazwę dekoracji, podgrupę i pozycję.",
+            "data": {
+              "entity_id": "Nowe urządzenie"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "To urządzenie jest już w tej lub innej aktywnej grupie.",
+          "invalid_group": "Tego urządzenia nie można użyć (tylko przełączniki i światła, które nie należą do Decor Scheduler).",
+          "unknown_member": "Urządzenie nie należy już do grupy."
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler nie jest załadowany. Wczytaj ponownie integrację i spróbuj jeszcze raz."
+        }
+      }
+    }
+  },
+  "services": {
+    "switch_temporarily": {
+      "name": "Przełącz tymczasowo",
+      "description": "Włącza lub wyłącza na jakiś czas wszystkie urządzenia grupy. Potem znów obowiązuje plan (albo poprzedni stan, jeśli grupa nie jest sterowana).",
+      "fields": {
+        "state": {
+          "name": "Stan",
+          "description": "Włączone (true) lub wyłączone (false)."
+        },
+        "duration": {
+          "name": "Czas trwania",
+          "description": "Jak długo. Podaj albo czas trwania, albo godzinę zakończenia."
+        },
+        "until": {
+          "name": "Do",
+          "description": "Godzina zakończenia. Podaj albo czas trwania, albo godzinę zakończenia."
+        }
+      }
+    },
+    "pause": {
+      "name": "Wstrzymaj automatykę",
+      "description": "Wstrzymuje na jakiś czas automatykę grupy.",
+      "fields": {
+        "duration": {
+          "name": "Czas trwania",
+          "description": "Jak długo. Podaj albo czas trwania, albo godzinę zakończenia."
+        },
+        "until": {
+          "name": "Do",
+          "description": "Godzina zakończenia. Podaj albo czas trwania, albo godzinę zakończenia."
+        }
+      }
+    },
+    "clear_override": {
+      "name": "Powrót do automatyki",
+      "description": "Kończy tryb ręczny dla urządzeń grupy."
+    },
+    "get_plan": {
+      "name": "Pobierz plan",
+      "description": "Zwraca zaplanowane czasy przełączania grupy dla jednego dnia.",
+      "fields": {
+        "date": {
+          "name": "Data",
+          "description": "Dzień planu. Domyślnie: dziś."
+        }
+      }
+    }
+  }
+}

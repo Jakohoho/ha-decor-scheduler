@@ -1,0 +1,256 @@
+{
+  "title": "Decor Scheduler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurar o Decor Scheduler",
+        "description": "O Decor Scheduler comuta as suas tomadas e candeeiros de decoração por programação, sol e presença. Os grupos são configurados no painel Decoração após a instalação."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "O Decor Scheduler já está configurado. Só é possível uma instância."
+    }
+  },
+  "device": {
+    "central": {
+      "name": "Decor Scheduler"
+    }
+  },
+  "entity": {
+    "switch": {
+      "master": {
+        "name": "Modo automático (todos os grupos)"
+      },
+      "automation": {
+        "name": "Modo automático"
+      },
+      "subgroup_automation": {
+        "name": "Modo automático de {subgroup}"
+      },
+      "decor": {
+        "name": "Decoração"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Estado",
+        "state": {
+          "problem": "Problema",
+          "paused": "Em pausa",
+          "off_season": "Fora de época",
+          "temporary": "Temporário",
+          "away": "Desligado: ninguém em casa",
+          "early_off": "Desligado mais cedo: alguém em casa",
+          "manual_on": "Manual (ligado)",
+          "manual_off": "Manual (desligado)",
+          "partly_manual": "Parcialmente manual",
+          "switching": "A comutar",
+          "on_schedule": "Ligado",
+          "off_schedule": "Desligado",
+          "not_today": "Sem janela hoje",
+          "no_devices": "Sem dispositivos"
+        }
+      },
+      "next_switch": {
+        "name": "Próxima comutação"
+      },
+      "last_switch": {
+        "name": "Última comutação"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problemas"
+      },
+      "in_window": {
+        "name": "Na janela horária"
+      }
+    }
+  },
+  "exceptions": {
+    "store_too_new": {
+      "message": "Os dados guardados foram escritos por uma versão mais recente do Decor Scheduler. Atualize a integração ou restaure uma cópia de segurança."
+    },
+    "store_invalid": {
+      "message": "Os dados guardados são inválidos: {error}. Restaure uma cópia de segurança; nada foi substituído."
+    },
+    "store_missing": {
+      "message": "A configuração guardada está em falta ou estava danificada. Restaure uma cópia de segurança; nada foi substituído por uma configuração vazia."
+    },
+    "stale_revision": {
+      "message": "O grupo foi alterado entretanto. Recarregue e tente novamente."
+    },
+    "invalid_group": {
+      "message": "O grupo é inválido: {problems}"
+    },
+    "device_conflict": {
+      "message": "Um dispositivo já está noutro grupo ativo: {detail}"
+    },
+    "duration_or_until": {
+      "message": "Indique apenas uma opção: duração ou hora de fim."
+    },
+    "until_in_past": {
+      "message": "A hora de fim tem de estar no futuro."
+    },
+    "group_archived": {
+      "message": "Um grupo arquivado não pode ser editado. Restaure-o primeiro."
+    },
+    "unknown_group": {
+      "message": "O grupo não existe."
+    },
+    "wrong_target": {
+      "message": "Esta ação não se aplica a esta entidade."
+    },
+    "not_loaded": {
+      "message": "O Decor Scheduler não está carregado."
+    },
+    "unknown_issue": {
+      "message": "Correção desconhecida."
+    },
+    "invalid_config": {
+      "message": "A configuração é inválida: {errors}"
+    },
+    "unknown_member": {
+      "message": "O dispositivo não existe neste grupo."
+    },
+    "unknown_subgroup": {
+      "message": "O subgrupo não existe."
+    },
+    "unknown_template": {
+      "message": "O modelo não existe."
+    },
+    "unknown_history": {
+      "message": "Este estado da configuração já não está no histórico."
+    },
+    "same_group": {
+      "message": "O dispositivo já está neste grupo."
+    },
+    "no_dawn": {
+      "message": "Hoje não há amanhecer (nascer do sol + 30 min) até ao qual seja possível pausar."
+    },
+    "group_or_config": {
+      "message": "Indique um grupo ou um rascunho de configuração."
+    },
+    "entity_required": {
+      "message": "É necessário um dispositivo de substituição."
+    },
+    "revision_required": {
+      "message": "É necessária a revisão atual."
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "Dispositivo em falta no grupo {group}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "O dispositivo {name} está em falta",
+            "description": "{entity_id} já não existe no Home Assistant. Os outros dispositivos do grupo continuam a funcionar.",
+            "menu_options": {
+              "remove": "Remover do grupo",
+              "replace": "Substituir por outro dispositivo"
+            }
+          },
+          "replace": {
+            "title": "Substituir dispositivo",
+            "description": "O substituto fica com o nome de decoração, o subgrupo e a posição.",
+            "data": {
+              "entity_id": "Novo dispositivo"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "Este dispositivo já está neste ou noutro grupo ativo.",
+          "invalid_group": "Este dispositivo não pode ser utilizado (só interruptores e luzes que não pertençam ao Decor Scheduler).",
+          "unknown_member": "O dispositivo já não faz parte do grupo."
+        },
+        "abort": {
+          "not_loaded": "O Decor Scheduler não está carregado. Recarregue a integração e tente novamente."
+        }
+      }
+    },
+    "member_conflict": {
+      "title": "Dispositivos em comum: {entity_id} e {other_entity_id}",
+      "description": "{entity_id} (grupo {group}) e {other_entity_id} (grupo {other_group}) têm dispositivos em comum, por exemplo após a alteração de um grupo do Home Assistant. Remova o dispositivo de um dos grupos."
+    },
+    "entity_replaced": {
+      "title": "{entity_id} corresponde agora a outro dispositivo (grupo {group})",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} ainda é o dispositivo certo?",
+            "description": "Outro dispositivo utiliza agora {entity_id}. Até confirmar, o grupo não o comuta.",
+            "menu_options": {
+              "confirm": "Sim, utilizar este dispositivo",
+              "remove": "Remover do grupo",
+              "replace": "Substituir por outro dispositivo"
+            }
+          },
+          "replace": {
+            "title": "Substituir dispositivo",
+            "description": "O substituto fica com o nome de decoração, o subgrupo e a posição.",
+            "data": {
+              "entity_id": "Novo dispositivo"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "Este dispositivo já está neste ou noutro grupo ativo.",
+          "invalid_group": "Este dispositivo não pode ser utilizado (só interruptores e luzes que não pertençam ao Decor Scheduler).",
+          "unknown_member": "O dispositivo já não faz parte do grupo."
+        },
+        "abort": {
+          "not_loaded": "O Decor Scheduler não está carregado. Recarregue a integração e tente novamente."
+        }
+      }
+    }
+  },
+  "services": {
+    "switch_temporarily": {
+      "name": "Comutar temporariamente",
+      "description": "Liga ou desliga todos os dispositivos do grupo durante algum tempo. Depois, volta a aplicar-se o plano se o grupo estiver sob controlo; caso contrário, é reposto o estado anterior.",
+      "fields": {
+        "state": {
+          "name": "Estado",
+          "description": "Ligado (true) ou desligado (false)."
+        },
+        "duration": {
+          "name": "Duração",
+          "description": "Durante quanto tempo. Utilize a duração ou a hora de fim, não ambas."
+        },
+        "until": {
+          "name": "Até",
+          "description": "Hora de fim. Utilize a duração ou a hora de fim, não ambas."
+        }
+      }
+    },
+    "pause": {
+      "name": "Pausar o modo automático",
+      "description": "Coloca o modo automático do grupo em pausa durante algum tempo.",
+      "fields": {
+        "duration": {
+          "name": "Duração",
+          "description": "Durante quanto tempo. Utilize a duração ou a hora de fim, não ambas."
+        },
+        "until": {
+          "name": "Até",
+          "description": "Hora de fim. Utilize a duração ou a hora de fim, não ambas."
+        }
+      }
+    },
+    "clear_override": {
+      "name": "Voltar ao modo automático",
+      "description": "Termina o funcionamento manual dos dispositivos do grupo."
+    },
+    "get_plan": {
+      "name": "Obter plano",
+      "description": "Devolve as horas de comutação previstas do grupo para um dia.",
+      "fields": {
+        "date": {
+          "name": "Data",
+          "description": "Dia do plano. Predefinição: hoje."
+        }
+      }
+    }
+  }
+}

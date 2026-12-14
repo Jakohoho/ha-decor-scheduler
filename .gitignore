@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.*_cache/
+.coverage
+i18n/back/
+.openclaw/

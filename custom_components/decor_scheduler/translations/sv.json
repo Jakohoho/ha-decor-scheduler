@@ -1,0 +1,256 @@
+{
+  "title": "Decor Scheduler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfigurera Decor Scheduler",
+        "description": "Decor Scheduler växlar dina dekoruttag och -lampor efter schema, sol och närvaro. Grupperna ställer du in i Dekor-panelen efter installationen."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Decor Scheduler är redan konfigurerat. Bara en instans är möjlig."
+    }
+  },
+  "device": {
+    "central": {
+      "name": "Decor Scheduler"
+    }
+  },
+  "entity": {
+    "switch": {
+      "master": {
+        "name": "Automatik (alla grupper)"
+      },
+      "automation": {
+        "name": "Automatik"
+      },
+      "subgroup_automation": {
+        "name": "Automatik {subgroup}"
+      },
+      "decor": {
+        "name": "Dekor"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "problem": "Problem",
+          "paused": "Pausad",
+          "off_season": "Utanför säsongen",
+          "temporary": "Tillfälligt",
+          "away": "Av – ingen hemma",
+          "early_off": "Av tidigare – någon hemma",
+          "manual_on": "Manuellt (på)",
+          "manual_off": "Manuellt (av)",
+          "partly_manual": "Delvis manuellt",
+          "switching": "Växlar",
+          "on_schedule": "På",
+          "off_schedule": "Av",
+          "not_today": "Inget fönster i dag",
+          "no_devices": "Inga enheter"
+        }
+      },
+      "next_switch": {
+        "name": "Nästa växling"
+      },
+      "last_switch": {
+        "name": "Senaste växling"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem"
+      },
+      "in_window": {
+        "name": "I tidsfönster"
+      }
+    }
+  },
+  "exceptions": {
+    "store_too_new": {
+      "message": "Sparade data har skrivits av en nyare version av Decor Scheduler. Uppdatera integrationen eller återställ en säkerhetskopia."
+    },
+    "store_invalid": {
+      "message": "Sparade data är ogiltiga: {error}. Återställ en säkerhetskopia; inget har skrivits över."
+    },
+    "store_missing": {
+      "message": "Den sparade konfigurationen saknas eller var skadad. Återställ en säkerhetskopia; inget har ersatts med en tom konfiguration."
+    },
+    "stale_revision": {
+      "message": "Gruppen har ändrats under tiden. Ladda om och försök igen."
+    },
+    "invalid_group": {
+      "message": "Gruppen är ogiltig: {problems}"
+    },
+    "device_conflict": {
+      "message": "En enhet finns redan i en annan aktiv grupp: {detail}"
+    },
+    "duration_or_until": {
+      "message": "Ange antingen en varaktighet eller en sluttid."
+    },
+    "until_in_past": {
+      "message": "Sluttiden måste ligga i framtiden."
+    },
+    "group_archived": {
+      "message": "En arkiverad grupp kan inte redigeras. Återställ den först."
+    },
+    "unknown_group": {
+      "message": "Gruppen finns inte."
+    },
+    "wrong_target": {
+      "message": "Den här åtgärden gäller inte för den här entiteten."
+    },
+    "not_loaded": {
+      "message": "Decor Scheduler är inte inläst."
+    },
+    "unknown_issue": {
+      "message": "Okänd lagning."
+    },
+    "invalid_config": {
+      "message": "Konfigurationen är ogiltig: {errors}"
+    },
+    "unknown_member": {
+      "message": "Enheten finns inte i den här gruppen."
+    },
+    "unknown_subgroup": {
+      "message": "Undergruppen finns inte."
+    },
+    "unknown_template": {
+      "message": "Mallen finns inte."
+    },
+    "unknown_history": {
+      "message": "Det här konfigurationsläget finns inte längre i historiken."
+    },
+    "same_group": {
+      "message": "Enheten finns redan i den här gruppen."
+    },
+    "no_dawn": {
+      "message": "Det går inte att pausa till gryningen i dag: det blir ingen gryning (soluppgång + 30 min)."
+    },
+    "group_or_config": {
+      "message": "Ange antingen en grupp eller en utkastkonfiguration."
+    },
+    "entity_required": {
+      "message": "En ersättningsenhet krävs."
+    },
+    "revision_required": {
+      "message": "Den aktuella revisionen krävs."
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "Enhet saknas i gruppen {group}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Enheten {name} saknas",
+            "description": "{entity_id} finns inte längre i Home Assistant. Gruppens övriga enheter fortsätter att fungera.",
+            "menu_options": {
+              "remove": "Ta bort från gruppen",
+              "replace": "Ersätt med en annan enhet"
+            }
+          },
+          "replace": {
+            "title": "Ersätt enhet",
+            "description": "Den nya enheten tar över dekornamn, undergrupp och position.",
+            "data": {
+              "entity_id": "Ny enhet"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "Enheten finns redan i den här eller en annan aktiv grupp.",
+          "invalid_group": "Enheten kan inte användas (bara brytare och lampor som inte hör till Decor Scheduler).",
+          "unknown_member": "Enheten ingår inte längre i gruppen."
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler är inte inläst. Ladda om integrationen och försök igen."
+        }
+      }
+    },
+    "member_conflict": {
+      "title": "Gemensamma enheter: {entity_id} och {other_entity_id}",
+      "description": "{entity_id} (grupp {group}) och {other_entity_id} (grupp {other_group}) delar enheter, till exempel efter att en grupp i Home Assistant har ändrats. Ta bort enheten från en av grupperna."
+    },
+    "entity_replaced": {
+      "title": "{entity_id} tillhör nu en annan enhet (grupp {group})",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Är {name} fortfarande rätt enhet?",
+            "description": "En annan enhet använder nu {entity_id}. Tills du bekräftar det växlar gruppen den inte.",
+            "menu_options": {
+              "confirm": "Ja, använd den här enheten",
+              "remove": "Ta bort från gruppen",
+              "replace": "Ersätt med en annan enhet"
+            }
+          },
+          "replace": {
+            "title": "Ersätt enhet",
+            "description": "Den nya enheten tar över dekornamn, undergrupp och position.",
+            "data": {
+              "entity_id": "Ny enhet"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "Enheten finns redan i den här eller en annan aktiv grupp.",
+          "invalid_group": "Enheten kan inte användas (bara brytare och lampor som inte hör till Decor Scheduler).",
+          "unknown_member": "Enheten ingår inte längre i gruppen."
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler är inte inläst. Ladda om integrationen och försök igen."
+        }
+      }
+    }
+  },
+  "services": {
+    "switch_temporarily": {
+      "name": "Växla tillfälligt",
+      "description": "Slår på eller stänger av alla enheter i gruppen en stund. Sedan gäller planen igen om gruppen styrs; annars återgår enheterna till sina tidigare lägen.",
+      "fields": {
+        "state": {
+          "name": "Läge",
+          "description": "På (true) eller av (false)."
+        },
+        "duration": {
+          "name": "Varaktighet",
+          "description": "Hur länge. Använd antingen varaktighet eller sluttid."
+        },
+        "until": {
+          "name": "Till",
+          "description": "Sluttid. Använd antingen varaktighet eller sluttid."
+        }
+      }
+    },
+    "pause": {
+      "name": "Pausa automatiken",
+      "description": "Pausar gruppens automatik en stund.",
+      "fields": {
+        "duration": {
+          "name": "Varaktighet",
+          "description": "Hur länge. Använd antingen varaktighet eller sluttid."
+        },
+        "until": {
+          "name": "Till",
+          "description": "Sluttid. Använd antingen varaktighet eller sluttid."
+        }
+      }
+    },
+    "clear_override": {
+      "name": "Tillbaka till automatik",
+      "description": "Avslutar manuellt läge för gruppens enheter."
+    },
+    "get_plan": {
+      "name": "Hämta plan",
+      "description": "Returnerar gruppens planerade växlingstider för en dag.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Planens dag. Standard: i dag."
+        }
+      }
+    }
+  }
+}

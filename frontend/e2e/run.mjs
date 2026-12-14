@@ -1,0 +1,867 @@
+// E2E und Layoutprüfung des Panels in headless Chromium gegen den Harness (kein echtes Home Assistant).
+// Aufruf: npm run e2e   (vorher: npm run build)
+// Umgebung: E2E_FAST=1 → kleinere Matrix; E2E_OUT=<Ordner> für Screenshots; E2E_BUNDLE_DIR=<Ordner> für ein extern gebautes Bundle.
+import { createServer } from "node:http";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { extname, join, normalize, resolve } from "node:path";
+import { chromium } from "playwright-core";
+
+const here = import.meta.dirname;
+const bundleDir = resolve(process.env.E2E_BUNDLE_DIR || join(here, "../../custom_components/decor_scheduler/frontend"));
+const outDir = process.env.E2E_OUT || join(here, "out");
+const FAST = process.env.E2E_FAST === "1";
+const SKIP_LAYOUT = process.env.E2E_SKIP_LAYOUT === "1";
+const SKIP_FUNCTIONAL = process.env.E2E_SKIP_FUNCTIONAL === "1";
+/** Nur diese Szenen der Layout-Matrix (kommagetrennt), zum schnellen Nachprüfen. */
+const ONLY_SCENES = process.env.E2E_SCENES ? process.env.E2E_SCENES.split(",") : null;
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json" };
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url, "http://x");
+  let file;
+  if (url.pathname.startsWith("/bundle/")) file = join(bundleDir, normalize(url.pathname.slice(8)));
+  else file = join(here, normalize(url.pathname === "/" ? "/harness.html" : url.pathname));
+  if (!file.startsWith(bundleDir) && !file.startsWith(here)) return res.writeHead(403).end();
+  if (!existsSync(file)) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+rmSync(outDir, { recursive: true, force: true });
+mkdirSync(outDir, { recursive: true });
+
+// Playwright sucht seinen eigenen Build; auf diesem Host liegt eine ältere Revision. Per Umgebung überschreibbar.
+import { readdirSync } from "node:fs";
+import { homedir } from "node:os";
+function findChromium() {
+  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
+  const root = join(homedir(), ".cache/ms-playwright");
+  if (!existsSync(root)) return undefined;
+  const dirs = readdirSync(root).filter((d) => d.startsWith("chromium_headless_shell-")).sort().reverse();
+  for (const d of dirs) {
+    const exe = join(root, d, "chrome-headless-shell-linux64/chrome-headless-shell");
+    if (existsSync(exe)) return exe;
+  }
+  return undefined;
+}
+const browser = await chromium.launch({ headless: true, executablePath: findChromium() });
+const failures = [];
+const passed = [];
+const consoleErrors = [];
+
+function check(cond, name, detail = "") {
+  if (cond) passed.push(name);
+  else failures.push(`${name}${detail ? ` – ${detail}` : ""}`);
+}
+
+async function newPage(width = 390, height = 844, extra = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: extra.locale || "en-US", timezoneId: "Europe/Berlin", hasTouch: width < 700 });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(5000);
+  page.on("console", (m) => {
+    if (m.type() === "error" || m.type() === "warning") consoleErrors.push(`[${m.type()}] ${m.text()}`);
+  });
+  page.on("pageerror", (e) => consoleErrors.push(`[pageerror] ${e.message}`));
+  await page.addInitScript({ path: join(here, "checks.js") });
+  return page;
+}
+
+async function open(page, params = {}) {
+  const q = new URLSearchParams(params).toString();
+  await page.goto(`${base}/harness.html?${q}`);
+  await page.waitForFunction(() => window.__ready === true);
+  await page.waitForFunction(() => window.__deepAll("ds-overview, ds-groups, ds-search, ds-history, ds-group-editor, .center, ds-tour").length > 0, null, { timeout: 8000 });
+  await page.waitForTimeout(250);
+}
+
+const calls = (page, name) => page.evaluate((n) => window.__calls.filter((c) => c.name === n).map((c) => c.msg), name);
+const path = (page) => page.evaluate(() => location.pathname);
+const deepText = (page, sel) => page.locator(sel).first().evaluate((el) => window.__deepText(el));
+const text = deepText;
+const sheetText = deepText;
+const stube = (p) => p.locator('ds-groups [data-group="stube"]');
+const editorMore = async (p) => {
+  await p.locator("ds-group-editor .top .icon-btn").last().click();
+  const menu = p.locator("ds-group-editor ds-sheet#more[open]");
+  await menu.locator("dialog[open]").waitFor();
+  return menu;
+};
+async function openBaumNotice(p) {
+  const box = p.locator("ds-overview details.notes").filter({ hasText: "Baum Stube" }).first();
+  if (!(await box.evaluate((el) => el.open))) await box.locator("summary").click();
+  await box.locator(".notice-btn").filter({ hasText: "Baum Stube" }).first().click();
+}
+const openMissingDevice = async (p) => {
+  const devices = stube(p).locator("details.controls");
+  await devices.locator("summary").click();
+  await devices.getByRole("button", { name: /Lichterkette Tür/ }).click();
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ------------------------------------------------------------------------------------------------ Funktionstests
+
+let page;
+async function functional() {
+  page = await newPage();
+  const guard = async (name, fn) => {
+    try {
+      await fn();
+    } catch (err) {
+      failures.push(`${name} – Ausnahme: ${err.message.split("\n").slice(0, 4).join(" | ")}`);
+      await page?.screenshot({ path: join(outDir, `fail-${name.split(".")[0]}.png`) }).catch(() => undefined);
+    }
+  };
+  void guard;
+
+  await guard("1. Nicht-Admin: nichts geladen, kein einziger WS-Aufruf", async () => {
+
+  await open(page, { admin: "0" });
+  check((await text(page, ".center")).includes("administrators"), "Nicht-Admin sieht nur den Hinweis");
+  check((await page.evaluate(() => window.__calls.length)) === 0, "Nicht-Admin: kein WS-Aufruf");
+  await page.context().close();
+
+  });
+  await guard("2. Übersicht", async () => {
+
+  page = await newPage();
+  await open(page);
+  const overview = await deepText(page, "ds-overview");
+  check(overview.includes("Weihnachten Stube") && overview.includes("Baum Stube"), "Übersicht zeigt Gruppe und Deko-Namen bei Auffälligkeiten");
+  check(overview.includes("Winter Flur") && /paused/i.test(overview), "Pausierte Gruppe zeigt ihren Status");
+  check(/switched by hand/i.test(overview), "Handbetrieb steht bei den Auffälligkeiten");
+  check(/not reachable|offline/i.test(overview), "Nicht erreichbares Gerät wird benannt");
+  check(!overview.includes("Fenstersterne"), "Unauffällige Geräte stehen nicht einzeln in der Übersicht");
+  check((await page.locator("ds-overview ds-timebar").count()) === 2, "Ein Grundzeitplan je Gruppe");
+  check((await page.locator("ds-overview ds-timebar .now").count()) === 2, "Heute zeigt der Plan die Jetzt-Linie");
+  check((await page.evaluate(() => window.__deepAll("*").filter((e) => e.localName.startsWith("ha-")).length)) === 0, "Keine ha-*-Elemente im DOM");
+  const notes = page.locator("ds-overview details.notes").first();
+  const hint = notes.locator(".notice-btn").first();
+  check(!(await hint.isVisible()), "Gruppenhinweise zunächst eingeklappt");
+  await notes.locator("summary").click();
+  check(await hint.isVisible(), "Hinweiszeile am Handy");
+
+  });
+  await guard("2a. Datum ab übermorgen: Grundzeitplan ohne Jetzt-Linie", async () => {
+    const overview = page.locator("ds-overview");
+    await overview.locator(".calendar summary").click();
+    const date = overview.locator('input[type="date"]');
+    const today = await date.inputValue();
+    const day = new Date(Date.parse(today) + 2 * 86400000).toISOString().slice(0, 10);
+    const previewsBefore = (await calls(page, "preview")).length;
+    await date.fill(day);
+    await overview.getByText(/plan only/).waitFor();
+    await overview.locator("ds-timebar").first().waitFor();
+    const requests = (await calls(page, "preview")).slice(previewsBefore);
+    check(["stube", "flur"].every((gid) => requests.some((q) => q.group_id === gid && q.date === today && q.days === 4)), "Übermorgen lädt einen Vorschau-Zeitraum einschließlich gewähltem Tag");
+    check(await date.inputValue() === day && (await overview.locator("ds-timebar .now").count()) === 0, "Zukunftsplan zeigt ausgewähltes Datum ohne Jetzt-Linie");
+    await overview.getByRole("button", { name: "Today", exact: true }).click();
+    await overview.locator("ds-timebar .now").first().waitFor({ state: "attached" });
+    check(await date.inputValue() === today, "Heute setzt die Datumsauswahl zurück");
+  });
+
+  await guard("2b. Menü-Knopf löst hass-toggle-menu aus (nur narrow)", async () => {
+
+  await page.locator("header .icon-btn").first().click();
+  check((await page.evaluate(() => window.__menu)) === 1, "☰ löst hass-toggle-menu aus");
+
+  });
+  await guard("3. Gerät öffnen → Blatt mit Prüfkette; Zurück schließt zuerst das Blatt", async () => {
+
+  await openBaumNotice(page);
+  await page.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]");
+  const sheet = await sheetText(page, "ds-device-sheet ds-sheet");
+  check(/Decision chain now/.test(sheet) && /Back to automation/.test(sheet), "Geräteblatt: Prüfkette und „Zurück zur Automatik“");
+  check((await calls(page, "device/explain")).length === 1, "Prüfkette per device/explain geholt");
+  await page.goBack();
+  await page.waitForTimeout(250);
+  check(!(await page.locator("ds-device-sheet ds-sheet[open]").count()), "Zurück-Geste schließt zuerst das Blatt");
+  check((await path(page)) === "/decor-scheduler", "… und bleibt danach auf der Übersicht");
+
+  });
+  await guard("3b. Handbetrieb aufheben (Aktion aus dem Blatt)", async () => {
+
+  await openBaumNotice(page);
+  await page.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]");
+  await page.getByRole("button", { name: /Back to automation/ }).click();
+  await page.waitForTimeout(200);
+  const clear = await calls(page, "command/clear_override");
+  check(clear.length === 1 && clear[0].group_id === "stube" && clear[0].member_ids.length === 1, "Handbetrieb aufheben → command/clear_override je Gerät");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+
+  });
+  await guard("4. Automatik-Schalter einer Gruppe", async () => {
+
+  check(await page.locator("ds-overview [role=switch]").count() === 0, "Übersicht ohne Automatikschalter");
+  await page.locator('nav.bottom [data-tour="nav-groups"]').click();
+  await stube(page).locator("details.controls > summary").click();
+  await page.getByRole("switch", { name: "Automation of Weihnachten Stube" }).click();
+  await page.waitForTimeout(150);
+  const auto = await calls(page, "command/automation");
+  await page.goBack();
+  await page.waitForSelector("ds-overview");
+  check(auto.length === 1 && auto[0].group_id === "stube" && auto[0].enabled === false, "Automatik-Schalter → command/automation");
+
+  });
+  await guard("5. Navigation per unterer Leiste, URL und Zurück", async () => {
+
+  await page.getByRole("button", { name: "Groups" }).last().click();
+  await page.waitForSelector("ds-groups");
+  check((await path(page)) === "/decor-scheduler/groups", "Gruppen haben eine eigene Adresse");
+  await page.goBack();
+  await page.waitForSelector("ds-overview");
+  check((await path(page)) === "/decor-scheduler", "Zurück führt zur Übersicht");
+
+  });
+  await guard("6. Gruppen: Saison beenden, Archiv, Wiederherstellen", async () => {
+
+  await page.goto(`${base}/harness.html?route=/groups`);
+  await page.waitForFunction(() => window.__ready === true);
+  await page.waitForSelector("ds-groups");
+  await page.locator("ds-groups details.season > summary").first().click();
+  await page.getByRole("button", { name: "End season" }).first().click();
+  await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+  const season = await sheetText(page, "ds-dialogs ds-sheet[open]");
+  check(/Weihnachten Stube/.test(season) && /Turn devices off now/.test(season), "Saison beenden: Gruppen vorausgewählt, „jetzt ausschalten“");
+  check(await page.locator('ds-dialogs ds-sheet[open] input[type="checkbox"]').nth(1).isChecked(), "„Jetzt ausschalten“ ist vorausgewählt, wenn Geräte an sind");
+  await page.locator("ds-dialogs ds-sheet[open] .btn.primary").click();
+  await page.waitForTimeout(250);
+  const end = (await calls(page, "season/end")).filter((c) => !c.dry_run);
+  check(end.length === 1 && end[0].turn_off === true && end[0].group_ids.join() === "stube", "season/end mit Auswahl und turn_off");
+
+  await page.locator("ds-groups details.archive summary").click();
+  await page.getByRole("button", { name: "Restore" }).first().click();
+  await page.waitForTimeout(250);
+  check((await calls(page, "group/restore"))[0].dry_run === true, "Wiederherstellen prüft zuerst (dry_run)");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+
+  });
+  await guard("6b. Abgabe: Archivieren mit „jetzt ausschalten“", async () => {
+
+  await stube(page).locator(".group-main").click();
+  check((await path(page)) === "/decor-scheduler/group/stube", "Gruppenkarte öffnet den Editor");
+  await (await editorMore(page)).getByRole("button", { name: "Archive", exact: true }).click();
+  await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+  check(await page.locator('ds-dialogs ds-sheet[open] input[type="checkbox"]').first().isChecked(), "Archivieren: „jetzt ausschalten“ vorausgewählt");
+  await page.locator("ds-dialogs ds-sheet[open] .btn.primary").click();
+  await page.waitForSelector("ds-dialogs ds-sheet[open] ul");
+  const arch = await calls(page, "group/archive");
+  check(arch.length === 1 && arch[0].with_devices === true && arch[0].turn_off === true, "Archivieren → group/archive mit Ergebnis je Gerät");
+  check(/not reached/.test(await sheetText(page, "ds-dialogs ds-sheet[open]")), "Ergebnis je Gerät wird gezeigt (nicht erreicht)");
+  await page.context().close();
+
+  });
+  await guard("7. Editor: ändern, Speicherleiste, Speichern mit Revision, Verwerfen, Rückfrage beim Verlassen", async () => {
+
+  page = await newPage();
+  await open(page, { route: "/group/stube" });
+  await page.locator("details.identity > summary").click();
+  const nameInput = page.locator('ds-group-editor input[type="text"]').first();
+  check((await nameInput.inputValue()) === "Weihnachten Stube", "Editor lädt die Gruppe");
+  check(!(await page.locator("ds-group-editor .savebar").count()), "Ohne Änderung keine Speicherleiste");
+  await nameInput.fill("Weihnachten Stube neu");
+  await nameInput.blur();
+  await page.waitForSelector("ds-group-editor .savebar");
+  await page.waitForTimeout(500);
+  check(/devices are compared with the plan right away/.test(await deepText(page, "ds-group-editor .savebar")), "Speicherleiste sagt vorher, was sofort passiert");
+  check((await calls(page, "config/validate")).length >= 1 && (await calls(page, "preview")).length >= 1, "Live-Vorschau und Prüfung laufen mit");
+  await page.getByRole("button", { name: "Back" }).first().click();
+  await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+  check(/Discard changes\?/.test(await sheetText(page, "ds-dialogs ds-sheet[open]")), "Verlassen mit ungespeicherten Änderungen fragt nach");
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await page.waitForTimeout(450);
+  check((await path(page)).includes("/group/stube"), "„Weiter bearbeiten“ bleibt im Editor");
+  await page.getByRole("button", { name: "Save", exact: true }).last().click();
+  await page.waitForTimeout(250);
+  const upd = await calls(page, "group/update");
+  check(upd.length === 1 && upd[0].group.name === "Weihnachten Stube neu" && typeof upd[0].revision === "number", "Speichern → group/update mit Gruppen-Revision", JSON.stringify(upd[0]?.revision));
+  check(!(await page.locator("ds-group-editor .savebar").count()), "Nach dem Speichern verschwindet die Leiste");
+
+  });
+  await guard("7b. Zeitfenster und Saison ändern", async () => {
+
+  await page.locator('ds-group-editor details[data-block="when"] > summary').click();
+  await page.getByRole("button", { name: "Time window", exact: true }).click();
+  const season = page.getByRole("checkbox", { name: /Only in a period of the year/ });
+  await season.check();
+  check(await season.isChecked(), "Saison lässt sich im Entwurf einschalten");
+  const windows = await page.locator("ds-group-editor [data-window]").count();
+  check(windows === 3, "Neues Zeitfenster erscheint", String(windows));
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await page.waitForTimeout(200);
+  const whenBlock = page.locator('ds-group-editor details[data-block="when"]');
+  if (!(await whenBlock.evaluate((el) => el.open))) await whenBlock.locator("summary").first().click();
+  check((await page.locator("ds-group-editor [data-window]").count()) === 2 && !(await season.isChecked()), "Verwerfen stellt Zeitfenster und Saison wieder her");
+  await page.context().close();
+
+  });
+  await guard("8. Suche: Treffer, Zuordnung, „Zu Gruppe …“", async () => {
+
+  page = await newPage();
+  await open(page, { route: "/search" });
+  await page.locator('ds-search input[type="search"]').fill("frei");
+  await page.waitForTimeout(450);
+  check(/Not assigned/.test(await deepText(page, "ds-search")), "Freies Gerät steht unter „Nicht zugeordnet“");
+  await page.getByRole("button", { name: "To group …" }).first().click();
+  await page.waitForSelector("ds-search ds-sheet[open] dialog[open]");
+  await page.locator("ds-search ds-sheet[open] .btn").filter({ hasText: "Weihnachten Stube" }).click();
+  await page.waitForTimeout(250);
+  const add = await calls(page, "member/add");
+  check(add.length === 1 && add[0].entity_id === "light.frei" && add[0].group_id === "stube", "Zu Gruppe … → member/add");
+  await page.locator('ds-search input[type="search"]').fill("fenster");
+  await page.locator("ds-search .hitmain").filter({hasText: "Fenstersterne"}).waitFor();
+  check(/Weihnachten Stube/.test(await deepText(page, "ds-search")), "Treffer zeigt die Zuordnung und die Statuszeile");
+  await page.context().close();
+
+  });
+  await guard("9. Rundgang: erstes Öffnen, kurzer Rundgang, Vorführmodus ohne Gruppen", async () => {
+
+  page = await newPage();
+  await open(page, { tour: "1" });
+  await page.waitForSelector("ds-tour");
+  check(/Decoration comes and goes/.test(await deepText(page, "ds-tour")), "Erstes Öffnen: Idee in drei Karten");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  check(/Short tour/.test(await deepText(page, "ds-tour")), "Danach Wahl: kurz / ausführlich / später");
+  await page.getByRole("button", { name: /Short tour/ }).click();
+  await page.waitForTimeout(700);
+  check(/Step 1 of 5/.test(await deepText(page, "ds-tour")), "Kurzer Rundgang hat 5 Stationen");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.waitForTimeout(550);
+  check((await page.locator("ds-tour .spot").count()) === 1, "Station „Statuszeile“ zeigt auf die echte Oberfläche (Anker gefunden)");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.waitForTimeout(550);
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.waitForTimeout(550);
+  }
+  check(/Step 5 of 5/.test(await deepText(page, "ds-tour")), "… bis Station 5");
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.waitForTimeout(300);
+  const seen = (await calls(page, "settings/tour")).filter((c) => c.seen === true);
+  check(seen.length === 1 && !(await page.locator("ds-tour").count()), "Fertig → Rundgang als gesehen gespeichert");
+  await page.context().close();
+
+  page = await newPage();
+  await open(page, { tour: "1", empty: "1" });
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: /Short tour/ }).click();
+  await page.waitForTimeout(700);
+  check(/Demo mode/.test(await deepText(page, "decor-scheduler-panel")), "Ohne Gruppen: Vorführmodus mit Beispielgruppe");
+  const before = await page.evaluate(() => window.__calls.length);
+  await page.keyboard.press("Tab");
+  await page.getByRole("button", { name: "End" }).click();
+  await page.waitForTimeout(300);
+  check(!/Demo mode/.test(await deepText(page, "decor-scheduler-panel")), "Vorführmodus endet mit dem Rundgang");
+  const writes = (await page.evaluate(() => window.__calls.map((c) => c.name))).slice(before).filter((n) => /^(group|command|member|season|config\/apply)/.test(n));
+  check(writes.length === 0, "Vorführmodus schaltet und speichert nichts", writes.join());
+  await page.context().close();
+
+  });
+  await guard("10. Hauptschalter, Einstellungen", async () => {
+
+  page = await newPage();
+  await open(page);
+  await page.locator('header button[data-tour="master"]').click();
+  await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+  await page.locator("ds-dialogs ds-sheet[open] .btn.primary").click();
+  await page.waitForTimeout(200);
+  const master = await calls(page, "command/master");
+  check(master.length === 1 && master[0].enabled === false, "Hauptschalter → command/master");
+  await page.locator('header [data-action="settings"]').click();
+  await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+  await page.locator('ds-dialogs ds-sheet[open] input[type="checkbox"]').first().click();
+  await page.waitForTimeout(150);
+  check((await calls(page, "settings/set")).some((c) => c.dawn_rule === false), "Einstellungen → settings/set");
+  await page.context().close();
+
+  });
+  await guard("11. Reconnect baut das Abo neu auf", async () => {
+
+  page = await newPage();
+  await open(page);
+  const subs0 = (await calls(page, "subscribe")).length;
+  await page.evaluate(() => window.__setHass({ connected: false }));
+  await page.evaluate(() => window.__setHass({ connected: true }));
+  await page.waitForTimeout(250);
+  check((await calls(page, "subscribe")).length === subs0 + 1, "Nach Reconnect neues Abo");
+  await page.context().close();
+
+  });
+  await guard("12. Dunkelmodus nutzt die Theme-Variablen", async () => {
+
+  page = await newPage();
+  await open(page, { theme: "light" });
+  const light = await page.evaluate(() => getComputedStyle(window.__deepAll(".card")[0]).backgroundColor);
+  await page.context().close();
+  page = await newPage();
+  await open(page, { theme: "dark" });
+  const dark = await page.evaluate(() => getComputedStyle(window.__deepAll(".card")[0]).backgroundColor);
+  check(light !== dark && light === "rgb(255, 255, 255)", "Hell/Dunkel folgen den HA-Theme-Variablen", `${light} / ${dark}`);
+  await page.context().close();
+
+  });
+  await guard("14. Vorübergehend an/aus: für X min oder bis Datum/Uhrzeit (Gerät)", async () => {
+  page = await newPage();
+  await open(page);
+  // morgen (Ortszeit Berlin), damit „bis“ innerhalb der 14 Tage liegt
+  const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString("sv", { timeZone: "Europe/Berlin" });
+  await openBaumNotice(page);
+  await page.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]");
+  await page.locator('ds-device-sheet [data-action="temporary"]').click();
+  await page.waitForSelector("ds-device-sheet ds-timed-sheet ds-sheet[open] dialog[open]");
+  const sheet = "ds-device-sheet ds-timed-sheet ds-sheet[open]";
+  check(/15\smin/.test(await sheetText(page, sheet)) && /Ends on/.test(await sheetText(page, sheet)), "Vorübergehend: gängige Dauern und Ende mit Datum/Uhrzeit");
+  await page.locator(`${sheet} .btn.chip`).filter({ hasText: /^Off$/ }).click();
+  await page.locator(`${sheet} .btn.chip`).filter({ hasText: "Until date and time" }).click();
+  await page.locator(`${sheet} input[type=date]`).fill(tomorrow);
+  await page.locator(`${sheet} input[type=time]`).fill("03:00");
+  await page.waitForTimeout(100);
+  const endText = await page.locator(`${sheet} [data-timed-end]`).evaluate((el) => el.textContent);
+  check(new RegExp(`${tomorrow.slice(8)}`).test(endText) && /03:00/.test(endText), "Ende zeigt Datum und Uhrzeit", endText);
+  await page.locator(`${sheet} [data-timed-confirm]`).click();
+  await page.waitForTimeout(400);
+  const tmp = await calls(page, "command/temporary");
+  check(tmp.length === 1 && tmp[0].state === false && new RegExp(`^${tomorrow}T0[12]:00:00.000Z$`).test(tmp[0].until) && tmp[0].member_ids.length === 1 && tmp[0].duration_s === undefined, "Bis Uhrzeit → command/temporary mit until (Zeitzone der Installation)", JSON.stringify(tmp[0]));
+  check(!(await page.locator("ds-device-sheet ds-timed-sheet ds-sheet[open]").count()), "Blatt schließt nach dem Senden");
+  await page.locator('ds-device-sheet [data-action="temporary"]').click();
+  await page.waitForSelector(`${sheet} dialog[open]`);
+  await page.locator(`${sheet} .btn.chip`).filter({ hasText: "Other …" }).click();
+  await page.locator(`${sheet} ds-stepper button`).last().click();
+  await page.locator(`${sheet} [data-timed-confirm]`).click();
+  await page.waitForTimeout(400);
+  const tmp2 = await calls(page, "command/temporary");
+  check(tmp2.length === 2 && tmp2[1].duration_s === 65 * 60, "Freie Dauer → duration_s", JSON.stringify(tmp2[1]));
+  await page.context().close();
+  });
+  await guard("15. Vorübergehend und Pause für die Gruppe (Editor ⋮, Gruppenkarte)", async () => {
+  page = await newPage();
+  await open(page, { route: "/group/stube" });
+  await editorMore(page);
+  await page.locator('ds-group-editor [data-action="temporary"]').click();
+  await page.waitForSelector("ds-group-editor ds-timed-sheet ds-sheet[open] dialog[open]");
+  const sheet = "ds-group-editor ds-timed-sheet ds-sheet[open]";
+  await page.locator(`${sheet} .btn.chip`).filter({ hasText: /^5\smin$/ }).click();
+  await page.locator(`${sheet} [data-timed-confirm]`).click();
+  await page.waitForTimeout(400);
+  const tmp = await calls(page, "command/temporary");
+  check(tmp.length === 1 && tmp[0].group_id === "stube" && tmp[0].duration_s === 300 && !tmp[0].member_ids && !tmp[0].subgroup_id, "Gruppe vorübergehend für 5 min", JSON.stringify(tmp[0]));
+  await editorMore(page);
+  await page.locator('ds-group-editor [data-action="pause"]').click();
+  await page.waitForSelector(`${sheet} dialog[open]`);
+  check(/Until dawn/.test(await sheetText(page, sheet)), "Pause: bestehende Optionen bleiben (bis Tagesanbruch …)");
+  await page.locator(`${sheet} .btn.chip`).filter({ hasText: "Until date and time" }).click();
+  const inMonth = new Date(Date.now() + 30 * 86400000).toLocaleDateString("sv", { timeZone: "Europe/Berlin" });
+  await page.locator(`${sheet} input[type=date]`).fill(inMonth);
+  await page.locator(`${sheet} input[type=time]`).fill("18:30");
+  await page.locator(`${sheet} [data-timed-confirm]`).click();
+  await page.waitForTimeout(400);
+  const pause = await calls(page, "command/pause");
+  check(pause.length === 1 && new RegExp(`^${inMonth}T1[67]:30:00.000Z$`).test(pause[0].until), "Pause bis Datum/Uhrzeit → command/pause mit until", JSON.stringify(pause[0]));
+  await page.goto(`${base}/harness.html?route=/groups`);
+  await page.waitForFunction(() => window.__ready === true);
+  await page.waitForSelector("ds-groups");
+  await stube(page).locator("details.controls > summary").click(); await stube(page).locator('[data-action="pause-until"]').click();
+  await page.waitForSelector("ds-groups ds-timed-sheet ds-sheet[open] dialog[open]");
+  check(await page.locator("ds-groups ds-timed-sheet input[type=date]").isVisible(), "Gruppenkarte „Bis Datum …“ öffnet direkt die Datumsauswahl");
+  await page.locator("ds-groups ds-timed-sheet [data-timed-confirm]").click();
+  await page.waitForTimeout(400);
+  const p2 = await calls(page, "command/pause");
+  check(p2.length === 1 && typeof p2[0].until === "string" && p2[0].group_id === "stube", "Gruppenkarte: Pause bis Datum gesendet", JSON.stringify(p2[0]));
+  await page.context().close();
+  });
+  await guard("15b. Gruppenkarte: Geräte und manuelle Schaltung; Editor: weitere Aktionen", async () => {
+    page = await newPage();
+    await open(page, { route: "/groups" });
+    const card = stube(page);
+    const devices = card.locator("details.controls");
+    const member = devices.getByRole("button", { name: /Fenstersterne/ });
+    check(!(await member.isVisible()), "Geräteliste beginnt eingeklappt");
+    await devices.locator("summary").click();
+    check(await member.isVisible(), "Geräteliste zeigt den Deko-Namen");
+    await card.getByRole("switch", { name: "Manually switch Weihnachten Stube on or off" }).click();
+    const [manual] = await calls(page, "command/switch");
+    check(manual?.group_id === "stube" && manual?.state === false && (await calls(page, "command/automation")).length === 0, "Manueller Schalter sendet Aus, ohne die Automatik abzuschalten");
+
+    await card.getByRole("button", { name: "More actions for Weihnachten Stube" }).click();
+    const cardMenu = page.locator("ds-groups ds-sheet#menu[open]");
+    await cardMenu.locator("dialog[open]").waitFor();
+    const editorActions = /^(Archive|Duplicate|Save as template)$/;
+    check((await cardMenu.getByRole("button", { name: editorActions }).count()) === 0, "Archivieren, Duplizieren und Vorlagen nur im Editor");
+    await page.keyboard.press("Escape");
+    await cardMenu.waitFor({ state: "hidden" });
+    await card.locator(".group-main").click();
+
+    await (await editorMore(page)).getByRole("button", { name: "Show as text", exact: true }).click();
+    const groupText = page.locator("ds-group-editor ds-sheet#text[open] pre");
+    await groupText.waitFor();
+    check((await groupText.textContent()).includes("Weihnachten Stube") && (await calls(page, "group/text"))[0]?.group_id === "stube", "Textaktion zeigt die geladene Gruppenbeschreibung");
+    await page.keyboard.press("Escape");
+    await groupText.waitFor({ state: "hidden" });
+
+    await (await editorMore(page)).getByRole("button", { name: "Save as template", exact: true }).click();
+    await page.waitForFunction(() => window.__calls.some((c) => c.name === "group/save_template"));
+    const [template] = await calls(page, "group/save_template");
+    check(template?.group_id === "stube" && template?.name === "Weihnachten Stube", "Editor speichert die Gruppe als Vorlage");
+
+    await (await editorMore(page)).getByRole("button", { name: "Duplicate", exact: true }).click();
+    await page.waitForURL("**/group/kopie");
+    const [duplicate] = await calls(page, "group/duplicate");
+    check(duplicate?.group_id === "stube" && duplicate?.name?.includes("Weihnachten Stube"), "Editor dupliziert die Gruppe und öffnet die Kopie");
+    await page.context().close();
+  });
+  await guard("16. Schalten je Untergruppe (an/aus/vorübergehend)", async () => {
+  page = await newPage();
+  await open(page, { route: "/group/stube" });
+  await page.locator('ds-group-editor details[data-block="subgroups"] summary').click();
+  const box = 'ds-group-editor [data-subgroup-switch="balkon"]';
+  await page.locator(`${box} [data-action="sub-off"]`).click();
+  await page.waitForTimeout(200);
+  const sw = await calls(page, "command/switch");
+  check(sw.length === 1 && sw[0].subgroup_id === "balkon" && sw[0].state === false && !sw[0].member_ids, "Untergruppe aus → command/switch mit subgroup_id", JSON.stringify(sw[0]));
+  await page.locator(`${box} [data-action="sub-temporary"]`).click();
+  const sheet = "ds-group-editor ds-timed-sheet ds-sheet[open]";
+  await page.waitForSelector(`${sheet} dialog[open]`);
+  await page.locator(`${sheet} .btn.chip`).filter({ hasText: /^30\smin$/ }).click();
+  await page.locator(`${sheet} [data-timed-confirm]`).click();
+  await page.waitForTimeout(400);
+  const tmp = await calls(page, "command/temporary");
+  check(tmp.length === 1 && tmp[0].subgroup_id === "balkon" && tmp[0].duration_s === 1800, "Untergruppe vorübergehend → command/temporary mit subgroup_id", JSON.stringify(tmp[0]));
+  check(!(await page.locator("ds-group-editor .savebar").count()), "Schalten ändert den Entwurf nicht");
+  await page.context().close();
+  });
+  await guard("17. Gerät ersetzen (Editor je Gerät, Geräte-Blatt bei fehlendem Gerät)", async () => {
+  page = await newPage();
+  await open(page, { route: "/group/stube" });
+  await page.locator('ds-group-editor details[data-block="devices"] summary').click();
+  await page.locator('ds-group-editor [data-member="m0"] [data-action="replace"]').click();
+  const picker = "ds-group-editor ds-device-picker ds-sheet[open]";
+  await page.waitForSelector(`${picker} dialog[open]`);
+  await page.waitForSelector(`${picker} [data-entity="light.frei"]`);
+  check(/takes over the decoration name/.test(await sheetText(page, picker)), "Ersetzen: Hinweis, was übernommen wird");
+  check((await page.locator(`${picker} [data-entity="light.flur"] button`).count()) === 0 && /Already in an active group/.test(await deepText(page, `${picker} [data-entity="light.flur"]`)), "Gerät aus anderer aktiver Gruppe ist zum Ersetzen gesperrt (mit Grund)");
+  await page.locator(`${picker} [data-entity="light.frei"] button`).click();
+  await page.waitForTimeout(500);
+  const rep = await calls(page, "member/replace");
+  check(rep.length === 1 && rep[0].group_id === "stube" && rep[0].member_id === "m0" && rep[0].entity_id === "light.frei", "Ersetzen → member/replace", JSON.stringify(rep[0]));
+  check(!(await page.locator(picker).count()), "Auswahl schließt nach dem Ersetzen");
+  check(/light\.frei/.test(await deepText(page, 'ds-group-editor [data-member="m0"]')), "Editor zeigt das neue Gerät mit altem Deko-Namen");
+  check(!(await page.locator("ds-group-editor .savebar").count()), "Ersetzen hinterlässt keinen ungespeicherten Entwurf");
+  await page.context().close();
+
+  page = await newPage();
+  await open(page, { route: "/groups", missing: "1" });
+  await openMissingDevice(page);
+  await page.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]");
+  await page.waitForSelector('ds-device-sheet [data-action="replace"]');
+  check(/no longer exists/.test(await sheetText(page, "ds-device-sheet ds-sheet[open]")), "Geräte-Blatt: fehlendes Gerät mit Hinweis und „Ersetzen …“");
+  await page.locator('ds-device-sheet [data-action="replace"]').click();
+  const p2 = "ds-device-sheet ds-device-picker ds-sheet[open]";
+  await page.waitForSelector(`${p2} [data-entity="light.frei"] button`);
+  await page.locator(`${p2} [data-entity="light.frei"] button`).click();
+  await page.waitForTimeout(900);
+  const rep2 = await calls(page, "member/replace");
+  check(rep2.length === 1 && rep2[0].member_id === "m2" && rep2[0].entity_id === "light.frei", "Geräte-Blatt: Ersetzen → member/replace", JSON.stringify(rep2[0]));
+  check((await page.locator("ds-device-sheet ds-sheet[open] dialog[open]").count()) === 1 && (await calls(page, "device/explain")).some((c) => c.entity_id === "light.frei"), "Danach zeigt das Blatt das neue Gerät");
+  await page.context().close();
+  });
+  await guard("18. Wiederherstellen: Konflikte mit Aktionen, fehlende Geräte, Vorschau", async () => {
+  page = await newPage();
+  await open(page, { route: "/groups", restore: "conflict" });
+  await page.locator("ds-groups details.archive summary").click();
+  await page.getByRole("button", { name: "Restore" }).first().click();
+  const sheet = "ds-groups ds-sheet#restore[open]";
+  await page.waitForSelector(`${sheet} dialog[open]`);
+  const txt = await sheetText(page, sheet);
+  check(/Altes Fenster is in Weihnachten Stube/.test(txt), "Konflikt nennt Gerät (Name) und Gruppe", txt.slice(0, 200));
+  check(/Remove there/.test(txt) && /Move here/.test(txt), "Je Konflikt „dort entfernen“ und „hierher verschieben“");
+  check(/Weg-Kette/.test(txt) && /no longer exist/.test(txt), "Fehlendes Gerät als Hinweis (blockiert nicht)");
+  check(/Switches right away:.*altlast on/.test(txt), "Vorschau, was sofort schaltet (would_switch)", txt);
+  check(await page.locator(`${sheet} [data-action="do-restore"]`).isDisabled(), "Gesperrt, solange ein Konflikt offen ist");
+  await page.locator(`${sheet} [data-action="move-here"]`).click();
+  check(!(await page.locator(`${sheet} [data-action="do-restore"]`).isDisabled()), "„Hierher verschieben“ gewählt → Wiederherstellen möglich");
+  await page.locator(`${sheet} [data-action="missing-replace"]`).click();
+  const picker = "ds-groups ds-device-picker ds-sheet[open]";
+  await page.waitForSelector(`${picker} [data-entity="light.frei"] button`);
+  await page.locator(`${picker} [data-entity="light.frei"] button`).click();
+  await page.waitForTimeout(400);
+  check(/replaced by frei/.test(await sheetText(page, sheet)), "Fehlendes Gerät: Ersatz gewählt");
+  const n0 = await page.evaluate(() => window.__calls.length);
+  await page.locator(`${sheet} [data-action="do-restore"]`).click();
+  await page.waitForTimeout(900);
+  const seq = (await page.evaluate((n) => window.__calls.slice(n), n0)).filter((c) => /^(member|group)\//.test(c.name));
+  const sig = seq.map((c) => `${c.name}:${c.msg.group_id}:${c.msg.member_id ?? ""}:${c.msg.entity_id ?? ""}:${c.msg.turn_off ?? c.msg.dry_run ?? ""}`);
+  check(sig.join(" > ") === "group/restore:alt:::false > member/replace:alt:m2:light.frei:", "Ablauf: ein atomarer Wiederherstellen-Befehl → ersetzen", sig.join(" > "));
+  const rs = seq.find((c) => c.name === "group/restore");
+  check(Array.isArray(rs?.msg.move) && rs.msg.move.length === 1 && (rs.msg.drop ?? []).length === 0, "„Hierher verschieben“ geht als move ans Backend (kein Zwischen-Aus)", JSON.stringify(rs?.msg));
+  check((await path(page)) === "/decor-scheduler/group/alt", "Danach Editor der wiederhergestellten Gruppe", await path(page));
+  await page.context().close();
+
+  page = await newPage();
+  await open(page, { route: "/groups", restore: "conflict" });
+  await page.locator("ds-groups details.archive summary").click();
+  await page.getByRole("button", { name: "Restore" }).first().click();
+  await page.waitForSelector(`${sheet} dialog[open]`);
+  await page.locator(`${sheet} [data-action="remove-there"]`).click();
+  await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+  check(/Turn devices off now/.test(await sheetText(page, "ds-dialogs ds-sheet[open]")), "„Dort entfernen“ ist eine Abgabe mit Rückfrage „jetzt ausschalten“");
+  await page.locator("ds-dialogs ds-sheet[open] .btn.danger").click();
+  await page.waitForTimeout(1200);
+  const rem = await calls(page, "member/remove");
+  check(rem.length === 1 && rem[0].group_id === "stube" && rem[0].member_id === "m0", "Dort entfernen → member/remove in der anderen Gruppe", JSON.stringify(rem[0]));
+  if (await page.locator("ds-dialogs ds-sheet[open]").count()) { await page.locator("ds-dialogs ds-sheet[open] .btn.primary").click(); await page.waitForTimeout(500); }
+  check(!/is in Weihnachten Stube/.test(await sheetText(page, sheet)) && !(await page.locator(`${sheet} [data-action="do-restore"]`).isDisabled()), "Prüfung läuft neu: Konflikt gelöst, Wiederherstellen frei");
+  await page.context().close();
+  });
+  await guard("19. Deko-Namen zurücksetzen mit Umfang und Vorschau", async () => {
+  page = await newPage();
+  await open(page, { route: "/group/stube", subname: "1" });
+  await page.locator('ds-group-editor details[data-block="devices"] summary').click();
+  await page.locator('ds-group-editor [data-action="names"]').click();
+  const sheet = "ds-group-editor ds-sheet#names[open]";
+  await page.waitForSelector(`${sheet} dialog[open]`);
+  const count = () => page.locator(`${sheet} [data-names-count]`).evaluate((el) => el.textContent);
+  check(/^4 names/.test(await count()), "Ganze Gruppe: Vorschau aller Namen", await count());
+  const radio = (i) => page.locator(`${sheet} input[type=radio]`).nth(i);
+  await radio(1).check();
+  await page.waitForTimeout(250);
+  check(/^3 names/.test(await count()) && (await calls(page, "names/reset")).at(-1).only_main === true, "Nur Hauptteil → only_main", await count());
+  await radio(2).check();
+  await page.waitForTimeout(250);
+  check(/^1 name/.test(await count()) && (await calls(page, "names/reset")).at(-1).subgroup_id === "balkon", "Je Untergruppe → subgroup_id", await count());
+  await radio(3).check();
+  await page.waitForTimeout(250);
+  await page.locator(`${sheet} select[data-names-member]`).selectOption("m1");
+  await page.waitForTimeout(250);
+  check(/Baum Stube/.test(await sheetText(page, sheet)) && /^1 name/.test(await count()), "Je Gerät → nur dieser Name in der Vorschau");
+  await page.locator(`${sheet} [data-action="names-do"]`).click();
+  await page.waitForTimeout(700);
+  const done = (await calls(page, "names/reset")).filter((c) => !c.dry_run);
+  check(done.length === 1 && done[0].member_id === "m1" && done[0].group_id === "stube" && !done[0].only_main, "Ausführung mit demselben Umfang wie die Vorschau (Fehler confirmNames behoben)", JSON.stringify(done[0]));
+  check(!(await page.locator(sheet).count()) && !(await page.locator("ds-group-editor .savebar").count()), "Blatt zu, kein ungespeicherter Entwurf");
+  check((await page.locator('ds-group-editor [data-member="m1"] input[type=text]').inputValue()) === "", "Name im Editor geleert");
+  await page.locator('ds-group-editor details[data-block="subgroups"] summary').click();
+  await page.locator('ds-group-editor [data-action="sub-names"]').click();
+  await page.waitForSelector(`${sheet} dialog[open]`);
+  check((await calls(page, "names/reset")).at(-1).subgroup_id === "balkon" && (await radio(2).isChecked()), "Untergruppen-Block: eigenes Zurücksetzen vorbelegt");
+  await page.context().close();
+  });
+  await guard("20. Untergruppe: frühes Ende per Sonnenzeit ± min", async () => {
+  page = await newPage();
+  await open(page, { route: "/group/stube" });
+  await page.locator('ds-group-editor details[data-block="subgroups"] summary').click();
+  const sub = 'ds-group-editor [data-subgroup="balkon"]';
+  await page.locator(`${sub} select[data-early="abend"]`).selectOption("at");
+  await page.locator(`${sub} ds-edge select`).first().selectOption("sunset");
+  await page.locator(`${sub} ds-edge ds-stepper button`).last().click();
+  await page.waitForSelector("ds-group-editor .savebar");
+  await page.getByRole("button", { name: "Save", exact: true }).last().click();
+  await page.waitForTimeout(300);
+  const upd = await calls(page, "group/update");
+  const ee = upd[0]?.group.subgroups.find((x) => x.id === "balkon")?.early_end?.abend;
+  check(ee && ee.type === "sun" && ee.event === "sunset" && ee.offset_min === 5, "Frühes Ende als Sonnenuntergang +5 min gespeichert", JSON.stringify(ee));
+  await page.context().close();
+  });
+  await guard("21. Vorlagenwechsel: wegfallende Untergruppen-Abweichungen vorher zeigen, Rückgängig", async () => {
+  page = await newPage();
+  await open(page, { route: "/group/stube" });
+  await page.locator('ds-group-editor details[data-block="when"] > summary').click();
+  await page.locator('ds-group-editor [data-template="morning_evening"]').click();
+  await page.waitForTimeout(200);
+  check(!(await page.locator("ds-group-editor ds-sheet#template[open]").count()), "Vorlage ohne Verlust: keine Rückfrage");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.locator('ds-group-editor [data-template="all_night"]').click();
+  const sheet = "ds-group-editor ds-sheet#template[open]";
+  await page.waitForSelector(`${sheet} dialog[open]`);
+  const txt = await sheetText(page, sheet);
+  check(/Balkon: ends early in window/.test(txt) && /120\smin before the group ends/.test(txt), "Rückfrage nennt die wegfallende Abweichung (Untergruppe, Fenster, früher aus)", txt.slice(0, 300));
+  await page.locator(`${sheet} [data-action="template-apply"]`).click();
+  await page.waitForTimeout(500);
+  check((await page.locator("ds-group-editor [data-window]").count()) === 1, "Vorlage übernommen");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(400);
+  const whenBlock = page.locator('ds-group-editor details[data-block="when"]');
+  if (!(await whenBlock.evaluate((el) => el.open))) await whenBlock.locator("summary").first().click();
+  check((await page.locator("ds-group-editor [data-window]").count()) === 2 && !(await page.locator("ds-group-editor .savebar").count()), "Rückgängig stellt Fenster und Untergruppen-Abweichungen wieder her");
+  await page.context().close();
+  });
+  await guard("22. „?“-Hilfen im Editor und „?“ im Kopf am Handy", async () => {
+  page = await newPage();
+  await open(page, { route: "/group/stube" });
+  for (const b of ["devices", "when", "how", "presence", "subgroups", "preview"]) check((await page.locator(`ds-group-editor [data-help="${b}"]`).count()) === 1, `„?“ am Block ${b}`);
+  await page.locator('ds-group-editor [data-help="when"]').click();
+  await page.waitForTimeout(150);
+  check(await page.locator('ds-group-editor [data-helptext="when"]').isVisible(), "„?“ klappt Block und Hilfetext auf");
+  check(/Time windows in which/.test(await deepText(page, 'ds-group-editor [data-helptext="when"]')), "Hilfetext übersetzt");
+  await page.locator('ds-group-editor [data-help="when"]').click();
+  await page.waitForTimeout(150);
+  check(!(await page.locator('ds-group-editor [data-helptext="when"]').count()) && !(await page.locator("ds-group-editor .savebar").count()), "Zweiter Klick schließt den Hilfetext, nichts geändert");
+  const help = page.locator('header [data-action="help"]');
+  check(await help.isVisible(), "„?“ im Kopf auch am Handy (360–390 px)");
+  await help.click();
+  await page.waitForSelector("ds-tour");
+  check(/Decoration comes and goes/.test(await deepText(page, "ds-tour")), "„?“ startet Einführung/Rundgang jederzeit");
+  await page.context().close();
+  });
+  await guard("23. Langer Rundgang: Editor-Stationen im Editor der ersten echten Gruppe, ohne Speichern", async () => {
+  page = await newPage();
+  await open(page, { tour: "1" });
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: /Detailed tour/ }).click();
+  await page.waitForTimeout(600);
+  for (let i = 0; i < 9; i++) {
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.waitForTimeout(550);
+  }
+  check(/Step 10 of 14/.test(await deepText(page, "ds-tour")) && /group editor/i.test(await deepText(page, "ds-tour")), "Station 10: Gruppen-Editor");
+  check((await path(page)) === "/decor-scheduler/group/stube", "Editor der ersten echten Gruppe geöffnet", await path(page));
+  check(!/Demo mode/.test(await deepText(page, "decor-scheduler-panel")), "Kein Vorführmodus bei echten Gruppen");
+  check((await page.locator("ds-tour .spot").count()) === 1, "Hinweis zeigt auf die Editor-Blöcke (Anker gefunden)");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.waitForTimeout(550);
+  check((await path(page)) === "/decor-scheduler/group/stube", "Station 11 (Deko-Namen) bleibt im Editor");
+  await page.getByRole("button", { name: "End" }).click();
+  await page.waitForTimeout(300);
+  check((await calls(page, "group/update")).length === 0 && !(await page.locator("ds-group-editor .savebar").count()), "Rundgang speichert nichts");
+  await page.context().close();
+  });
+  await guard("24. Saison beenden: Unterzeile am Knopf, Datum im Hinweis zum eigenen Saisonzeitraum", async () => {
+  page = await newPage();
+  await open(page, { route: "/groups", season: "1" });
+  await page.locator("ds-groups details.season > summary").first().click();
+  const btn = page.locator('ds-groups .season-end').first();
+  check(/End season.*Pause automation and delete decoration names/.test(await deepText(page, 'ds-groups .season-end')), "Knopf „Saison beenden“ mit Unterzeile");
+  await btn.click();
+  await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+  check(/rests by itself from 01\/07 anyway/.test(await sheetText(page, "ds-dialogs ds-sheet[open]")), "Hinweis „ruht ohnehin ab TT.MM.“ mit Datum (Tag nach Saisonende)", (await sheetText(page, "ds-dialogs ds-sheet[open]")).slice(0, 300));
+  await page.context().close();
+  });
+  await guard("13. Pseudo-Sprache sichtbar", async () => {
+
+  page = await newPage();
+  await open(page, { lang: "pseudo" });
+  check(/[áéíóú]/.test(await deepText(page, "ds-overview")), "Pseudo-Sprache zeigt Akzente und längere Texte");
+  await page.context().close();
+  });
+}
+
+// -------------------------------------------------------------------------------------------- Layout-Matrix
+
+const WIDTHS = FAST ? [360, 1280] : [360, 390, 768, 1280];
+// E2E_LANGS=all → alle Sprachdateien (Release-Prüfung, Spezifikation 9); sonst en/de/pseudo
+const ALL_LANGS = readdirSync(join(here, "../src/i18n")).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
+const LANGS =
+  process.env.E2E_LANGS === "all"
+    ? [...ALL_LANGS, "pseudo"]
+    : process.env.E2E_LANGS
+      ? process.env.E2E_LANGS.split(",")
+      : FAST
+        ? ["en", "pseudo"]
+        : ["en", "de", "pseudo"];
+const THEMES = FAST ? ["light"] : ["light", "dark"];
+
+/** Editor-Block sicher öffnen (am PC sind die Blöcke schon offen – ein Klick auf summary würde zuklappen). */
+const openBlock = (p, id) => p.evaluate((b) => window.__deepAll(`details[data-block="${b}"]`).forEach((d) => (d.open = true)), id).then(() => p.waitForTimeout(100));
+
+const SCENES = [
+  { id: "overview", params: { route: "" } },
+  { id: "overview-long", params: { route: "", long: "1" } },
+  { id: "groups", params: { route: "/groups" } },
+  { id: "editor", params: { route: "/group/stube" }, setup: async (p) => p.evaluate(() => window.__deepAll("details.block").forEach((d) => (d.open = true))) },
+  { id: "editor-long", params: { route: "/group/stube", long: "1" }, setup: async (p) => p.evaluate(() => window.__deepAll("details.block").forEach((d) => (d.open = true))) },
+  { id: "search", params: { route: "/search" } },
+  { id: "history", params: { route: "/history" } },
+  { id: "device-sheet", params: { route: "" }, setup: async (p) => { await openBaumNotice(p); await p.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]"); } },
+  { id: "master-sheet", params: { route: "" }, setup: async (p) => { await p.locator('header button[data-tour="master"]').click(); await p.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]"); } },
+  { id: "settings-sheet", params: { route: "" }, setup: async (p) => { await p.locator('header [data-action="settings"]').click(); await p.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]"); } },
+  { id: "create-sheet", params: { route: "/groups" }, setup: async (p) => { await p.locator("ds-groups .create-group").click(); await p.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]"); } },
+  { id: "season-sheet", params: { route: "/groups", season: "1" }, setup: async (p) => { await p.locator("details.season > summary").first().click(); await p.locator('ds-groups .season-end').first().click(); await p.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]"); } },
+  { id: "release-sheet", params: { route: "/group/stube" }, setup: async (p) => { await (await editorMore(p)).locator(".stack > button:has(+ button.danger)").click(); await p.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]"); } },
+  { id: "temporary-sheet", params: { route: "" }, setup: async (p) => { await openBaumNotice(p); await p.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]"); await p.locator('ds-device-sheet [data-action="temporary"]').click(); await p.waitForSelector("ds-device-sheet ds-timed-sheet ds-sheet[open] dialog[open]"); await p.locator("ds-device-sheet ds-timed-sheet [data-until]").click(); } },
+  { id: "pause-sheet", params: { route: "/groups" }, setup: async (p) => { await stube(p).locator("details.controls > summary").click(); await stube(p).locator('[data-action="pause-until"]').click(); await p.waitForSelector("ds-groups ds-timed-sheet ds-sheet[open] dialog[open]"); } },
+  { id: "replace-picker", params: { route: "/group/stube" }, setup: async (p) => { await openBlock(p, "devices"); await p.locator('ds-group-editor [data-member="m0"] [data-action="replace"]').click(); await p.waitForSelector('ds-group-editor ds-device-picker ds-sheet[open] [data-entity="light.frei"]'); } },
+  { id: "device-missing", params: { route: "/groups", missing: "1" }, setup: async (p) => { await openMissingDevice(p); await p.waitForSelector('ds-device-sheet [data-action="replace"]'); await p.locator('ds-device-sheet [data-action="replace"]').scrollIntoViewIfNeeded(); } },
+  { id: "restore-sheet", params: { route: "/groups", restore: "conflict" }, setup: async (p) => { await p.locator("ds-groups details.archive summary").click(); await p.locator("ds-groups .arch .btn").first().click(); await p.waitForSelector("ds-groups ds-sheet#restore[open] dialog[open]"); await p.waitForTimeout(150); } },
+  { id: "names-sheet", params: { route: "/group/stube", subname: "1" }, setup: async (p) => { await openBlock(p, "devices"); await p.locator('ds-group-editor [data-action="names"]').click(); await p.waitForSelector("ds-group-editor ds-sheet#names[open] dialog[open]"); } },
+  { id: "editor-subgroup-sun", params: { route: "/group/stube" }, setup: async (p) => { await openBlock(p, "subgroups"); await p.locator('ds-group-editor [data-subgroup="balkon"] select[data-early="abend"]').selectOption("at"); await p.locator('ds-group-editor [data-subgroup="balkon"] ds-edge select').first().selectOption("sunset"); await p.locator('ds-group-editor [data-subgroup="balkon"] ds-edge').scrollIntoViewIfNeeded(); } },
+  { id: "template-ask", params: { route: "/group/stube" }, setup: async (p) => { await openBlock(p, "when"); await p.locator('ds-group-editor [data-template="all_night"]').click(); await p.waitForSelector("ds-group-editor ds-sheet#template[open] dialog[open]"); } },
+  { id: "editor-help", params: { route: "/group/stube" }, setup: async (p) => { for (const b of ["devices", "when", "how", "presence", "subgroups", "preview"]) await p.locator(`ds-group-editor [data-help="${b}"]`).click(); await p.locator('ds-group-editor [data-helptext="devices"]').scrollIntoViewIfNeeded(); } },
+  { id: "tour-intro", params: { route: "", tour: "1" } },
+  { id: "tour-station", params: { route: "", tour: "1" }, setup: async (p) => { for (let i = 0; i < 3; i++) await p.locator("ds-tour .btn.primary").click(); await p.locator("ds-tour .btn.primary").click(); await p.waitForTimeout(700); await p.locator("ds-tour .btn.primary").click(); await p.waitForTimeout(700); } },
+  { id: "tour-editor", params: { route: "", tour: "1" }, setup: async (p) => { for (let i = 0; i < 3; i++) await p.locator("ds-tour .btn.primary").click(); await p.locator("ds-tour .card .btn").nth(1).click(); await p.waitForTimeout(500); for (let i = 0; i < 9; i++) { await p.locator("ds-tour .btn.primary").click(); await p.waitForTimeout(80); } await p.waitForTimeout(900); } },
+  { id: "empty", params: { route: "", empty: "1" } },
+];
+
+const matrixFailures = [];
+const contact = {};
+
+async function layout() {
+  let renders = 0;
+  for (const width of WIDTHS) {
+    const height = width < 700 ? 800 : width < 1000 ? 1024 : 800;
+    const page = await newPage(width, height);
+    for (const lang of LANGS) {
+      for (const theme of THEMES) {
+        for (const scene of SCENES.filter((x) => !ONLY_SCENES || ONLY_SCENES.includes(x.id))) {
+          try {
+            await open(page, { ...scene.params, lang, theme });
+            if (scene.setup) await scene.setup(page);
+            await page.waitForTimeout(150);
+            const res = await page.evaluate((cjk) => window.__layoutCheck(undefined, { cjk }), lang.startsWith("zh"));
+            renders++;
+            for (const [kind, list] of Object.entries(res)) {
+              if (kind === "counts" || !list.length) continue;
+              for (const item of list.slice(0, 6)) matrixFailures.push(`${scene.id} ${lang} ${theme} ${width}px · ${kind}: ${item}`);
+            }
+            const shot = `${scene.id}-${lang}-${theme}-${width}.png`;
+            if (!FAST || width === 360 || width === 1280) {
+              await page.screenshot({ path: join(outDir, shot) });
+              (contact[lang] ??= []).push({ shot, scene: scene.id, theme, width });
+            }
+          } catch (err) {
+            matrixFailures.push(`${scene.id} ${lang} ${theme} ${width}px · Fehler: ${err.message.split("\n")[0]}`);
+          }
+        }
+      }
+    }
+    await page.context().close();
+  }
+  return renders;
+}
+
+function writeContactSheets() {
+  for (const [lang, items] of Object.entries(contact)) {
+    const rows = items
+      .map((i) => `<figure><img loading="lazy" src="${i.shot}" width="${Math.min(i.width, 420)}"><figcaption>${i.scene} · ${i.theme} · ${i.width}px</figcaption></figure>`)
+      .join("\n");
+    writeFileSync(join(outDir, `kontaktbogen-${lang}.html`), `<!doctype html><meta charset=utf-8><title>Kontaktbogen ${lang}</title><style>body{font:14px sans-serif;display:flex;flex-wrap:wrap;gap:12px;padding:12px}figure{margin:0}img{border:1px solid #888}</style><h1 style="width:100%">Kontaktbogen ${lang} – Prüfpunkt „auffällige Umbrüche“</h1>${rows}`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------- Ablauf
+
+const t0 = Date.now();
+if (!SKIP_FUNCTIONAL) await functional();
+const renders = SKIP_LAYOUT ? 0 : await layout();
+writeContactSheets();
+check(consoleErrors.length === 0, "Keine Konsolenfehler oder -warnungen", consoleErrors.slice(0, 3).join(" | "));
+check(matrixFailures.length === 0, `Layout-Matrix (${renders} Darstellungen) ohne Befund`, `${matrixFailures.length} Befunde`);
+
+await browser.close();
+server.close();
+
+console.log(`\nE2E: ${passed.length} bestanden, ${failures.length} fehlgeschlagen, Layout: ${renders} Darstellungen (${Math.round((Date.now() - t0) / 1000)} s)`);
+if (matrixFailures.length) {
+  const uniq = [...new Set(matrixFailures.map((f) => f.replace(/^\S+ \S+ \S+ \d+px · /, "")))];
+  console.log(`\nLayout-Befunde (${matrixFailures.length}, ${uniq.length} verschiedene):`);
+  for (const f of matrixFailures.slice(0, 40)) console.log(" -", f);
+}
+for (const f of failures) console.log("FAIL:", f);
+if (consoleErrors.length) console.log("Konsole:", [...new Set(consoleErrors)].slice(0, 8).join("\n  "));
+writeFileSync(join(outDir, "bericht.json"), JSON.stringify({ passed, failures, matrixFailures, renders, consoleErrors }, null, 1));
+process.exit(failures.length ? 1 : 0);

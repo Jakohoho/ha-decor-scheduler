@@ -1,0 +1,10 @@
+{
+  "domain": "decor_testdevices",
+  "name": "Decor Scheduler – test devices (dev only)",
+  "codeowners": [],
+  "dependencies": [],
+  "documentation": "https://github.com/Jakohoho/ha-decor-scheduler",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "0.1.0"
+}

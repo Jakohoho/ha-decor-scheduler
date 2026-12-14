@@ -1,0 +1,256 @@
+{
+  "title": "Decor Scheduler",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Decor Scheduler",
+        "description": "Decor Scheduler switches your decoration sockets and lamps by schedule, sun and presence. Groups are configured in the Deko panel after setup."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Decor Scheduler is already set up. Only one instance is possible."
+    }
+  },
+  "device": {
+    "central": {
+      "name": "Decor Scheduler"
+    }
+  },
+  "entity": {
+    "switch": {
+      "master": {
+        "name": "Automation (all groups)"
+      },
+      "automation": {
+        "name": "Automation"
+      },
+      "subgroup_automation": {
+        "name": "Automation {subgroup}"
+      },
+      "decor": {
+        "name": "Decoration"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "problem": "Problem",
+          "paused": "Paused",
+          "off_season": "Out of season",
+          "temporary": "Temporary",
+          "away": "Off – nobody home",
+          "early_off": "Early off – somebody home",
+          "manual_on": "Manual (on)",
+          "manual_off": "Manual (off)",
+          "partly_manual": "Partly manual",
+          "switching": "Switching",
+          "on_schedule": "On",
+          "off_schedule": "Off",
+          "not_today": "No window today",
+          "no_devices": "No devices"
+        }
+      },
+      "next_switch": {
+        "name": "Next switch"
+      },
+      "last_switch": {
+        "name": "Last switch"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problems"
+      },
+      "in_window": {
+        "name": "In time window"
+      }
+    }
+  },
+  "exceptions": {
+    "store_too_new": {
+      "message": "The stored data was written by a newer version of Decor Scheduler. Update the integration or restore a backup."
+    },
+    "store_invalid": {
+      "message": "The stored data is invalid: {error}. Restore a backup; nothing was overwritten."
+    },
+    "store_missing": {
+      "message": "The stored configuration is missing or was corrupt. Restore a backup; nothing was replaced by an empty configuration."
+    },
+    "stale_revision": {
+      "message": "The group was changed in the meantime. Reload and try again."
+    },
+    "invalid_group": {
+      "message": "The group is invalid: {problems}"
+    },
+    "device_conflict": {
+      "message": "A device is already in another active group: {detail}"
+    },
+    "duration_or_until": {
+      "message": "Provide either a duration or an end time."
+    },
+    "until_in_past": {
+      "message": "The end time must be in the future."
+    },
+    "group_archived": {
+      "message": "An archived group cannot be edited. Restore it first."
+    },
+    "unknown_group": {
+      "message": "The group does not exist."
+    },
+    "wrong_target": {
+      "message": "This action does not apply to this entity."
+    },
+    "not_loaded": {
+      "message": "Decor Scheduler is not loaded."
+    },
+    "unknown_issue": {
+      "message": "Unknown repair."
+    },
+    "invalid_config": {
+      "message": "The configuration is invalid: {errors}"
+    },
+    "unknown_member": {
+      "message": "The device does not exist in this group."
+    },
+    "unknown_subgroup": {
+      "message": "The subgroup does not exist."
+    },
+    "unknown_template": {
+      "message": "The template does not exist."
+    },
+    "unknown_history": {
+      "message": "This configuration state is no longer in the history."
+    },
+    "same_group": {
+      "message": "The device is already in this group."
+    },
+    "no_dawn": {
+      "message": "There is no dawn (sunrise + 30 min) to pause until."
+    },
+    "group_or_config": {
+      "message": "Provide either a group or a draft configuration."
+    },
+    "entity_required": {
+      "message": "A replacement device is required."
+    },
+    "revision_required": {
+      "message": "The current revision is required."
+    }
+  },
+  "issues": {
+    "entity_missing": {
+      "title": "Device missing in group {group}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Device {name} is missing",
+            "description": "{entity_id} no longer exists in Home Assistant. The other devices of the group keep running.",
+            "menu_options": {
+              "remove": "Remove from group",
+              "replace": "Replace with another device"
+            }
+          },
+          "replace": {
+            "title": "Replace device",
+            "description": "The replacement takes over the decoration name, subgroup and position.",
+            "data": {
+              "entity_id": "New device"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "This device is already in this or another active group.",
+          "invalid_group": "This device cannot be used (only switches and lights that do not belong to Decor Scheduler).",
+          "unknown_member": "The device is no longer part of the group."
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler is not loaded. Reload the integration and try again."
+        }
+      }
+    },
+    "member_conflict": {
+      "title": "Devices overlap: {entity_id} and {other_entity_id}",
+      "description": "{entity_id} (group {group}) and {other_entity_id} (group {other_group}) share devices, for example after a Home Assistant group changed. Remove the device from one of the groups."
+    },
+    "entity_replaced": {
+      "title": "Different device behind {entity_id} (group {group})",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Is {name} still the right device?",
+            "description": "Another device now uses {entity_id}. Until you confirm it, the group does not switch it.",
+            "menu_options": {
+              "confirm": "Yes, use this device",
+              "remove": "Remove from group",
+              "replace": "Replace with another device"
+            }
+          },
+          "replace": {
+            "title": "Replace device",
+            "description": "The replacement takes over the decoration name, subgroup and position.",
+            "data": {
+              "entity_id": "New device"
+            }
+          }
+        },
+        "error": {
+          "device_conflict": "This device is already in this or another active group.",
+          "invalid_group": "This device cannot be used (only switches and lights that do not belong to Decor Scheduler).",
+          "unknown_member": "The device is no longer part of the group."
+        },
+        "abort": {
+          "not_loaded": "Decor Scheduler is not loaded. Reload the integration and try again."
+        }
+      }
+    }
+  },
+  "services": {
+    "switch_temporarily": {
+      "name": "Switch temporarily",
+      "description": "Switches all devices of the group on or off for a while. Afterwards the plan applies again if the group is controlled, otherwise the state before.",
+      "fields": {
+        "state": {
+          "name": "State",
+          "description": "On (true) or off (false)."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "For how long. Use either duration or end time."
+        },
+        "until": {
+          "name": "Until",
+          "description": "End time. Use either duration or end time."
+        }
+      }
+    },
+    "pause": {
+      "name": "Pause automation",
+      "description": "Pauses the automation of the group for a while.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "For how long. Use either duration or end time."
+        },
+        "until": {
+          "name": "Until",
+          "description": "End time. Use either duration or end time."
+        }
+      }
+    },
+    "clear_override": {
+      "name": "Back to automation",
+      "description": "Ends manual operation for the devices of the group."
+    },
+    "get_plan": {
+      "name": "Get plan",
+      "description": "Returns the planned switching times of the group for a day.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the plan. Default: today."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+switch_temporarily:
+  target:
+    entity:
+      integration: decor_scheduler
+      domain: switch
+  fields:
+    state:
+      required: true
+      default: true
+      selector:
+        boolean:
+    duration:
+      selector:
+        duration:
+    until:
+      selector:
+        datetime:
+pause:
+  target:
+    entity:
+      integration: decor_scheduler
+      domain: switch
+  fields:
+    duration:
+      selector:
+        duration:
+    until:
+      selector:
+        datetime:
+clear_override:
+  target:
+    entity:
+      integration: decor_scheduler
+      domain: switch
+get_plan:
+  target:
+    entity:
+      integration: decor_scheduler
+      domain: switch
+  fields:
+    date:
+      selector:
+        date:
