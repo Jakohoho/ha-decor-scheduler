@@ -40,6 +40,7 @@ const mock = createMock(fixture, {
   admin: q.get("admin") !== "0",
   tourSeen: q.get("tour") !== "1",
   fail: q.get("fail") || "",
+  echoMs: Number(q.get("echo") || 0),
 });
 document.body.className = q.get("theme") === "dark" ? "dark" : "light";
 window.__calls = mock.calls;
@@ -60,7 +61,14 @@ document.addEventListener("hass-toggle-menu", () => window.__menu++);
 el.hass = mock.hass;
 el.narrow = true;
 sync();
-document.body.appendChild(el);
+// Handy wie Companion App auf dem Pixel 10 (randlos): Statusleiste oben, Gestenleiste unten
+const phone = window.innerWidth < 700;
+const [insetTop, insetBottom] = (q.get("inset") || (phone ? "48,24" : "0,0")).split(",");
+document.documentElement.style.setProperty("--safe-area-inset-top", `${insetTop}px`);
+document.documentElement.style.setProperty("--safe-area-inset-bottom", `${insetBottom}px`);
+const frame = document.createElement("ha-panel-custom");
+frame.appendChild(el);
+document.body.appendChild(frame);
 window.__panel = el;
 window.__setHass = (patch) => {
   el.hass = { ...mock.hass, ...patch };

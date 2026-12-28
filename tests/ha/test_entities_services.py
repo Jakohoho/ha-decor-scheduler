@@ -529,6 +529,28 @@ async def test_diagnostics_are_redacted(
     assert await async_get_device_diagnostics(hass, entry, central) == {}
 
 
+async def test_diagnostics_redact_users_known_only_from_history(
+    hass: HomeAssistant, freezer: Any, bench: Bench, store: Any, entry: MockConfigEntry
+) -> None:
+    """Beendeter Handbetrieb und Schalten in pausierter Gruppe: Die Benutzer-ID steht nur noch im Verlauf."""
+    runtime = await boot(hass, freezer, bench, store, entry, evening(), at(19))
+    bench.hand("light.a", "off", user_id="user-manual-id")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await settle(hass, freezer, at(23, 0, 1))  # Fensterende beendet den Handbetrieb
+    assert runtime.engine.overrides == {}
+    runtime.engine.set_automation("g1", False, at(23, 1))
+    bench.hand("light.a", "on", user_id="user-paused-id")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert runtime.engine.overrides == {}
+    details = [e[4] for e in runtime.history.entries if e[3] in ("manual_detected", "external_ignored")]
+    assert any(d.startswith("user:user-manual-id:off:") for d in details) and "user:user-paused-id" in details
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    text = str(diag)
+    assert "user-manual-id" not in text and "user-paused-id" not in text
+    # Der übrige Eintrag bleibt für die Fehlersuche lesbar
+    assert any(e[4].startswith("user:**REDACTED**:off:") for e in diag["history"])
+
+
 async def test_logbook_descriptions(hass: HomeAssistant) -> None:
     registered: dict[str, Any] = {}
 

@@ -36,9 +36,12 @@ export class DecorSchedulerPanel extends LitElement {
     css`
       :host {
         display: block;
-        /* ha-panel-custom has auto height. Keep scrolling inside main. */
-        height: 100vh;
-        height: 100dvh;
+        /* ha-panel-custom has auto height and pads the panel by the safe area (status and gesture bar, e.g. in the
+           Companion app). Subtract it, otherwise the bottom navigation sits below the screen edge.
+           Keep scrolling inside main. */
+        --ds-safe-y: calc(var(--safe-area-inset-top, 0px) + var(--safe-area-inset-bottom, 0px));
+        height: calc(100vh - var(--ds-safe-y));
+        height: calc(100dvh - var(--ds-safe-y));
         max-height: 100%;
         background: var(--ds-bg);
       }
@@ -133,7 +136,6 @@ export class DecorSchedulerPanel extends LitElement {
         flex: none;
         background: var(--ds-card);
         border-top: 1px solid var(--ds-line);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
       }
       nav.bottom button {
         all: unset;
@@ -211,7 +213,7 @@ export class DecorSchedulerPanel extends LitElement {
       .toasts {
         position: fixed;
         inset-inline: 12px;
-        bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(76px + var(--safe-area-inset-bottom, 0px));
         display: flex;
         flex-direction: column;
         gap: 8px;

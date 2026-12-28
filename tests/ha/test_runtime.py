@@ -11,6 +11,7 @@ import pytest
 from homeassistant.core import Context, Event, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
 from custom_components.decor_scheduler.const import CONFIG_STORE_KEY, EVENT_OVERRIDE, EVENT_SWITCH
@@ -71,11 +72,39 @@ async def test_own_switching_is_not_manual_but_user_is(
     await hass.async_block_till_done(wait_background_tasks=True)
     ov = runtime.engine.overrides[("g1", "m0")]
     assert ov.state is False and ov.user_id == "user1"
-    assert overrides and overrides[0].data["entity_id"] == "light.a"
+    assert len(overrides) == 1
+    data = overrides[0].data
+    assert (data["entity_id"], data["state"], data["source"]) == ("light.a", "off", "user")
+    assert "user1" not in str(data)  # Benutzer-ID gehört nicht in das Ereignis
     await settle(hass, freezer, at(20))
     assert bench.state("light.a") == "off" and bench.sent("light.a") == ["turn_on"]  # nie dauerhaft erzwungen
     await settle(hass, freezer, at(23, 0, 1))  # Fensterende: Handbetrieb endet
     assert runtime.engine.overrides == {}
+
+
+async def test_override_event_state_without_user(
+    hass: HomeAssistant, freezer: Any, bench: Bench, store: Any, entry: MockConfigEntry
+) -> None:
+    """Am Gerät geschaltet (ohne Benutzer): state und source stehen ebenfalls richtig im Ereignis."""
+    await boot(hass, freezer, bench, store, entry, evening(("light.a",)), at(12))
+    await settle(hass, freezer, at(18, 5))
+    overrides = async_capture_events(hass, EVENT_OVERRIDE)
+    hass.states.async_set("light.a", "off")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await settle(hass, freezer, at(18, 6))
+    assert [(e.data["state"], e.data["source"]) for e in overrides] == [("off", "device")]
+
+
+async def test_time_zone_comes_from_home_assistant(
+    hass: HomeAssistant, freezer: Any, bench: Bench, store: Any, entry: MockConfigEntry
+) -> None:
+    """Die Zeitzone wird nicht selbst (von der Platte) geladen und folgt einer Änderung in den Einstellungen."""
+    runtime = await boot(hass, freezer, bench, store, entry, evening(), at(12))
+    assert runtime.engine.ctx.tz is dt_util.get_default_time_zone()
+    await hass.config.async_update(time_zone="America/New_York")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert runtime.engine.ctx.tz is dt_util.get_default_time_zone()
+    assert str(runtime.engine.ctx.tz) == "America/New_York"
 
 
 async def test_attribute_change_is_never_manual(

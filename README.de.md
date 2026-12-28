@@ -11,7 +11,7 @@ nächsten Jahr wieder starten, die Gruppen kennen ihre Zeiten noch.
   Geräte-Tracker, Bewegungsmelder, Helfer. Fehlende Daten ändern nie den Plan – dann gilt der Zeitplan.
 - **Nie erzwingen:** Schaltet jemand von Hand, bleibt es so bis zum nächsten Schaltpunkt des Geräts (Handbetrieb, höchstens 48 h).
 - **Vorübergehend an/aus**, Pause mit Ende, Hauptschalter, Archiv, Verlauf, Konfigurationshistorie mit Rückgängig.
-- **Panel** (nur Administratoren): Übersicht mit Tagesplan je Gruppe, Gruppen, Suche und Diagnose („warum ist das an?“),
+- **Panel** (nur Administratoren): Übersicht mit Tagesplan und schnellen Geräteschaltern je Gruppe, Gruppen, Suche und Diagnose („warum ist das an?“),
   Verlauf. Handy und PC, hell und dunkel, 11 Sprachen.
 - **KI-/Automationszugang:** komplette Konfiguration und alle Befehle über die WebSocket-API,
   siehe [docs/automation-api.md](docs/automation-api.md).
@@ -25,8 +25,10 @@ auf ihre Mitglieder aufgelöst.
 
 ## Installation
 
-**HACS (benutzerdefiniertes Repository):** HACS → ⋮ → Benutzerdefinierte Repositories → dieses Repository als
-*Integration* hinzufügen → *Decor Scheduler* installieren → Home Assistant neu starten.
+**HACS:** HACS → nach *Decor Scheduler* suchen → herunterladen → Home Assistant neu starten.
+
+Falls die Suche nichts findet: HACS → ⋮ → Benutzerdefinierte Repositories →
+`https://github.com/Jakohoho/ha-decor-scheduler` als *Integration* hinzufügen, dann weiter wie oben.
 
 **Von Hand:** `custom_components/decor_scheduler` nach `config/custom_components/` kopieren und neu starten.
 

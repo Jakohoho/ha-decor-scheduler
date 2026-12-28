@@ -148,6 +148,8 @@ window.__layoutCheck = function (rootSelector, opts = {}) {
     for (let n = el; n; n = parentOf(n)) {
       if (n.localName === "dialog") return "dialog";
       if (n.localName === "ds-tour") return "tour";
+      // Klebt deckend am unteren Rand, der Editor scrollt absichtlich darunter durch (Erreichbarkeit: run.mjs, 2e)
+      if (n.classList.contains("savebar")) return "savebar";
       if (n.localName === "main") return "main";
       if (n.localName === "header") return "header";
       if (n.localName === "nav") return "nav";

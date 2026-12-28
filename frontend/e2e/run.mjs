@@ -134,7 +134,7 @@ async function functional() {
   check(!overview.includes("Fenstersterne"), "Unauffällige Geräte stehen nicht einzeln in der Übersicht");
   check((await page.locator("ds-overview ds-timebar").count()) === 2, "Ein Grundzeitplan je Gruppe");
   check((await page.locator("ds-overview ds-timebar .now").count()) === 2, "Heute zeigt der Plan die Jetzt-Linie");
-  check((await page.evaluate(() => window.__deepAll("*").filter((e) => e.localName.startsWith("ha-")).length)) === 0, "Keine ha-*-Elemente im DOM");
+  check((await page.evaluate(() => window.__deepAll("*").filter((e) => e.localName.startsWith("ha-") && e.localName !== "ha-panel-custom").length)) === 0, "Keine ha-*-Elemente im DOM");
   const notes = page.locator("ds-overview details.notes").first();
   const hint = notes.locator(".notice-btn").first();
   check(!(await hint.isVisible()), "Gruppenhinweise zunächst eingeklappt");
@@ -160,6 +160,79 @@ async function functional() {
     check(await date.inputValue() === today, "Heute setzt die Datumsauswahl zurück");
   });
 
+  await guard("2c. Gruppe in der Übersicht aufklappen und Geräte direkt schalten", async () => {
+    const p = await newPage();
+    await open(p, { echo: "600" });
+    const overview = p.locator("ds-overview");
+    const head = overview.locator("ds-group-head button.head").filter({ hasText: "Weihnachten Stube" });
+    const row = overview.locator('[data-device="light.fenster"]');
+    const sw = row.getByRole("switch", { name: "Fenstersterne" });
+    check(await head.getAttribute("aria-expanded") === "false" && !(await row.count()), "Geräte zunächst eingeklappt");
+    await head.click();
+    check(await head.getAttribute("aria-expanded") === "true" && (await row.isVisible()), "Antippen klappt die Geräte auf");
+    check((await path(p)) === "/decor-scheduler", "… und führt nicht in den Editor");
+    check((await overview.locator("[data-device]").count()) === 4, "Alle Geräte der Gruppe stehen in der Liste");
+    const before = await sw.isChecked();
+    await sw.click();
+    const sent = await calls(p, "command/switch");
+    check(sent.length === 1 && sent[0].group_id === "stube" && sent[0].member_ids.join() === "m0" && sent[0].state === !before, "Schalter → command/switch nur für dieses Gerät", JSON.stringify(sent[0]));
+    await p.waitForTimeout(200);
+    check((await sw.isChecked()) === !before && /waiting/.test(await deepText(p, 'ds-overview [data-device="light.fenster"]')), "Schalter springt nicht zurück, solange das Gerät noch nicht geantwortet hat");
+    await p.waitForTimeout(700);
+    check((await sw.isChecked()) === !before && !/waiting/.test(await deepText(p, 'ds-overview [data-device="light.fenster"]')), "Nach der Rückmeldung zeigt er den echten Zustand");
+    await p.evaluate(() => { const g = window.__mock.state.groups.stube; g.members[0].state = g.members[0].state === "on" ? "off" : "on"; });
+    await overview.locator('[data-device="light.baum"]').getByRole("switch").click();
+    await p.waitForTimeout(900);
+    check((await sw.isChecked()) === before, "Schaltet jemand anders, folgt der Schalter dem Gerät");
+    const dead = overview.locator("[data-device]").filter({ has: p.locator("input:disabled") });
+    check((await dead.count()) === 1 && /not reachable/.test(await dead.first().innerText()), "Nicht erreichbares Gerät ist gesperrt und beschriftet", String(await dead.count()));
+    await head.click();
+    check(!(await row.count()), "Zweites Antippen klappt wieder zu");
+    await p.context().close();
+
+    const f = await newPage();
+    await open(f, { fail: "command/switch" });
+    await f.locator("ds-overview ds-group-head button.head").first().click();
+    const fsw = f.locator('ds-overview [data-device="light.fenster"]').getByRole("switch");
+    const was = await fsw.isChecked();
+    await fsw.click();
+    await f.waitForTimeout(200);
+    check((await fsw.isChecked()) === was && (await f.locator(".toast.error").count()) === 1, "Fehler beim Schalten: Meldung, Schalter zeigt wieder den echten Zustand");
+    await f.context().close();
+  });
+  await guard("2d. Untere Leiste sofort sichtbar (Statusleiste und Gestenleiste abgezogen)", async () => {
+    // letzter Fall: Samsung mit Drei-Tasten-Leiste (höher als die Gestenleiste)
+    for (const [w, h, inset] of [[412, 923], [360, 640], [923, 412], [384, 832, "30,48"]]) {
+      const p = await newPage(w, h);
+      for (const route of ["", "/groups", "/search", "/history", "/group/stube"]) {
+        await open(p, inset ? { route, inset } : { route });
+        const m = await p.evaluate(() => {
+          const nav = window.__deepAll("nav.bottom")[0].getBoundingClientRect();
+          const inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-bottom"));
+          const doc = document.scrollingElement;
+          return { gap: window.innerHeight - inset - nav.bottom, height: nav.height, scroll: doc.scrollHeight - doc.clientHeight };
+        });
+        check(Math.abs(m.gap) <= 1 && m.height >= 56 && m.scroll <= 0, `Untere Leiste am Displayrand, Seite selbst scrollt nicht (${w}×${h}${inset ? ` Rand ${inset}` : ""} ${route || "/"})`, JSON.stringify(m));
+      }
+      await p.context().close();
+    }
+  });
+  await guard("2e. Speicherleiste im Editor verdeckt am Ende nichts", async () => {
+    const p = await newPage(390, 800);
+    await open(p, { route: "/group/stube" });
+    await openBlock(p, "subgroups");
+    await p.locator('ds-group-editor [data-subgroup="balkon"] select[data-early="abend"]').selectOption("at");
+    await p.locator("ds-group-editor .savebar").waitFor();
+    const m = await p.evaluate(() => {
+      const main = window.__deepAll("main")[0];
+      main.scrollTop = main.scrollHeight;
+      const bar = window.__deepAll(".savebar")[0].getBoundingClientRect();
+      const blocks = window.__deepAll("ds-group-editor details.block").map((e) => e.getBoundingClientRect().bottom);
+      return { bar: Math.round(bar.top), content: Math.round(Math.max(...blocks)), scrolled: main.scrollTop };
+    });
+    check(m.scrolled > 0 && m.content <= m.bar, "Ganz nach unten gescrollt liegt der ganze Editor über der Speicherleiste", JSON.stringify(m));
+    await p.context().close();
+  });
   await guard("2b. Menü-Knopf löst hass-toggle-menu aus (nur narrow)", async () => {
 
   await page.locator("header .icon-btn").first().click();
@@ -322,20 +395,20 @@ async function functional() {
   await open(page, { tour: "1" });
   await page.waitForSelector("ds-tour");
   check(/Decoration comes and goes/.test(await deepText(page, "ds-tour")), "Erstes Öffnen: Idee in drei Karten");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   check(/Short tour/.test(await deepText(page, "ds-tour")), "Danach Wahl: kurz / ausführlich / später");
   await page.getByRole("button", { name: /Short tour/ }).click();
   await page.waitForTimeout(700);
   check(/Step 1 of 5/.test(await deepText(page, "ds-tour")), "Kurzer Rundgang hat 5 Stationen");
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.waitForTimeout(550);
   check((await page.locator("ds-tour .spot").count()) === 1, "Station „Statuszeile“ zeigt auf die echte Oberfläche (Anker gefunden)");
   await page.getByRole("button", { name: "Back" }).click();
   await page.waitForTimeout(550);
   for (let i = 0; i < 4; i++) {
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.waitForTimeout(550);
   }
   check(/Step 5 of 5/.test(await deepText(page, "ds-tour")), "… bis Station 5");
@@ -347,9 +420,9 @@ async function functional() {
 
   page = await newPage();
   await open(page, { tour: "1", empty: "1" });
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: /Short tour/ }).click();
   await page.waitForTimeout(700);
   check(/Demo mode/.test(await deepText(page, "decor-scheduler-panel")), "Ohne Gruppen: Vorführmodus mit Beispielgruppe");
@@ -711,18 +784,18 @@ async function functional() {
   await guard("23. Langer Rundgang: Editor-Stationen im Editor der ersten echten Gruppe, ohne Speichern", async () => {
   page = await newPage();
   await open(page, { tour: "1" });
-  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next" }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: /Detailed tour/ }).click();
   await page.waitForTimeout(600);
   for (let i = 0; i < 9; i++) {
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.waitForTimeout(550);
   }
   check(/Step 10 of 14/.test(await deepText(page, "ds-tour")) && /group editor/i.test(await deepText(page, "ds-tour")), "Station 10: Gruppen-Editor");
   check((await path(page)) === "/decor-scheduler/group/stube", "Editor der ersten echten Gruppe geöffnet", await path(page));
   check(!/Demo mode/.test(await deepText(page, "decor-scheduler-panel")), "Kein Vorführmodus bei echten Gruppen");
   check((await page.locator("ds-tour .spot").count()) === 1, "Hinweis zeigt auf die Editor-Blöcke (Anker gefunden)");
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.waitForTimeout(550);
   check((await path(page)) === "/decor-scheduler/group/stube", "Station 11 (Deko-Namen) bleibt im Editor");
   await page.getByRole("button", { name: "End" }).click();
@@ -771,6 +844,8 @@ const openBlock = (p, id) => p.evaluate((b) => window.__deepAll(`details[data-bl
 const SCENES = [
   { id: "overview", params: { route: "" } },
   { id: "overview-long", params: { route: "", long: "1" } },
+  { id: "overview-devices", params: { route: "" }, setup: async (p) => { for (const h of await p.locator("ds-overview ds-group-head button.head").all()) await h.click(); } },
+  { id: "overview-devices-long", params: { route: "", long: "1" }, setup: async (p) => { for (const h of await p.locator("ds-overview ds-group-head button.head").all()) await h.click(); } },
   { id: "groups", params: { route: "/groups" } },
   { id: "editor", params: { route: "/group/stube" }, setup: async (p) => p.evaluate(() => window.__deepAll("details.block").forEach((d) => (d.open = true))) },
   { id: "editor-long", params: { route: "/group/stube", long: "1" }, setup: async (p) => p.evaluate(() => window.__deepAll("details.block").forEach((d) => (d.open = true))) },

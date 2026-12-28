@@ -152,7 +152,7 @@ export class DsDialogs extends DsBase {
         <button class="btn" @click=${() => void this.openNamesAll()}>${t("settings.names_all")}</button>
         <button class="btn" @click=${() => void this.openHistory()}>${icon("history")}${t("settings.undo")}</button>
         <button class="btn" @click=${() => { this.close(); setTimeout(() => this.ctx.openSheet("tour"), 320); }}>${icon("help")}${t("settings.tour")}</button>
-        <a class="btn" href="https://github.com/Jakohoho/decor-scheduler#readme" target="_blank" rel="noopener noreferrer">${t("settings.docs")}</a>
+        <a class="btn" href="https://github.com/Jakohoho/ha-decor-scheduler#readme" target="_blank" rel="noopener noreferrer">${t("settings.docs")}</a>
       </div>`,
     );
   }

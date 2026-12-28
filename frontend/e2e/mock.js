@@ -96,6 +96,14 @@ export function createMock(fixture, opts = {}) {
       bump(state.groups[a.id]);
       return { ...report, restored: true, revision: state.revision };
     },
+    "command/switch": (m) => {
+      // wie das Backend: Antwort sofort, das Gerät meldet sich erst danach (opts.echoMs; negativ = nie)
+      const g = state.groups[m.group_id];
+      const hit = g.members.filter((x) => (m.member_ids ? m.member_ids.includes(x.id) : m.subgroup_id ? x.subgroup_id === m.subgroup_id : true) && x.exists && x.state !== "unavailable");
+      const echo = opts.echoMs ?? 0;
+      if (echo >= 0) setTimeout(() => { for (const x of hit) x.state = m.state ? "on" : "off"; bump(g); }, echo);
+      return null;
+    },
     "group/text": () => ({ text: "Weihnachten Stube\n  Abend 15:25–01:00" }),
     "group/archive": () => ({ results: [{ entity_id: "light.fenster", result: "sent" }, { entity_id: "light.kette", result: "not_reached" }], revision: 3 }),
     "group/delete": () => ({ results: [], revision: 3 }),

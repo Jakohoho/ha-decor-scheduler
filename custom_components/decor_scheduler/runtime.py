@@ -16,7 +16,6 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
-from zoneinfo import ZoneInfo
 
 from homeassistant.components.light.const import (
     ATTR_BRIGHTNESS,
@@ -187,8 +186,8 @@ class DecorRuntime:
     # ------------------------------------------------------------ Kontext, Sonne
 
     def _plan_context(self) -> PlanContext:
-        tz = ZoneInfo(self.hass.config.time_zone)
-        return PlanContext(tz, self._sun, self.salt)
+        # HA hält die geladene Zeitzone bereit; ein eigenes ZoneInfo-Objekt könnte im Event-Loop von der Platte lesen
+        return PlanContext(dt_util.get_default_time_zone(), self._sun, self.salt)
 
     def _sun(self, day: date, event: str) -> datetime | None:
         key = (day, event)
@@ -537,7 +536,9 @@ class DecorRuntime:
         member = group.member(member_id) if group else None
         if member is None:
             return
-        source, state, *_ = detail.split(":") + ["", ""]
+        # "<source>:<on|off>:<reason>[:temp]"; bei einem Benutzer ist die Quelle "user:<id>" (enthält einen Doppelpunkt)
+        parts = detail.split(":") + ["", "", ""]
+        source, state = parts[0], parts[2] if parts[0] == "user" else parts[1]
         override = self.engine.overrides.get((group_id, member_id))
         self.hass.bus.async_fire(
             EVENT_OVERRIDE,

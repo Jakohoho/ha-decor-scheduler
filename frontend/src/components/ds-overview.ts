@@ -1,4 +1,6 @@
 import { keyed } from "lit/directives/keyed.js";
+import { live } from "lit/directives/live.js";
+import { repeat } from "lit/directives/repeat.js";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { DsBase } from "./base";
@@ -8,12 +10,15 @@ import "./ds-timebar";
 import { displayName, isNoteworthy, notices, type Notice } from "../derive";
 import { addDays, fmtDateLong, fmtTime, minutesOfDay } from "../format";
 import { groupPlanSpans, hasPresence, isOffline, overviewPreview, presenceAffects, presenceChanges } from "../overview";
-import { decisionLine } from "../reasons";
+import { decisionLine, executionNote } from "../reasons";
 import { shared } from "../styles";
-import type { GroupView, HistoryEntry } from "../types";
+import type { GroupView, HistoryEntry, MemberView } from "../types";
 import type { Span } from "./ds-timebar";
 
-/** Ein Grundzeitplan pro Gruppe; einzelne Geräte erscheinen nur bei Auffälligkeiten. */
+/** So lange zeigt ein Schalter das Ziel, wenn das Gerät sich nicht meldet; danach wieder den echten Zustand. */
+const SWITCH_WAIT_MS = 15_000;
+
+/** Ein Grundzeitplan pro Gruppe; Geräte zum direkten Schalten sind aufklappbar, Auffälligkeiten stehen darunter. */
 @customElement("ds-overview")
 export class DsOverview extends DsBase {
   static styles = [
@@ -79,6 +84,34 @@ export class DsOverview extends DsBase {
         font-weight: 600;
       }
       .notes .notice-btn { margin-bottom: 8px; }
+      .devices {
+        list-style: none;
+        margin: 0 16px 12px;
+        padding: 0;
+        border-block: 1px solid var(--ds-line);
+      }
+      .devices li + li {
+        border-top: 1px solid var(--ds-line);
+      }
+      .devices label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-sizing: border-box;
+        min-height: 56px;
+        padding-block: 8px;
+        cursor: pointer;
+      }
+      .devices label.off {
+        cursor: default;
+      }
+      .devices .txt {
+        display: flex;
+        flex-direction: column;
+      }
+      .no-devices {
+        padding: 0 16px 12px;
+      }
       .group-content {
         display: flex;
         flex-direction: column;
@@ -96,6 +129,10 @@ export class DsOverview extends DsBase {
   @state() private onlyNoteworthy = false;
   @state() private history: HistoryEntry[] = [];
   @state() private plans = new Map<string, Span[] | "loading" | "error">();
+  /** Aufgeklappte Gruppen (Geräteliste). */
+  @state() private expanded = new Set<string>();
+  /** Gerade geschaltete Geräte: gewünschter Zustand, bis das Gerät ihn meldet. */
+  @state() private switching = new Map<string, boolean>();
   private loadedFor = "";
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -118,7 +155,33 @@ export class DsOverview extends DsBase {
         this.loadedFor = sig;
         this.plans = new Map();
       }
+      for (const [entityId, on] of this.switching) {
+        const m = Object.values(state.groups).flatMap((g) => g.members).find((x) => x.entity_id === entityId);
+        if (!m || isOffline(m) || m.state === (on ? "on" : "off")) this.settle(entityId, on);
+      }
     }
+  }
+
+  private toggleGroup(id: string): void {
+    const next = new Set(this.expanded);
+    if (!next.delete(id)) next.add(id);
+    this.expanded = next;
+  }
+
+  /** Warteanzeige beenden – nur, wenn inzwischen nicht neu geschaltet wurde. */
+  private settle(entityId: string, on: boolean): void {
+    if (this.switching.get(entityId) !== on) return;
+    const next = new Map(this.switching);
+    next.delete(entityId);
+    this.switching = next;
+  }
+
+  private async switchDevice(g: GroupView, m: MemberView, on: boolean): Promise<void> {
+    this.switching = new Map(this.switching).set(m.entity_id, on);
+    const { api, run } = this.ctx;
+    const res = await run(api.commandSwitch({ group_id: g.id, member_ids: [m.id], state: on }));
+    if (res === undefined) this.settle(m.entity_id, on); // Fehler (Toast kommt aus run) oder Vorführmodus
+    else setTimeout(() => this.settle(m.entity_id, on), SWITCH_WAIT_MS);
   }
 
   protected firstUpdated(): void {
@@ -186,6 +249,28 @@ export class DsOverview extends DsBase {
     else this.ctx.openSheet("notices");
   }
 
+  private renderDevices(g: GroupView): unknown {
+    const { t } = this.ctx;
+    if (!g.members.length) return html`<p class="no-devices small muted wrap">${t("overview.no_devices")}</p>`;
+    return html`<ul class="devices">
+      ${repeat(g.members, (m) => m.id, (m) => {
+        const usable = m.exists && !isOffline(m);
+        const wanted = this.switching.get(m.entity_id);
+        const on = wanted ?? m.state === "on";
+        const note = !usable
+          ? t("exec.unavailable")
+          : wanted !== undefined
+            ? t("exec.pending")
+            : (executionNote(m, t) ?? t(on ? "settings.state_on" : "settings.state_off"));
+        return html`<li><label class=${usable ? "" : "off"} data-device=${m.entity_id}>
+          <span class="grow txt"><span class="wrap">${displayName(m)}</span><span class="small muted wrap">${note}</span></span>
+          <span class="switch"><input type="checkbox" role="switch" aria-label=${displayName(m)} .checked=${live(on)} ?disabled=${!usable}
+            @change=${(e: Event) => void this.switchDevice(g, m, (e.target as HTMLInputElement).checked)} /></span>
+        </label></li>`;
+      })}
+    </ul>`;
+  }
+
   private renderGroup(g: GroupView, day: string, date: string, list: Notice[]): unknown {
     const { fmt, state, t, today } = this.ctx;
     const todaySelected = day === today;
@@ -202,7 +287,8 @@ export class DsOverview extends DsBase {
     const count = localNotices.length + other.length + changes.filter((c) => deviceNames.has(c.memberId)).length;
     if (this.onlyNoteworthy && !count) return nothing;
     return html`<section class="card" aria-label=${g.name}>
-      <ds-group-head .ctx=${this.ctx} .group=${g}></ds-group-head>
+      <ds-group-head .ctx=${this.ctx} .group=${g} .expanded=${this.expanded.has(g.id)} @group-toggle=${() => this.toggleGroup(g.id)}></ds-group-head>
+      ${this.expanded.has(g.id) ? this.renderDevices(g) : nothing}
       <div class="group-content">
         ${plan === "error"
           ? html`<button class="btn" @click=${() => void this.loadPlan(g, day)}>${t("overview.plan_retry")}</button>`

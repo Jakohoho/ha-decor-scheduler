@@ -9,7 +9,7 @@ import { STATUS_TONE } from "../reasons";
 import { shared } from "../styles";
 import type { GroupView } from "../types";
 
-/** Kopfzeile einer Gruppe: Anlass-Symbol, Name, Status, Zähler, nächste Schaltung. */
+/** Kopfzeile einer Gruppe: Anlass-Symbol, Name, Status, Zähler, nächste Schaltung. Antippen klappt die Geräte auf (`group-toggle`). */
 @customElement("ds-group-head")
 export class DsGroupHead extends DsBase {
   static styles = [
@@ -18,11 +18,21 @@ export class DsGroupHead extends DsBase {
       :host {
         display: block;
       }
-      .head {
+      button.head {
+        all: unset;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 48px;
         display: flex;
         align-items: center;
         gap: 12px;
         padding: 16px 16px 12px;
+        cursor: pointer;
+      }
+      button.head:focus-visible {
+        outline: 2px solid var(--ds-accent);
+        outline-offset: -2px;
+        border-radius: var(--ds-radius);
       }
       .ic {
         width: 40px;
@@ -34,21 +44,25 @@ export class DsGroupHead extends DsBase {
         place-items: center;
         flex: none;
       }
-      button.main {
-        all: unset;
+      .main {
         gap: 4px;
         flex: 1 1 auto;
         min-width: 0;
-        min-height: 48px;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        cursor: pointer;
       }
-      button.main:focus-visible {
-        outline: 2px solid var(--ds-accent);
-        outline-offset: 2px;
-        border-radius: 8px;
+      .chev {
+        display: grid;
+        transition: transform 0.15s;
+      }
+      [aria-expanded="true"] .chev {
+        transform: rotate(180deg);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .chev {
+          transition: none;
+        }
       }
       .name {
         font-weight: 700;
@@ -58,7 +72,7 @@ export class DsGroupHead extends DsBase {
   ];
 
   @property({ attribute: false }) group!: GroupView;
-  @property({ type: Boolean }) link = false;
+  @property({ type: Boolean }) expanded = false;
 
   private status(): string {
     const { t } = this.ctx;
@@ -73,13 +87,9 @@ export class DsGroupHead extends DsBase {
     const next = g.next_switch ? fmtWhen(g.next_switch, today, fmt) : null;
     const nextText = next ? t("group.next", { when: next.date ? `${next.date}\u00a0${next.time}` : next.time }) : t("group.next_none");
 
-    return html`<div class="head">
+    return html`<button class="head" aria-expanded=${this.expanded} @click=${() => this.dispatchEvent(new CustomEvent("group-toggle"))}>
       <span class="ic">${icon(OCCASION_ICONS[g.occasion] ?? "bulb")}</span>
-      <button
-        class="main"
-        @click=${() => this.ctx.go({ view: "group", id: g.id })}
-        aria-label=${t("group.open", { name: g.name })}
-      >
+      <span class="main">
         <span class="name group-accent wrap">${g.name}</span>
         <span class="small tone-${tone} wrap" data-tour="statusline"
           >${this.status()}${c.total ? html` · <span class="nb">${t("group.count_on", { on: c.on, total: c.total })}</span>` : nothing}${c.unreachable
@@ -87,11 +97,10 @@ export class DsGroupHead extends DsBase {
             : nothing}</span
         >
         <span class="small muted wrap">${nextText}</span>
-      </button>
-      <span class="muted" aria-hidden="true">${icon("chevronRight")}</span>
-    </div>`;
+      </span>
+      <span class="chev muted" aria-hidden="true">${icon("chevronDown")}</span>
+    </button>`;
   }
-
 }
 
 declare global {

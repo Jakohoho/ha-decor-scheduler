@@ -95,6 +95,7 @@ def test_no_forbidden_constructs_in_integration() -> None:
     source = "\n".join(p.read_text(encoding="utf-8") for p in BASE.glob("*.py"))
     assert "<ha-" not in source
     assert not re.findall(r"from homeassistant[\w.]* import _\w+", source)
+    assert "ZoneInfo(" not in source  # liest unter Umständen im Event-Loop von der Platte; HA hält die Zeitzone bereit
     assert "DOMAIN" in source and "decor_scheduler" in source
 
 

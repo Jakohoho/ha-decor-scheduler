@@ -64,14 +64,14 @@ export class DsSheet extends LitElement {
         overflow: auto;
         padding: 16px 20px;
         flex: 1 1 auto;
-        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
       }
       footer {
         display: flex;
         gap: 12px;
         justify-content: flex-end;
         flex-wrap: wrap;
-        padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+        padding: 12px 20px calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
         border-top: 1px solid var(--ds-line);
       }
     `,

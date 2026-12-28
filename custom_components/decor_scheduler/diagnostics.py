@@ -38,6 +38,9 @@ def _secrets(runtime: DecorRuntime) -> set[str]:
     # Urheber aller Konfigurationsstände (stehen auch im Verlauf als „config:<aktion>:<user_id>“)
     secrets.update(h["user_id"] for h in runtime.config_history if h.get("user_id"))
     secrets.update(e[4].rsplit(":", 1)[-1] for e in runtime.history.entries if e[3] == "config" and ":" in e[4])
+    # Handschaltungen: „user:<user_id>“ (external_ignored) und „user:<user_id>:on:…“ (manual_detected). Die Einträge
+    # überleben den Handbetrieb, die ID steht dann nur noch hier.
+    secrets.update(e[4].split(":")[1] for e in runtime.history.entries if e[4].startswith("user:"))
     for group in [*runtime.engine.groups.values(), *runtime.engine.archived.values()]:
         configs = [group.presence, *(s.presence for s in group.subgroups if s.presence is not None)]
         secrets.update(s.entity_id for c in configs for s in c.sources if s.entity_id.startswith(_PRIVATE_PREFIXES))

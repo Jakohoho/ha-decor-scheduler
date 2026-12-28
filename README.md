@@ -14,8 +14,8 @@ next year, and the groups know their times again.
 - **Never enforced**: if someone switches a device by hand, it stays that way until the next switching point
   (manual operation, at most 48 h).
 - **Temporarily on/off**, pause with end time, master switch, archive, history, configuration history with undo.
-- **Panel** (admins only): overview with today's plan per group, groups, search & diagnosis (why is this device on?),
-  history. Works on phone and desktop, light and dark theme, in 11 languages (en, de, fr, nl, es, zh-Hans, it, pl, pt-BR, pt, sv).
+- **Panel** (admins only): overview with today's plan per group and quick switches for its devices, groups,
+  search & diagnosis (why is this device on?), history. Works on phone and desktop, light and dark theme, in 11 languages (en, de, fr, nl, es, zh-Hans, it, pl, pt-BR, pt, sv).
 - **AI / automation access**: the full configuration and all commands are available over the WebSocket API,
   see [docs/automation-api.md](docs/automation-api.md) and [schema/](schema/).
 
@@ -28,8 +28,10 @@ groups of such entities are resolved to their members.
 
 ## Installation
 
-**HACS (custom repository):** HACS → ⋮ → Custom repositories → add this repository as type *Integration* →
-install *Decor Scheduler* → restart Home Assistant.
+**HACS:** HACS → search for *Decor Scheduler* → download → restart Home Assistant.
+
+If the search does not find it: HACS → ⋮ → Custom repositories → add `https://github.com/Jakohoho/ha-decor-scheduler`
+as type *Integration*, then continue as above.
 
 **Manual:** copy `custom_components/decor_scheduler` into your `config/custom_components/` folder and restart.
 

@@ -126,6 +126,7 @@ await guard("Navigation und Bedienung (Pixel 7)", async () => {
   const text = await page.locator("ds-overview").first().evaluate((el) => window.__deepText(el));
   check(/Haus A außen/.test(text) && /Haus B Fenster/.test(text), "Übersicht zeigt die Gruppen beider Häuser");
   const overview = page.locator("ds-overview");
+  await overview.locator(".calendar summary").click();
   const date = overview.locator('input[type="date"]');
   const today = await date.inputValue();
   const day = new Date(Date.parse(today) + 2 * 86400000).toISOString().slice(0, 10);
@@ -186,8 +187,9 @@ await guard("Navigation und Bedienung (Pixel 7)", async () => {
   check(/Haus B Stern/.test(ed), "Editor lädt die Gruppe aus dem Backend");
   await page.screenshot({ path: join(outDir, "editor-pixel7.png"), fullPage: false });
   await page.getByRole("button", { name: "Weitere Aktionen für Haus B Stern" }).click();
-  const editorMenu = page.locator("ds-group-editor ds-sheet#more[open] dialog[open]");
-  await editorMenu.waitFor();
+  // Die Knöpfe stecken per Slot im Blatt, nicht im <dialog> selbst
+  const editorMenu = page.locator("ds-group-editor ds-sheet#more[open]");
+  await editorMenu.locator("dialog[open]").waitFor();
   for (const name of ["Archivieren", "Duplizieren", "Als Vorlage speichern"]) {
     check(await editorMenu.getByRole("button", { name, exact: true }).isVisible(), "Editoraktion verfügbar: " + name);
   }
@@ -205,6 +207,42 @@ await guard("Navigation und Bedienung (Pixel 7)", async () => {
     });
     check(open !== false, "Menü-Knopf öffnet die HA-Seitenleiste", String(open));
   } else failures.push("Menü-Knopf nicht gefunden (schmale Ansicht)");
+  await page.context().close();
+});
+
+// 2b) Companion App randlos (Pixel 10): untere Leiste sofort sichtbar; Gerät in der Übersicht schalten
+await guard("Pixel 10 randlos: untere Leiste und Schalten in der Übersicht", async () => {
+  const page = await newPage({ ...devices["Pixel 7"], viewport: { width: 412, height: 923 } });
+  // So übergibt die App Status- und Gestenleiste an HA; HA rückt eigene Panels damit ein
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+    document.documentElement.style.setProperty("--app-safe-area-inset-top", "48px");
+    document.documentElement.style.setProperty("--app-safe-area-inset-bottom", "24px");
+  }));
+  for (const view of ["", "/groups", "/search", "/history"]) {
+    await openPanel(page, view);
+    const m = await page.evaluate(() => {
+      const panel = window.__deepAll("decor-scheduler-panel")[0];
+      const nav = window.__deepAll("nav.bottom")[0].getBoundingClientRect();
+      return { top: panel.getBoundingClientRect().top, bottom: nav.bottom, page: document.scrollingElement.scrollHeight - innerHeight };
+    });
+    check(m.top === 48 && Math.abs(m.bottom - (923 - 24)) <= 1 && m.page <= 0, `Untere Leiste am Displayrand (${view || "/"})`, JSON.stringify(m));
+  }
+  await openPanel(page);
+  await page.screenshot({ path: join(outDir, "pixel10-uebersicht.png") });
+  const card = page.locator('ds-overview section[aria-label="Haus B Stern"]');
+  await card.locator("ds-group-head button.head").click();
+  check(!/\/group\//.test(page.url()), "Antippen der Gruppe bleibt in der Übersicht", page.url());
+  const sw = card.locator("[data-device]").first().getByRole("switch");
+  const entity = await card.locator("[data-device]").first().getAttribute("data-device");
+  const stateOf = async () => (await ws((call) => call("get_states"))).find((x) => x.entity_id === entity).state;
+  const before = await stateOf();
+  for (const want of [before === "on" ? "off" : "on", before]) {
+    await sw.click();
+    await page.waitForTimeout(2500);
+    check((await stateOf()) === want && (await sw.isChecked()) === (want === "on"), `Übersicht schaltet ${entity} → ${want} (echtes Backend)`, await stateOf());
+  }
+  await card.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(outDir, "pixel10-aufgeklappt.png") });
   await page.context().close();
 });
 
