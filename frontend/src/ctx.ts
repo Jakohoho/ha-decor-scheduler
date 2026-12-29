@@ -24,8 +24,8 @@ export interface Ctx {
   openSheet(name: "master" | "settings" | "create" | "tour" | "notices"): void;
   /** Dialog „Saison beenden/starten“ für einen Anlass. */
   seasonDialog(kind: "end" | "start", occasion: string): void;
-  /** Rückfrage vor einer Abgabe (entfernen, archivieren, löschen). */
-  release(p: { kind: "archive" | "delete" | "remove-member"; groupId: string; memberId?: string; name: string; devicesOn: number }): void;
+  /** Rückfrage vor einer Abgabe (entfernen, archivieren, löschen). Meldet, ob der Befehl erfolgreich war. */
+  release(p: { kind: "archive" | "delete" | "remove-member"; groupId: string; memberId?: string; name: string; devicesOn: number }): Promise<boolean>;
   /** Tabs/Seiten, die ungespeicherte Änderungen haben, melden sich hier an. */
   dirty: {
     set(flag: boolean): void;

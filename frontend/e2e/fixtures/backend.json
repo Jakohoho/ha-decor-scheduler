@@ -1110,7 +1110,7 @@
     },
     "deko_on": false,
     "id": "flur",
-    "in_window": false,
+    "in_window": true,
     "last_switch": null,
     "members": [
      {

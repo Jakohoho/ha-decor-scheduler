@@ -11,7 +11,7 @@ import "./ds-device-picker";
 import type { DevicePick } from "./ds-device-picker";
 import { conflictKey, normalizeCheck, otherMember, restorePlan, type MissingAction, type RestoreCheck, type RestoreConflict } from "../restore";
 import type { DsTimedSheet, TimedConfirm } from "./ds-timed";
-import { byOccasion, displayName, groupCounts } from "../derive";
+import { byOccasion, displayName, groupCounts, isAutomationActive } from "../derive";
 import { OCCASION_ICONS } from "../icons";
 import { fmtDate, fmtWhen } from "../format";
 import { STATUS_TONE } from "../reasons";
@@ -222,7 +222,7 @@ export class DsGroups extends DsBase {
     const { t, fmt, today } = this.ctx;
     const c = groupCounts(g);
     const on = c.on > 0;
-    const auto = g.automation.enabled;
+    const auto = isAutomationActive(g.automation, this.ctx.state.now);
     const next = g.next_switch ? fmtWhen(g.next_switch, today, fmt) : null;
     const status = (state: boolean): string => t(state ? "settings.state_on" : "settings.state_off");
     return html`<section class="card" aria-label=${g.name} data-group=${g.id}>

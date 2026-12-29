@@ -38,6 +38,19 @@ export function resolveDate(spec: DateSpec, year: number): string {
   return iso(Date.parse(`${base}T00:00:00Z`) + spec.offset_days * 86_400_000);
 }
 
+/** Anzahl Tage eines Monats (Februar immer 28; der 29.02. ist kein wählbares Saisondatum). */
+export function daysInMonth(month: number): number {
+  return month === 2 ? 28 : [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+/** Monatswechsel für ein festes Saisondatum: begrenzt den Tag auf den Monatsletzten. */
+export function withSeasonMonth(
+  spec: Extract<DateSpec, { type: "fixed" }>,
+  month: number,
+): Extract<DateSpec, { type: "fixed" }> {
+  return { ...spec, month, day: Math.min(spec.day, daysInMonth(month)) };
+}
+
 /** Nächstes Vorkommen (heute eingeschlossen) des Datums als `YYYY-MM-DD`. */
 export function nextDate(spec: DateSpec, today: string): string {
   const year = Number(today.slice(0, 4));

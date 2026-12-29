@@ -25,7 +25,7 @@ def _scrub(value: Any, secrets: set[str]) -> Any:
     if isinstance(value, list | tuple):
         return [_scrub(v, secrets) for v in value]
     if isinstance(value, str):
-        for secret in secrets:
+        for secret in sorted(secrets, key=len, reverse=True):
             value = value.replace(secret, "**REDACTED**")
         return value
     return value

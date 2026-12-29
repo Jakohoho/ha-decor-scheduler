@@ -9,11 +9,12 @@ setzt die Ereignistabelle 5.3 darauf auf.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from enum import StrEnum
 
 from .dates import (
+    MovableDate,
     Season,
     season_contains,
     season_instance,
@@ -31,6 +32,7 @@ from .model import (
     Override,
     PresenceConfig,
     PresenceMode,
+    SunTime,
     Temporary,
     Window,
 )
@@ -52,6 +54,9 @@ class PlanContext:
     tz: tzinfo
     sun: SunFn
     salt: str = ""
+    _phases: dict[tuple[object, ...], tuple[datetime, datetime]] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
 
 
 # --- Fenster ------------------------------------------------------------------
@@ -291,6 +296,28 @@ class SeasonPhase:
 
 
 def _phase_bounds(group: Group, first_day: date, last_day: date, ctx: PlanContext) -> tuple[datetime, datetime]:
+    # Ort, Zeitzone, Sonne und Salt gehören zum Kontext. Lichtprofile und Namen
+    # beeinflussen die Fenstergrenzen nicht; Entwürfe dürfen dieselbe Gruppen-ID haben.
+    windows = tuple((w.id, w.start, w.end, w.end_next_day, w.weekdays) for w in group.windows)
+    key = (
+        group.id,
+        first_day,
+        last_day,
+        group.season,
+        windows,
+        group.pattern.on.jitter_min,
+        group.pattern.effective_off.jitter_min,
+    )
+    if (bounds := ctx._phases.get(key)) is not None:
+        return bounds
+    bounds = _compute_phase_bounds(group, first_day, last_day, ctx)
+    if len(ctx._phases) >= 1024:
+        del ctx._phases[next(iter(ctx._phases))]
+    ctx._phases[key] = bounds
+    return bounds
+
+
+def _compute_phase_bounds(group: Group, first_day: date, last_day: date, ctx: PlanContext) -> tuple[datetime, datetime]:
     starts: list[datetime] = []
     ends: list[datetime] = []
     day = first_day
@@ -672,7 +699,7 @@ def group_status(decisions: Sequence[Decision], *, problem: bool = False, switch
         return GroupStatus.TEMPORARY
     if "away" in codes:
         return GroupStatus.AWAY
-    if "early_off_present" in codes or "early_end" in codes:
+    if "early_off_present" in codes:
         return GroupStatus.EARLY_OFF
     manual = [d for d in decisions if d.stage == 4]
     if manual:
@@ -708,6 +735,18 @@ def validate_group(group: Group, ctx: PlanContext, sample_year: int = 2026) -> l
     """Strukturprüfung plus Stichprobe (1. und 15. jedes Monats) für zeitabhängige Regeln."""
     issues: list[Issue] = []
 
+    def check_edge(edge: EdgeSpec, path: str) -> None:
+        if isinstance(edge.ref, FixedTime) and edge.ref.at.tzinfo is not None:
+            issues.append(Issue(f"{path}.time", "invalid_time"))
+        if isinstance(edge.ref, SunTime) and abs(edge.ref.offset_min) > 1440:
+            issues.append(Issue(f"{path}.offset_min", "out_of_range"))
+        for name, limit in (("not_before", edge.not_before), ("not_after", edge.not_after)):
+            if limit is not None and limit.tzinfo is not None:
+                issues.append(Issue(f"{path}.{name}", "invalid_time"))
+                return
+        if edge.not_before and edge.not_after and edge.not_before > edge.not_after:
+            issues.append(Issue(path, "not_before_after_not_after"))
+
     def dup(ids: list[str], path: str) -> None:
         seen: set[str] = set()
         for i in ids:
@@ -734,17 +773,32 @@ def validate_group(group: Group, ctx: PlanContext, sample_year: int = 2026) -> l
         if not w.weekdays or not w.weekdays <= frozenset(range(7)):
             issues.append(Issue(f"windows.{w.id}.weekdays", "invalid_weekdays"))
         for name, edge in (("start", w.start), ("end", w.end)):
-            if edge.not_before and edge.not_after and edge.not_before > edge.not_after:
-                issues.append(Issue(f"windows.{w.id}.{name}", "not_before_after_not_after"))
+            check_edge(edge, f"windows.{w.id}.{name}")
     if group.season is not None:
-        issues.extend(Issue("season", code) for code in validate_season(group.season))
+        for name, date_spec in (("start", group.season.start), ("end", group.season.end)):
+            if isinstance(date_spec, MovableDate) and abs(date_spec.offset_days) > 366:
+                issues.append(Issue(f"season.{name}.offset_days", "out_of_range"))
+        issues.extend(
+            Issue("season", code) for code in validate_season(group.season) if not code.endswith(":offset_too_large")
+        )
     for name, step in (("on", group.pattern.on), ("off", group.pattern.effective_off)):
         if step.interval.min_s < 0 or step.interval.max_s < step.interval.min_s:
             issues.append(Issue(f"pattern.{name}.interval", "invalid_interval"))
+        if max(step.interval.min_s, step.interval.max_s) > 86400:
+            issues.append(Issue(f"pattern.{name}.interval", "out_of_range"))
+        if step.jitter_min > 1440:
+            issues.append(Issue(f"pattern.{name}.jitter_min", "out_of_range"))
         if step.jitter_min < 0:
             issues.append(Issue(f"pattern.{name}.jitter_min", "negative_jitter"))
 
-    def check_presence(config: PresenceConfig, path: str) -> None:
+    def check_presence(config: PresenceConfig, path: str, *, active: bool = True) -> None:
+        if config.early_off_at is not None:
+            check_edge(config.early_off_at, f"{path}.early_off_at")
+        for idx, source in enumerate(config.sources):
+            if source.absent_after_min is not None and source.absent_after_min > 527040:
+                issues.append(Issue(f"{path}.sources.{idx}.absent_after_min", "out_of_range"))
+        if not active:
+            return
         if config.mode is not PresenceMode.NONE and not config.sources:
             issues.append(Issue(path, "presence_without_source"))
         if config.mode is PresenceMode.EARLY_OFF_WHEN_PRESENT and config.early_off_at is None:
@@ -752,8 +806,15 @@ def validate_group(group: Group, ctx: PlanContext, sample_year: int = 2026) -> l
 
     check_presence(group.presence, "presence")
     for s in group.subgroups:
-        if s.presence_mode == "own":
-            check_presence(s.presence or PresenceConfig(), f"subgroups.{s.id}.presence")
+        if s.presence is not None:
+            check_presence(s.presence, f"subgroups.{s.id}.presence", active=s.presence_mode == "own")
+        for wid, spec_end in s.early_end.items():
+            early_path = f"subgroups.{s.id}.early_end.{wid}"
+            if isinstance(spec_end, BeforeEnd):
+                if spec_end.minutes > 1440:
+                    issues.append(Issue(f"{early_path}.minutes", "out_of_range"))
+            else:
+                check_edge(spec_end, early_path)
         for wid in (*s.excluded_windows, *s.early_end):
             if wid not in window_ids:
                 issues.append(Issue(f"subgroups.{s.id}", f"unknown_window:{wid}"))
@@ -783,7 +844,11 @@ def validate_group(group: Group, ctx: PlanContext, sample_year: int = 2026) -> l
                         break
     for cfg, path in [
         (group.presence, "presence"),
-        *((s.presence, f"subgroups.{s.id}.presence") for s in group.subgroups if s.presence),
+        *(
+            (s.presence, f"subgroups.{s.id}.presence")
+            for s in group.subgroups
+            if s.presence_mode == "own" and s.presence
+        ),
     ]:
         if cfg is not None and cfg.mode is PresenceMode.EARLY_OFF_WHEN_PRESENT:
             hit = False

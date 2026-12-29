@@ -104,7 +104,7 @@
                   "default": ""
                 },
                 "start": {
-                  "title": "Edge: fixed time or sun event \u00b1 minutes",
+                  "title": "Edge: fixed time or sun event ± minutes",
                   "oneOf": [
                     {
                       "type": "object",
@@ -144,7 +144,9 @@
                           ]
                         },
                         "offset_min": {
-                          "type": "integer"
+                          "type": "integer",
+                          "maximum": 1440,
+                          "minimum": -1440
                         },
                         "event": {
                           "enum": [
@@ -172,7 +174,9 @@
                           ]
                         },
                         "offset_min": {
-                          "type": "integer"
+                          "type": "integer",
+                          "maximum": 1440,
+                          "minimum": -1440
                         },
                         "time": {
                           "type": "string",
@@ -205,7 +209,7 @@
                   ]
                 },
                 "end": {
-                  "title": "Edge: fixed time or sun event \u00b1 minutes",
+                  "title": "Edge: fixed time or sun event ± minutes",
                   "oneOf": [
                     {
                       "type": "object",
@@ -245,7 +249,9 @@
                           ]
                         },
                         "offset_min": {
-                          "type": "integer"
+                          "type": "integer",
+                          "maximum": 1440,
+                          "minimum": -1440
                         },
                         "event": {
                           "enum": [
@@ -273,7 +279,9 @@
                           ]
                         },
                         "offset_min": {
-                          "type": "integer"
+                          "type": "integer",
+                          "maximum": 1440,
+                          "minimum": -1440
                         },
                         "time": {
                           "type": "string",
@@ -408,6 +416,7 @@
                     },
                     {
                       "type": "array",
+                      "minItems": 1,
                       "items": {
                         "type": "integer",
                         "minimum": 0,
@@ -478,7 +487,9 @@
                             ]
                           },
                           "offset_days": {
-                            "type": "integer"
+                            "type": "integer",
+                            "maximum": 366,
+                            "minimum": -366
                           }
                         }
                       }
@@ -529,7 +540,9 @@
                             ]
                           },
                           "offset_days": {
-                            "type": "integer"
+                            "type": "integer",
+                            "maximum": 366,
+                            "minimum": -366
                           }
                         }
                       }
@@ -580,7 +593,8 @@
                           },
                           "seconds": {
                             "type": "integer",
-                            "minimum": 0
+                            "minimum": 0,
+                            "maximum": 86400
                           }
                         }
                       },
@@ -598,11 +612,13 @@
                           },
                           "min_s": {
                             "type": "integer",
-                            "minimum": 0
+                            "minimum": 0,
+                            "maximum": 86400
                           },
                           "max_s": {
                             "type": "integer",
-                            "minimum": 0
+                            "minimum": 0,
+                            "maximum": 86400
                           }
                         }
                       }
@@ -611,7 +627,8 @@
                   "jitter_min": {
                     "type": "integer",
                     "minimum": 0,
-                    "default": 0
+                    "default": 0,
+                    "maximum": 1440
                   },
                   "like_on": {
                     "type": "boolean",
@@ -655,7 +672,8 @@
                           },
                           "seconds": {
                             "type": "integer",
-                            "minimum": 0
+                            "minimum": 0,
+                            "maximum": 86400
                           }
                         }
                       },
@@ -673,11 +691,13 @@
                           },
                           "min_s": {
                             "type": "integer",
-                            "minimum": 0
+                            "minimum": 0,
+                            "maximum": 86400
                           },
                           "max_s": {
                             "type": "integer",
-                            "minimum": 0
+                            "minimum": 0,
+                            "maximum": 86400
                           }
                         }
                       }
@@ -686,7 +706,8 @@
                   "jitter_min": {
                     "type": "integer",
                     "minimum": 0,
-                    "default": 0
+                    "default": 0,
+                    "maximum": 1440
                   },
                   "like_on": {
                     "type": "boolean",
@@ -717,7 +738,7 @@
               "early_off_at": {
                 "oneOf": [
                   {
-                    "title": "Edge: fixed time or sun event \u00b1 minutes",
+                    "title": "Edge: fixed time or sun event ± minutes",
                     "oneOf": [
                       {
                         "type": "object",
@@ -757,7 +778,9 @@
                             ]
                           },
                           "offset_min": {
-                            "type": "integer"
+                            "type": "integer",
+                            "maximum": 1440,
+                            "minimum": -1440
                           },
                           "event": {
                             "enum": [
@@ -785,7 +808,9 @@
                             ]
                           },
                           "offset_min": {
-                            "type": "integer"
+                            "type": "integer",
+                            "maximum": 1440,
+                            "minimum": -1440
                           },
                           "time": {
                             "type": "string",
@@ -847,7 +872,8 @@
                       "oneOf": [
                         {
                           "type": "integer",
-                          "minimum": 0
+                          "minimum": 0,
+                          "maximum": 527040
                         },
                         {
                           "type": "null"
@@ -906,12 +932,13 @@
                           },
                           "minutes": {
                             "type": "integer",
-                            "minimum": 0
+                            "minimum": 0,
+                            "maximum": 1440
                           }
                         }
                       },
                       {
-                        "title": "Edge: fixed time or sun event \u00b1 minutes",
+                        "title": "Edge: fixed time or sun event ± minutes",
                         "oneOf": [
                           {
                             "type": "object",
@@ -951,7 +978,9 @@
                                 ]
                               },
                               "offset_min": {
-                                "type": "integer"
+                                "type": "integer",
+                                "maximum": 1440,
+                                "minimum": -1440
                               },
                               "event": {
                                 "enum": [
@@ -979,7 +1008,9 @@
                                 ]
                               },
                               "offset_min": {
-                                "type": "integer"
+                                "type": "integer",
+                                "maximum": 1440,
+                                "minimum": -1440
                               },
                               "time": {
                                 "type": "string",
@@ -1042,7 +1073,7 @@
                         "early_off_at": {
                           "oneOf": [
                             {
-                              "title": "Edge: fixed time or sun event \u00b1 minutes",
+                              "title": "Edge: fixed time or sun event ± minutes",
                               "oneOf": [
                                 {
                                   "type": "object",
@@ -1082,7 +1113,9 @@
                                       ]
                                     },
                                     "offset_min": {
-                                      "type": "integer"
+                                      "type": "integer",
+                                      "maximum": 1440,
+                                      "minimum": -1440
                                     },
                                     "event": {
                                       "enum": [
@@ -1110,7 +1143,9 @@
                                       ]
                                     },
                                     "offset_min": {
-                                      "type": "integer"
+                                      "type": "integer",
+                                      "maximum": 1440,
+                                      "minimum": -1440
                                     },
                                     "time": {
                                       "type": "string",
@@ -1172,7 +1207,8 @@
                                 "oneOf": [
                                   {
                                     "type": "integer",
-                                    "minimum": 0
+                                    "minimum": 0,
+                                    "maximum": 527040
                                   },
                                   {
                                     "type": "null"

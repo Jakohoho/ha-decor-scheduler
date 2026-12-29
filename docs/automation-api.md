@@ -73,7 +73,11 @@ is changed with the `command/*` commands, is never part of the configuration his
 
 ### Configuration history (undo)
 
-The last **20** configuration states are kept, each with time, author (`user_id`), action and a short summary.
+The history keeps up to **20** restore points, each with time, author (`user_id`), action and a short summary.
+Each change increments the configuration revision. Consecutive `settings/set` changes by the same user share
+one restore point if each change follows the previous one within 10 minutes. Only the latest state of that
+sequence can be restored; the intermediate revisions are not separate restore points.
+
 The first change also stores the starting state (`baseline`). `config/restore` applies a stored state as a **new
 change** with the same validation, conflict check and preview as saving; it is itself part of the history, so an
 undo can be undone. Restore replaces the active groups with the stored ones (groups created later are removed,
@@ -160,7 +164,7 @@ archived groups). Scope: a whole group, a subgroup (`subgroup_id`) or single dev
 | `decor_scheduler/command/switch` | `group_id`, `state`, `subgroup_id?`, `member_ids?` | Switch now; for a controlled group this creates manual operation for the calling user. |
 | `decor_scheduler/command/temporary` | `group_id`, `state`, `duration_s` **or** `until`, `subgroup_id?`, `member_ids?` | "Temporarily on/off" with an absolute end. |
 | `decor_scheduler/command/pause` | `group_id`, one of `duration_s`, `until`, `until_dawn` | Timed pause; returns `paused_until`. |
-| `decor_scheduler/command/clear_override` | `group_id`, `subgroup_id?`, `member_ids?` | Back to automation. |
+| `decor_scheduler/command/clear_override` | `group_id`, `subgroup_id?`, `member_ids?` | End manual operation and temporary commands for the selected devices. Resume the plan or, if not controlled, restore the pre-command state. |
 | `decor_scheduler/command/automation` | `group_id`, `enabled`, `subgroup_id?` | Automation on (reconcile) or off (permanent pause). |
 | `decor_scheduler/command/master` | `enabled` | Master switch. |
 
@@ -174,6 +178,8 @@ archived groups). Scope: a whole group, a subgroup (`subgroup_id`) or single dev
 ## Error codes
 
 Devices: only `switch.*` and `light.*` entities that do not belong to this integration. In `config/validate`/`config/apply` such members are reported with code `invalid_entity` or `own_entity`. Names (group, subgroup, decoration) are limited to 80 characters; group names must not be empty.
+
+Times are local wall times without a time zone. Fixed dates must exist every year (no February 29). Sun offsets: ±1440 minutes; movable dates: ±366 days. Jitter and early-end lead: 0–1440 minutes; fixed or random step intervals: 0–86400 seconds (minimum ≤ maximum); absence delay: 0–527040 minutes. Excessive values yield `out_of_range` with a path. Invalid groups have no daily schedule in validation or preview.
 
 | Code | Meaning |
 |---|---|

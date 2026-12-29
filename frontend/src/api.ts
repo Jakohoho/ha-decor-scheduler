@@ -2,6 +2,7 @@
 import type {
   ConfigHistoryItem,
   ConfigReport,
+  ConfigRestoreReport,
   DecorState,
   Explain,
   GroupDoc,
@@ -52,7 +53,7 @@ export class Api {
     this.call("device/explain", { entity_id, ...(group_id ? { group_id } : {}) });
   deviceHistory = (entity_id: string, days = 7): Promise<{ entries: HistoryEntry[] }> =>
     this.call("device/history", { entity_id, days });
-  history = (p: { days?: number; group_id?: string; only_deviations?: boolean; limit?: number }): Promise<{ entries: HistoryEntry[] }> =>
+  history = (p: { days?: number; group_id?: string; only_deviations?: boolean; config_only?: boolean; limit?: number }): Promise<{ entries: HistoryEntry[] }> =>
     this.call("history/list", p);
   preview = (p: { group_id?: string; config?: GroupDoc; date?: string; days?: number }): Promise<{ days: PreviewDay[]; issues: { path: string; code: string; severity: string }[] }> =>
     this.call("preview", p);
@@ -60,7 +61,8 @@ export class Api {
 
   create = (p: { name: string; occasion: string; template?: string; members?: { entity_id: string; decor_name?: string }[] }): Promise<{ group_id: string; revision: number }> =>
     this.call("group/create", p);
-  update = (group: GroupDoc, revision: number): Promise<{ revision: number }> => this.call("group/update", { group, revision });
+  update = (group: GroupDoc, revision: number): Promise<{ group_revision: number; revision: number }> =>
+    this.call("group/update", { group, revision });
   validate = (config: { version: 1; groups: GroupDoc[] }, revision?: number): Promise<ConfigReport> =>
     this.call("config/validate", { config, ...(revision === undefined ? {} : { revision }) });
   duplicate = (group_id: string, name?: string): Promise<{ group_id: string }> => this.call("group/duplicate", { group_id, ...(name ? { name } : {}) });
@@ -99,6 +101,6 @@ export class Api {
   settingsSet = (p: Partial<Settings>): Promise<unknown> => this.call("settings/set", p);
   tour = (seen?: boolean): Promise<{ seen: boolean }> => this.call("settings/tour", seen === undefined ? {} : { seen });
   configHistory = (): Promise<{ entries: ConfigHistoryItem[]; revision: number }> => this.call("config/history");
-  configRestore = (history_id: string, revision: number, dry_run: boolean): Promise<Msg> =>
+  configRestore = (history_id: string, revision: number, dry_run: boolean): Promise<ConfigRestoreReport> =>
     this.call("config/restore", { history_id, dry_run, ...(dry_run ? {} : { revision }) });
 }

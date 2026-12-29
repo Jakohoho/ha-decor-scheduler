@@ -88,6 +88,7 @@ class HistoryStore:
         )
         self.entries: list[list[Any]] = []  # [ts, group_id, member_id, kind, detail]
         self.days = HISTORY_DAYS
+        self._save_by: datetime | None = None
 
     async def async_load(self) -> None:
         raw = await self._store.async_load()
@@ -115,9 +116,14 @@ class HistoryStore:
     def async_schedule_save(self, now: datetime) -> None:
         self.trim(now)
         snapshot = [list(e) for e in self.entries]  # unveränderliche Kopie für den Worker-Thread
-        self._store.async_delay_save(lambda: {"entries": snapshot}, EVENTS_SAVE_DELAY)
+        # Nur den Inhalt ersetzen, nicht bei jedem Ereignis erneut fünf Minuten warten.
+        deadline = now + timedelta(seconds=EVENTS_SAVE_DELAY)
+        if self._save_by is None or not now <= self._save_by <= deadline:
+            self._save_by = deadline
+        self._store.async_delay_save(lambda: {"entries": snapshot}, (self._save_by - now).total_seconds())
 
     async def async_flush(self) -> None:
+        self._save_by = None
         await self._store.async_save({"entries": [list(e) for e in self.entries]})
 
     def gaps(self, now: datetime, days: int | None) -> list[dict[str, Any]]:

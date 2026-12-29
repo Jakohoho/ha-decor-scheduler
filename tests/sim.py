@@ -58,8 +58,11 @@ class Sim:
 
     def execute(self, commands: list[Command]) -> None:
         for cmd in commands:
+            if not self.engine.still_valid(cmd, self.now + timedelta(milliseconds=cmd.delay_ms)):
+                continue
             dev = self.devices[cmd.entity_id]
             at = self.now + timedelta(milliseconds=cmd.delay_ms)
+            self.engine.mark_sent(cmd)
             self.sent.append((at, cmd.entity_id, cmd.target, cmd.reason))
             dev.received.append((at, cmd.target))
             if dev.state == "unavailable" or dev.ignore:

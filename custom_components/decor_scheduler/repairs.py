@@ -48,7 +48,9 @@ class EntityMissingFlow(RepairsFlow):
         if not self.hass.config_entries.async_loaded_entries(DOMAIN):
             return self.async_abort(reason="not_loaded")
         with contextlib.suppress(DecorError):  # schon weg: Issue wird beim nächsten Abgleich gelöscht
-            _runtime(self.hass).remove_member(self._group_id, self._member_id)
+            rt = _runtime(self.hass)
+            rt.remove_member(self._group_id, self._member_id)
+            rt.commit_config("member_remove", group_id=self._group_id)
         return self.async_create_entry(data={})
 
     async def async_step_replace(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
@@ -57,7 +59,9 @@ class EntityMissingFlow(RepairsFlow):
             return self.async_abort(reason="not_loaded")
         if user_input is not None:
             try:
-                _runtime(self.hass).replace_member(self._group_id, self._member_id, user_input["entity_id"])
+                rt = _runtime(self.hass)
+                rt.replace_member(self._group_id, self._member_id, user_input["entity_id"])
+                rt.commit_config("member_replace", group_id=self._group_id)
             except DecorError as err:
                 errors["base"] = err.translation_key or "unknown"
             else:

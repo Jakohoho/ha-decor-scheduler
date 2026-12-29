@@ -63,9 +63,17 @@ from .const import (
     SIGNAL_GROUPS_CHANGED,
     SIGNAL_UPDATE,
 )
-from .engine import Command, ConflictError, ContextInfo, Engine, PreviewChange, ReleaseResult, SourceView
-from .model import Group, Member, with_members
-from .planner import GroupStatus, PlanContext, active_light_profile, interpolate_light, plan_edges, validate_group
+from .engine import Command, ConflictError, ContextInfo, DeviceView, Engine, PreviewChange, ReleaseResult, SourceView
+from .model import Group, Member, PresenceConfig, with_members
+from .planner import (
+    GroupStatus,
+    PlanContext,
+    active_light_profile,
+    interpolate_light,
+    part_spans,
+    plan_edges,
+    validate_group,
+)
 from .serialize import (
     GroupMeta,
     group_from_json,
@@ -157,6 +165,9 @@ class DecorRuntime:
         self.member_conflicts: list[MemberConflict] = []
         # 4.1: unter der gespeicherten Entity-ID steckt inzwischen ein anderes Gerät – erst nach Bestätigung zuordnen
         self.unconfirmed: set[tuple[str, str]] = set()
+        # Letzter Stand vor einer Umbenennung, bis der erste Zustand unter dem neuen Namen gemeldet ist
+        self._renamed_devices: dict[str, tuple[datetime, DeviceView]] = {}
+        self._renamed_sources: dict[str, tuple[datetime, SourceView]] = {}
         self.meta: dict[str, GroupMeta] = {}
         self.engine = Engine(
             self._plan_context(), runtime=runtime_from_json(data, data["master_enabled"]), new_ctx_id=ulid_now
@@ -220,9 +231,9 @@ class DecorRuntime:
             "settings": settings_to_json(self.engine.settings, self.history.days),
             "revision": self.revision,
             "groups": groups,
-            "config_history": self.config_history,
-            "templates": self.templates,
-            "tour_seen": self.tour_seen,
+            "config_history": self.config_history.copy(),
+            "templates": self.templates.copy(),
+            "tour_seen": self.tour_seen.copy(),
             **runtime_to_json(self.engine.runtime_state()),
         }
 
@@ -295,9 +306,9 @@ class DecorRuntime:
     def _tracked_devices(self) -> set[str]:
         return {m.entity_id for g in self.engine.groups.values() for m in g.members}
 
-    def _tracked_sources(self) -> set[str]:
+    def _tracked_sources(self, groups: Iterable[Group] | None = None) -> set[str]:
         ids: set[str] = set()
-        for g in self.engine.groups.values():
+        for g in self.engine.groups.values() if groups is None else groups:
             configs = [g.presence, *(s.presence for s in g.subgroups if s.presence is not None)]
             ids.update(s.entity_id for c in configs for s in c.sources)
         return ids
@@ -316,7 +327,17 @@ class DecorRuntime:
                         continue  # ohne unique_id: nur über die Entity-ID
                     entry = registry.async_get(rid)
                     if entry is not None and entry.entity_id != m.entity_id:
-                        self._follow_rename(m.entity_id, entry.entity_id)
+                        if groups is self.engine.archived and m.entity_id in self._tracked_devices():
+                            # Der alte Name gehört inzwischen einem aktiven Gerät. Nur das
+                            # Archivmitglied folgt seiner ID, nicht die aktive Gruppe samt Historie.
+                            archived = groups[gid]
+                            members = tuple(
+                                replace(x, entity_id=entry.entity_id) if x.id == m.id else x for x in archived.members
+                            )
+                            groups[gid] = replace(archived, members=members)
+                            self.meta[gid].revision += 1
+                        else:
+                            self._follow_rename(m.entity_id, entry.entity_id)
                     elif entry is None and (other := registry.async_get(m.entity_id)) is not None and other.id != rid:
                         self.unconfirmed.add((gid, m.id))
 
@@ -328,7 +349,7 @@ class DecorRuntime:
         ids: dict[str, str | None] = {}
         for m in group.members:
             key = (group.id, m.id)
-            if key in self.unconfirmed and before.get(m.id) == m.entity_id:
+            if before.get(m.id) == m.entity_id and (key in self.unconfirmed or self._registry_id(m.entity_id) is None):
                 ids[m.id] = meta.registry_ids.get(m.id)
             else:
                 self.unconfirmed.discard(key)
@@ -353,7 +374,7 @@ class DecorRuntime:
     def _unconfirmed_entities(self) -> set[str]:
         out: set[str] = set()
         for gid, mid in self.unconfirmed:
-            group = self.engine.groups.get(gid) or self.engine.archived.get(gid)
+            group = self.engine.groups.get(gid)
             member = group.member(mid) if group else None
             if member is not None:
                 out.add(member.entity_id)
@@ -369,7 +390,11 @@ class DecorRuntime:
     def _load_states(self, _now: datetime, extra: Iterable[str] = ()) -> None:
         for entity_id in self._tracked_devices() | set(extra):
             self._sync_device(entity_id)
-        for entity_id in self._tracked_sources():
+        self._load_sources(self.engine.groups.values())
+
+    def _load_sources(self, groups: Iterable[Group]) -> None:
+        # Für bekannte Quellen gilt der Beginn der Abwesenheit, nicht der letzte Zonenwechsel.
+        for entity_id in self._tracked_sources(groups) - self.engine.sources.keys():
             state = self.hass.states.get(entity_id)
             self.engine.sources[entity_id] = SourceView(
                 state.state if state else None, state.last_changed if state else None
@@ -379,6 +404,9 @@ class DecorRuntime:
         if self._unsub_states:
             self._unsub_states()
         devices, sources = self._tracked_devices(), self._tracked_sources()
+        for unused in self.engine.sources.keys() - sources:
+            del self.engine.sources[unused]
+            self._renamed_sources.pop(unused, None)
         unsubs = []
         if devices:
             unsubs.append(async_track_state_change_event(self.hass, devices, self._device_event))
@@ -393,28 +421,53 @@ class DecorRuntime:
 
     # --------------------------------------------------------------- Ereignisse
 
+    @staticmethod
+    def _before_rename[V](known: dict[str, tuple[datetime, V]], event: Event[EventStateChangedData]) -> V | None:
+        """Letzter Stand unter dem alten Namen, wenn ``event`` das erste Erscheinen kurz nach dem Umbenennen ist.
+
+        Den neuen Zustand schreibt HA je nach Reihenfolge der Listener vor oder nach ``_follow_rename``, gemeldet
+        wird er immer erst danach. Deshalb setzt nur diese Meldung das alte Gerät bzw. die alte Quelle fort.
+        """
+        if event.data["old_state"] is not None or event.data["new_state"] is None:
+            return None
+        renamed = known.pop(event.data["entity_id"], None)
+        return renamed[1] if renamed and dt_util.utcnow() - renamed[0] <= timedelta(seconds=5) else None
+
+    @staticmethod
+    def _remember_rename[V](known: dict[str, tuple[datetime, V]], old: str, new: str, view: V, now: datetime) -> None:
+        """Stand vor dem Umbenennen merken, bis sich die Entität unter dem neuen Namen meldet."""
+        limit = now - timedelta(seconds=5)
+        if (waiting := known.pop(old, None)) is not None and waiting[0] >= limit:
+            view = waiting[1]  # unter ``old`` noch nie gemeldet: Es gilt weiter der Stand davor.
+        for stale in [entity_id for entity_id, (since, _) in known.items() if since < limit]:
+            del known[stale]
+        known[new] = (now, view)
+
     @callback
     def _device_event(self, event: Event[EventStateChangedData]) -> None:
         now = dt_util.utcnow()
         entity_id = event.data["entity_id"]
         new, old = event.data["new_state"], event.data["old_state"]
         if new is None:  # Entität verschwunden
-            registry = er.async_get(self.hass)
-            self.engine.set_device(entity_id, None, exists=registry.async_get(entity_id) is not None)
+            self._sync_device(entity_id)
             self._refresh_issues()
             self._after([], now)
             return
-        if old is None:  # erstes Erscheinen: Anfangszustand, kein Ereignis
-            self.engine.set_device(entity_id, new.state)
+        ctx = ContextInfo(new.context.id, new.context.parent_id, new.context.user_id)
+        if old is None or entity_id in self._unconfirmed_entities():  # erstes Erscheinen: Anfangszustand, kein Ereignis
+            self._sync_device(entity_id)
             self._refresh_issues()  # kann eine HA-Gruppe sein (Mitglieder erst jetzt bekannt)
-            self._after([], now)
+            commands: list[Command] = []
+            if (previous := self._before_rename(self._renamed_devices, event)) is None:
+                commands = self.engine.device_changed(entity_id, new.state, ContextInfo(), now, first_seen=True)
+            elif previous.state != new.state:
+                self.engine.devices[entity_id].state = previous.state
+                commands = self.engine.device_changed(entity_id, new.state, ctx, now)
+            self._after(commands, now)
             return
         if old.attributes.get("entity_id") != new.attributes.get("entity_id"):
             self._refresh_issues()  # HA-Gruppe hat andere Mitglieder: Konflikte neu prüfen (4.1)
-        ctx = new.context
-        commands = self.engine.device_changed(
-            entity_id, new.state, ContextInfo(ctx.id, ctx.parent_id, ctx.user_id), now
-        )
+        commands = self.engine.device_changed(entity_id, new.state, ctx, now)
         if old.state == new.state == "on" and any(
             old.attributes.get(k) != new.attributes.get(k)
             for k in (ATTR_BRIGHTNESS, ATTR_RGB_COLOR, "color_mode", "color_temp_kelvin", "effect")
@@ -430,17 +483,20 @@ class DecorRuntime:
                     for p in w.light_profiles.get(key[1], ())
                 )
             ):
-                self.engine.light_attributes_changed(entity_id, ContextInfo(ctx.id, ctx.parent_id, ctx.user_id), now)
+                self.engine.light_attributes_changed(entity_id, ctx, now)
         self._after(commands, now)
 
     @callback
     def _source_event(self, event: Event[EventStateChangedData]) -> None:
         now = dt_util.utcnow()
-        new = event.data["new_state"]
-        commands = self.engine.source_changed(
-            event.data["entity_id"], new.state if new else None, now, new.last_changed if new else now
-        )
-        self._after(commands, now)
+        entity_id, new = event.data["entity_id"], event.data["new_state"]
+        changed = new.last_changed if new else now
+        if new and (previous := self._before_rename(self._renamed_sources, event)) is not None:
+            # Auch „außer Haus seit“ gilt über Zonen hinweg weiter (source_changed).
+            self.engine.sources[entity_id] = previous
+            if previous.state == new.state:
+                changed = previous.last_changed or changed
+        self._after(self.engine.source_changed(entity_id, new.state if new else None, now, changed), now)
 
     @callback
     def _registry_updated(self, event: Event[er.EventEntityRegistryUpdatedData]) -> None:
@@ -448,31 +504,64 @@ class DecorRuntime:
         if data["action"] == "update" and "entity_id" in data.get("changes", {}) and (old := data.get("old_entity_id")):
             self._follow_rename(old, data["entity_id"])
         if self._tracked_devices() & {data["entity_id"], data.get("old_entity_id", "")}:
-            self._load_states(dt_util.utcnow())
+            self._check_registry_ids()
+            self._sync_device(data["entity_id"])
             self._refresh_issues()
             self._after([], dt_util.utcnow())
 
     def _follow_rename(self, old: str, new: str) -> None:
-        """Rename-sicher: Mitglieder folgen der Registry-ID (4.1)."""
+        """Mitglieder und Anwesenheitsquellen auch in wiederherstellbaren Ständen nachziehen."""
+
+        def renamed(config: PresenceConfig) -> PresenceConfig:
+            return replace(
+                config,
+                sources=tuple(replace(src, entity_id=new) if src.entity_id == old else src for src in config.sources),
+            )
+
+        def references(value: Any) -> Any:
+            if isinstance(value, list):
+                return [references(item) for item in value]
+            if isinstance(value, dict):
+                return {k: new if k == "entity_id" and v == old else references(v) for k, v in value.items()}
+            return value
+
         changed = False
-        for gid, group in list(self.engine.groups.items()) + list(self.engine.archived.items()):
-            if any(m.entity_id == old for m in group.members):
-                members = tuple(replace(m, entity_id=new) if m.entity_id == old else m for m in group.members)
-                target = self.engine.groups if gid in self.engine.groups else self.engine.archived
-                target[gid] = replace(group, members=members)
-                changed = True
-        if changed:
-            for (
-                gid,
-                group,
-            ) in self.engine.groups.items():  # offene Editoren/alte Dokumente dürfen das nicht zurückdrehen
-                if gid in self.meta and any(m.entity_id == new for m in group.members):
+        for groups in (self.engine.groups, self.engine.archived):
+            for gid, group in groups.items():
+                updated = replace(
+                    group,
+                    members=tuple(replace(m, entity_id=new) if m.entity_id == old else m for m in group.members),
+                    presence=renamed(group.presence),
+                    subgroups=tuple(
+                        replace(sub, presence=renamed(sub.presence)) if sub.presence else sub for sub in group.subgroups
+                    ),
+                )
+                if updated != group:
+                    groups[gid] = updated
                     self.meta[gid].revision += 1
-            self._sync_device(new)
-            self.engine.devices.pop(old, None)
+                    changed = True
+        if changed:
+            now = dt_util.utcnow()
+            self.engine.rename_device(old, new)
+            if (device := self.engine.devices.pop(old, None)) is not None:
+                self._remember_rename(self._renamed_devices, old, new, device, now)
+                self._sync_device(new)
+            if (source := self.engine.sources.pop(old, None)) is not None:
+                self._remember_rename(self._renamed_sources, old, new, source, now)
+                self.engine.sources[new] = SourceView(None, None)
             self._subscribe()
-            self._persist()
             self.commit_config("entity_renamed")
+
+        # Erst nach commit_config: Auch der dort ggf. angelegte Ausgangsstand zählt.
+        for entries in (self.config_history, self.templates):
+            for index, entry in enumerate(entries):
+                updated_entry = references(entry)
+                if updated_entry != entry:
+                    entries[index] = updated_entry
+                    changed = True
+        if changed:
+            self._persist(now=True)
+            async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
     @callback
     def _safety_tick(self, _now: datetime) -> None:
@@ -521,6 +610,9 @@ class DecorRuntime:
             for e in entries:
                 if e.kind == "manual_detected":
                     self._fire_override(e.group_id, e.member_id, e.detail)
+                elif e.kind == "offline" and (found := self.engine._member((e.group_id, e.member_id))):
+                    # Etwas verpasst, bevor es unter dem neuen Namen da war: Rückkehr mit Abgleich, keine Fortsetzung.
+                    self._renamed_devices.pop(found[1].entity_id, None)
             self.history.async_schedule_save(now)
         self._persist()
         if commands:
@@ -552,29 +644,29 @@ class DecorRuntime:
             },
         )
 
+    def _fire_switch(self, cmd: Command, context: Context) -> None:
+        group = self.engine.groups.get(cmd.group_id)
+        reason = cmd.reason
+        event = EVENT_CATCHUP if reason in ("reconcile", "back_online") else EVENT_SWITCH
+        window = ""
+        if reason.startswith("plan:"):
+            _, _, window_id = reason.split(":", 2)
+            found = group.window(window_id) if group else None
+            window = (found.label or found.id) if found else window_id
+        self.hass.bus.async_fire(
+            event,
+            {
+                "entity_id": cmd.entity_id,
+                "state": "on" if cmd.target else "off",
+                "group_id": cmd.group_id,
+                "group_name": group.name if group else "",
+                "reason": reason.split(":", 1)[0],
+                "window": window,
+            },
+            context=context,
+        )
+
     async def _async_send(self, commands: list[Command]) -> None:
-        """Logbuch-Ereignis zuerst (Context), dann die Service-Calls mit demselben Context (3.12)."""
-        for cmd in commands:
-            group = self.engine.groups.get(cmd.group_id)
-            reason = cmd.reason
-            event = EVENT_CATCHUP if reason in ("reconcile", "back_online") else EVENT_SWITCH
-            window = ""
-            if reason.startswith("plan:"):
-                _, _, window_id = reason.split(":", 2)
-                found = group.window(window_id) if group else None
-                window = (found.label or found.id) if found else window_id
-            self.hass.bus.async_fire(
-                event,
-                {
-                    "entity_id": cmd.entity_id,
-                    "state": "on" if cmd.target else "off",
-                    "group_id": cmd.group_id,
-                    "group_name": group.name if group else "",
-                    "reason": reason.split(":", 1)[0],
-                    "window": window,
-                },
-                context=Context(id=cmd.ctx_id),
-            )
         results = await asyncio.gather(*(self._send_one(c) for c in commands), return_exceptions=True)
         for result in results:
             if isinstance(result, Exception):
@@ -682,9 +774,9 @@ class DecorRuntime:
             self._profile_busy.discard(entity_id)
 
     async def _send_one(self, cmd: Command) -> None:
+        if cmd.delay_ms:
+            await self.sleep(cmd.delay_ms / 1000)
         async with self._sem:
-            if cmd.delay_ms:
-                await self.sleep(cmd.delay_ms / 1000)
             if not self.engine.still_valid(cmd, dt_util.utcnow()):
                 _LOGGER.debug("Befehl für %s überholt, verworfen", cmd.entity_id)  # 5.6: vor jedem Versand prüfen
                 self._after([])
@@ -701,12 +793,15 @@ class DecorRuntime:
                         payload.update(profile[0])
             try:
                 async with asyncio.timeout(COMMAND_TIMEOUT):
+                    context = Context(id=cmd.ctx_id)
+                    self._fire_switch(cmd, context)
+                    self.engine.mark_sent(cmd)
                     await self.hass.services.async_call(
                         domain,
                         SERVICE_TURN_ON if cmd.target else SERVICE_TURN_OFF,
                         payload,
                         blocking=True,
-                        context=Context(id=cmd.ctx_id),
+                        context=context,
                     )
             except (TimeoutError, HomeAssistantError) as err:
                 if ATTR_BRIGHTNESS in payload or ATTR_RGB_COLOR in payload:
@@ -930,6 +1025,7 @@ class DecorRuntime:
         meta.revision += 1
         self.meta[group.id] = meta
         old = self.engine.groups.get(group.id)
+        self._load_sources([group])
         try:
             commands = self.engine.update_group(group, now)
         except ConflictError as err:
@@ -979,7 +1075,7 @@ class DecorRuntime:
         meta.enabled_entities = [e.unique_id for e in entities if e.disabled_by is None]
         commands, results = self.engine.archive_group(group_id, now, turn_off=turn_off)
         if not with_devices:
-            self.engine.archived[group_id] = replace(self.engine.archived[group_id], members=())
+            self.engine.archived[group_id] = with_members(self.engine.archived[group_id], ())
         meta.revision += 1
         for entry in entities:
             if entry.disabled_by is None:
@@ -1000,6 +1096,15 @@ class DecorRuntime:
         for created in self.entities_created.values():
             for uid in [u for u in created if u.startswith(prefix) and (only is None or u in only)]:
                 created.discard(uid)
+
+    def replaced_members(self, group: Group) -> set[str]:
+        """Im Archiv kann ein anderes Gerät dieselbe Entity-ID übernommen haben."""
+        ids = self.meta[group.id].registry_ids
+        return {
+            m.id
+            for m in group.members
+            if (saved := ids.get(m.id)) and (current := self._registry_id(m.entity_id)) and current != saved
+        }
 
     def restore_group(
         self,
@@ -1035,13 +1140,24 @@ class DecorRuntime:
                     raise DeviceConflictError(f"{om.entity_id} → {other.name or other.id}")
         if upserts:
             self.apply_groups(upserts)
+        self.engine.archived[group_id] = group
         if drop_ids:
-            self.engine.archived[group_id] = group
             for mid in drop_ids:
                 self.meta[group_id].registry_ids.pop(mid, None)
                 self.unconfirmed.discard((group_id, mid))
         now = dt_util.utcnow()
         meta = self.meta[group_id]
+        replaced = self.replaced_members(group)
+        for m in group.members:
+            key = (group_id, m.id)
+            if m.id in replaced:
+                self.unconfirmed.add(key)
+                # Beim ersten Abgleich ist die Gruppe noch nicht in der aktiven Gerätesicht.
+                self.engine.set_device(m.entity_id, None, exists=False)
+            else:
+                self.unconfirmed.discard(key)
+                self._sync_device(m.entity_id)
+        self._load_sources([group])
         try:
             commands = self.engine.restore_group(group_id, now, automation_on=automation_on)
         except ConflictError as err:
@@ -1063,7 +1179,12 @@ class DecorRuntime:
         async_dispatcher_send(self.hass, SIGNAL_GROUPS_CHANGED, {group_id})
 
     def delete_group(
-        self, group_id: str, *, turn_off: bool = False, keep: frozenset[str] = frozenset()
+        self,
+        group_id: str,
+        *,
+        turn_off: bool = False,
+        keep: frozenset[str] = frozenset(),
+        defer_subscribe: bool = False,
     ) -> list[ReleaseResult]:
         """Löschen (4.11): Abgabe, Registry wird aufgeräumt. ``keep``: Geräte, die in eine andere Gruppe wandern."""
         if group_id not in self.engine.groups and group_id not in self.engine.archived:
@@ -1079,7 +1200,9 @@ class DecorRuntime:
             devices.async_remove_device(device.id)
         self.meta.pop(group_id, None)
         self._forget_entities(group_id)
-        self._subscribe()
+        # Bei einer Sammeländerung können neue Gruppen dieselben Quellen weiterverwenden.
+        if not defer_subscribe:
+            self._subscribe()
         self._refresh_issues()
         self._persist(now=True)
         self._after(commands, now)
@@ -1175,7 +1298,18 @@ class DecorRuntime:
                     "config": self.last_doc,
                 }
             )
-        summary = summarize(diff_docs(self.last_doc, doc))
+        previous = self.last_doc
+        last = self.config_history[-1]
+        if (
+            len(self.config_history) >= 2
+            and action == last["action"] == "settings"
+            and user_id is not None
+            and user_id == last["user_id"]
+            and timedelta(0) <= now - datetime.fromisoformat(last["time"]) <= timedelta(minutes=10)
+        ):
+            self.config_history.pop()
+            previous = self.config_history[-1]["config"]
+        summary = summarize(diff_docs(previous, doc))
         self.revision += 1
         self.config_history.append(
             {
@@ -1240,17 +1374,23 @@ class DecorRuntime:
         results: list[ReleaseResult] = []
         staying = frozenset(m.entity_id for g in final.values() for m in g.members)  # verschoben, nicht abgegeben
         for gid in removed:
-            results.extend(self.delete_group(gid, turn_off=turn_off, keep=staying))
+            results.extend(self.delete_group(gid, turn_off=turn_off, keep=staying, defer_subscribe=True))
         commands: list[Command] = []
         olds: dict[str, Group | None] = {}
+        self._load_sources(upserts.values())
+        for group in upserts.values():
+            self.engine.forget_departures(group, staying)
+        # Erst alle alten Bestätigungsfragen bereinigen, bevor irgendein Gerät abgeglichen wird.
         for gid, group in upserts.items():
-            for m in group.members:
-                self._sync_device(m.entity_id)
             meta = self.meta.get(gid) or GroupMeta(revision=0)
             meta.registry_ids = self._registry_ids_for(group, meta)
             meta.revision += 1
             self.meta[gid] = meta
             olds[gid] = self.engine.groups.get(gid)
+        for group in upserts.values():
+            for m in group.members:
+                self._sync_device(m.entity_id)
+        for group in upserts.values():
             commands.extend(self.engine.update_group(group, now, check=False))
         self._load_states(now)
         self._subscribe()
@@ -1268,11 +1408,17 @@ class DecorRuntime:
         """Welche Geräte würde die Übernahme sofort schalten? (Trockenlauf, ändert nichts)"""
         now = dt_util.utcnow()
         changes: list[PreviewChange] = []
-        for group in upserts.values():
-            for m in group.members:
-                if m.entity_id not in self.engine.devices:
-                    self._sync_device(m.entity_id)
-            changes.extend(self.engine.preview_update(group, now))
+        sources = self.engine.sources
+        self.engine.sources = sources.copy()
+        try:
+            self._load_sources(upserts.values())
+            for group in upserts.values():
+                for m in group.members:
+                    if m.entity_id not in self.engine.devices:
+                        self._sync_device(m.entity_id)
+                changes.extend(self.engine.preview_update(group, now))
+        finally:
+            self.engine.sources = sources
         return changes
 
     def plan_for(self, group: Group, day: date) -> list[dict[str, Any]]:
@@ -1321,8 +1467,11 @@ class DecorRuntime:
         if group is None:
             return False
         now = dt_util.utcnow()
-        in_window_codes = ("on_schedule", "away", "early_off_present")
-        return any(self.engine.decision(group_id, m.id, now).code in in_window_codes for m in group.members)
+        return any(
+            span.start <= now < span.end
+            for part in {member.subgroup_id for member in group.members}
+            for span in part_spans(group, part, now, now, self.engine.ctx)
+        )
 
     def deko_is_on(self, group_id: str) -> bool:
         group = self.engine.groups.get(group_id)

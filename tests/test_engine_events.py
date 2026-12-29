@@ -441,14 +441,20 @@ def test_late_echo_of_older_command_is_corrected_once_without_manual(flat_ctx: P
     e.tick(t0 - timedelta(minutes=58))  # Beruhigungszeit vorbei
     (on,) = e.tick(t0)
     assert on.target is True
+    assert e.still_valid(on, on.issued_at)
+    e.mark_sent(on)
     e.device_changed(E1, "on", ContextInfo(id=on.ctx_id), t0 + timedelta(seconds=1))
     (off,) = e.switch_temporarily("g1", False, t0 + timedelta(seconds=2), duration=timedelta(hours=1))
+    assert e.still_valid(off, off.issued_at)
+    e.mark_sent(off)
     e.device_changed(E1, "off", ContextInfo(id=off.ctx_id), t0 + timedelta(seconds=3))
     # spätes Echo des alten Ein-Befehls ohne Context
     fix = e.device_changed(E1, "on", ContextInfo(), t0 + timedelta(seconds=4))
     assert [(c.target, c.reason) for c in fix] == [(False, "echo_correction")]
     assert e.overrides == {}
     # und nur einmal: das Echo des Korrekturbefehls löst nichts mehr aus
+    assert e.still_valid(fix[0], fix[0].issued_at)
+    e.mark_sent(fix[0])
     assert e.device_changed(E1, "off", ContextInfo(id=fix[0].ctx_id), t0 + timedelta(seconds=5)) == []
 
 

@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "Terug naar automatische modus",
-      "description": "Beëindigt de handbediening voor de apparaten van de groep."
+      "description": "Beëindigt de handbediening en tijdelijke opdrachten voor de apparaten in de groep."
     },
     "get_plan": {
       "name": "Plan ophalen",

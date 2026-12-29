@@ -237,10 +237,19 @@ export interface TemplateInfo {
   name: string;
   builtin: boolean;
   windows?: WindowDoc[];
+  config?: {
+    windows?: WindowDoc[];
+    season?: SeasonDoc | null;
+    pattern?: { on: StepDoc; off: StepDoc };
+    presence?: PresenceDoc;
+    subgroups?: SubgroupDoc[];
+  };
 }
 
+export type ProblemKind = "failed" | "missing" | "offline" | "member_conflict" | "source";
+
 export interface Problem {
-  kind: string;
+  kind: ProblemKind;
   entity_id: string;
 }
 
@@ -339,6 +348,16 @@ export interface PreviewDay {
   date: string;
   windows: { window_id: string; start: string | null; end: string | null; skipped: string | null }[];
   commands: PlanEdge[];
+}
+
+export interface ConfigRestoreReport {
+  valid: boolean;
+  errors: { path: string; code: string; message: string }[];
+  warnings: { path?: string; code: string; message: string }[];
+  revision: number | null;
+  affected: { entity_id: string; group_id?: string; state?: string; reason?: string }[];
+  removed_groups: string[];
+  skipped: { group_id: string; reason: string }[];
 }
 
 export interface ConfigHistoryItem {

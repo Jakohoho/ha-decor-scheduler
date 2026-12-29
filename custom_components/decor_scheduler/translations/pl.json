@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "Powrót do automatyki",
-      "description": "Kończy tryb ręczny dla urządzeń grupy."
+      "description": "Kończy tryb ręczny i tymczasowe polecenia dla urządzeń w grupie."
     },
     "get_plan": {
       "name": "Pobierz plan",

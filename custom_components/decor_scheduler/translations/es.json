@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "Volver al modo automático",
-      "description": "Termina el modo manual de los dispositivos del grupo."
+      "description": "Finaliza el modo manual y los comandos temporales de los dispositivos del grupo."
     },
     "get_plan": {
       "name": "Obtener horario",

@@ -814,6 +814,191 @@ async function functional() {
   check(/rests by itself from 01\/07 anyway/.test(await sheetText(page, "ds-dialogs ds-sheet[open]")), "Hinweis „ruht ohnehin ab TT.MM.“ mit Datum (Tag nach Saisonende)", (await sheetText(page, "ds-dialogs ds-sheet[open]")).slice(0, 300));
   await page.context().close();
   });
+  await guard("25. F1: Zeitfenster löschen bereinigt Untergruppen-Verweise", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube" });
+    await openBlock(page, "when");
+    await page.locator('ds-group-editor [data-window="abend"] button[aria-label="Remove window"]').click();
+    await page.waitForSelector("ds-group-editor .savebar");
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await page.waitForTimeout(250);
+    const upd = await calls(page, "group/update");
+    const sub = upd[0]?.group.subgroups.find((s) => s.id === "balkon");
+    check(upd.length === 1 && !("abend" in (sub?.early_end ?? {})) && !(sub?.excluded_windows ?? []).includes("abend"), "F1: Gelöschtes Fenster aus Untergruppen-Verweisen entfernt", JSON.stringify(sub));
+    await page.context().close();
+  });
+  await guard("26. F2: Verlaufsfilter Nur Konfigurationsänderungen", async () => {
+    page = await newPage();
+    await open(page, { route: "/history" });
+    await page.locator("ds-history details > summary").click();
+    const cfg = page.locator("ds-history .btn.chip").filter({ hasText: "Only configuration changes" });
+    const dev = page.locator("ds-history .btn.chip").filter({ hasText: "Only deviations and problems" });
+    await cfg.click();
+    await page.waitForTimeout(200);
+    const reqs = await calls(page, "history/list");
+    check(reqs.at(-1)?.config_only === true && !reqs.at(-1)?.only_deviations, "F2: history/list wird mit config_only neu geladen", JSON.stringify(reqs.at(-1)));
+    check(/Configuration changed/.test(await deepText(page, "ds-history")), "F2: Konfigurationsänderung wird angezeigt");
+    await dev.click();
+    await page.waitForTimeout(200);
+    const reqs2 = await calls(page, "history/list");
+    check((await cfg.getAttribute("aria-pressed")) === "false" && (await dev.getAttribute("aria-pressed")) === "true" && reqs2.at(-1)?.only_deviations === true && !reqs2.at(-1)?.config_only, "F2: Abweichungsfilter schaltet Konfigurationsfilter ab", JSON.stringify(reqs2.at(-1)));
+    await page.context().close();
+  });
+  await guard("27. F5a: Saisondatum-Monatswechsel begrenzt den Tag (31.12. → 28.02.)", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube" });
+    await openBlock(page, "when");
+    await page.getByRole("checkbox", { name: /Only in a period of the year/ }).check();
+    const endGroup = page.locator('ds-group-editor [role="group"][aria-label="Until (inclusive)"]');
+    await endGroup.locator('select[aria-label="Month"]').selectOption("12"); // Vorschlag endet am 6.1.
+    await endGroup.locator('select[aria-label="Day"]').selectOption("31");
+    await endGroup.locator('select[aria-label="Month"]').selectOption("2");
+    check((await endGroup.locator('select[aria-label="Day"]').inputValue()) === "28", "F5a: Tagesauswahl zeigt 28. Februar");
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await page.waitForTimeout(250);
+    const upd = await calls(page, "group/update");
+    check(upd[0]?.group.season?.end?.month === 2 && upd[0]?.group.season?.end?.day === 28, "F5a: Gespeichert wird 28. Februar", JSON.stringify(upd[0]?.group.season));
+    await page.context().close();
+  });
+  await guard("28. F6: Stand wiederherstellen zeigt Warnungen, sperrt bei Fehler und prüft bei stale_revision neu", async () => {
+    page = await newPage();
+    await open(page);
+    await page.evaluate(() => {
+      let step = 0;
+      window.__mock.restoreDryRun = (st) => {
+        step += 1;
+        if (step === 1) return { valid: true, errors: [], warnings: [], revision: st.revision, affected: [], removed_groups: ["flur"], skipped: [{ group_id: "alt", reason: "group_archived" }] };
+        return { valid: false, errors: [{ path: "groups.stube", code: "member_conflict", message: "conflict" }], warnings: [], revision: st.revision, affected: [], removed_groups: ["flur"], skipped: [] };
+      };
+    });
+    await page.locator('header [data-action="settings"]').click();
+    await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+    await page.getByRole("button", { name: "Undo changes" }).click();
+    await page.waitForSelector("ds-dialogs ds-sheet#history[open] dialog[open]");
+    await page.locator("ds-dialogs ds-sheet#history[open] .card .btn").first().click();
+    await page.waitForSelector('ds-dialogs ds-sheet#history[open] [data-restore="removed"]');
+    const txt = await sheetText(page, "ds-dialogs ds-sheet#history[open]");
+    check(txt.includes("Winter Flur") && txt.includes("Weihnachten 2025"), "F6: Gelöschte und übersprungene Gruppen mit Namen gezeigt", txt.slice(0, 300));
+    // Server-Revision erhöhen und an das Panel senden, damit Bestätigung dennoch die Trockenlauf-Revision nutzt → stale_revision
+    await page.evaluate(() => {
+      window.__mock.state.revision += 1;
+      for (const s of window.__mock.subs) if (s.active) s.cb({ type: "delta", revision: window.__mock.state.revision });
+    });
+    await page.locator("ds-dialogs ds-sheet#history[open] .btn.primary").click();
+    await page.waitForSelector('ds-dialogs ds-sheet#history[open] [data-restore="errors"]');
+    const errTxt = await sheetText(page, "ds-dialogs ds-sheet#history[open]");
+    check(/already in another active group/.test(errTxt), "F6: Bei stale_revision bleibt Blatt offen und zeigt neuen Trockenlauf samt Fehler");
+    check(await page.locator("ds-dialogs ds-sheet#history[open] .btn.primary").isDisabled(), "F6: Bei valid=false ist Wiederherstellen gesperrt");
+    await page.context().close();
+  });
+  await guard("29. F7: Pause mit Ende zeigt Automatik-Schalter aus und beendet Pause beim Einschalten", async () => {
+    page = await newPage();
+    await open(page, { route: "/groups" });
+    await page.evaluate(() => {
+      const g = window.__mock.state.groups.stube;
+      const future = new Date(Math.max(Date.now(), Date.parse(window.__mock.state.now)) + 3600_000).toISOString();
+      g.status = "paused";
+      g.automation = { ...g.automation, enabled: true, paused_until: future };
+      for (const s of window.__mock.subs) if (s.active) s.cb({ type: "delta", groups: { stube: structuredClone(g) } });
+    });
+    await page.waitForTimeout(150);
+    await stube(page).locator("details.controls > summary").click();
+    const cardSw = stube(page).getByRole("switch", { name: "Automation of Weihnachten Stube" });
+    check(!(await cardSw.isChecked()), "F7: Gruppenkarte zeigt Automatik-Schalter bei Pause mit Ende als aus");
+    check(/Automation · paused/.test(await deepText(page, 'ds-groups [data-group="stube"]')), "F7: Gruppenkarte zeigt Text wie bei Pause");
+    await cardSw.click();
+    await page.waitForTimeout(150);
+    const autoCalls = await calls(page, "command/automation");
+    check(autoCalls.at(-1)?.group_id === "stube" && autoCalls.at(-1)?.enabled === true, "F7: Einschalten sendet command/automation enabled true", JSON.stringify(autoCalls.at(-1)));
+    await stube(page).locator(".group-main").click();
+    await page.waitForSelector("ds-group-editor");
+    const edSw = page.locator("ds-group-editor").getByRole("switch", { name: "Automation of Weihnachten Stube" });
+    check(!(await edSw.isChecked()), "F7: Editor zeigt Automatik-Schalter bei Pause mit Ende ebenfalls als aus");
+    await page.context().close();
+  });
+  await guard("30. F8: Anwesenheit Gruppe und Untergruppe wählen sich nicht ab, Pfeiltasten funktionieren", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube" });
+    await openBlock(page, "presence");
+    await openBlock(page, "subgroups");
+    const grpRadios = page.locator('ds-group-editor details[data-block="presence"] input[type="radio"]');
+    await grpRadios.nth(1).check();
+    await page.locator('ds-group-editor [data-subgroup="balkon"] select').last().selectOption("own");
+    const subRadios = page.locator('ds-group-editor [data-subgroup="balkon"] input[type="radio"]');
+    check((await grpRadios.nth(1).isChecked()) && (await subRadios.nth(1).isChecked()), "F8: Gruppe und Untergruppe bleiben beide markiert");
+    await grpRadios.nth(1).focus();
+    await page.keyboard.press("ArrowDown");
+    check(await grpRadios.nth(2).isChecked(), "F8: Pfeiltaste wechselt zur nächsten Option innerhalb der Radiogruppe");
+    check(await subRadios.nth(1).isChecked(), "F8: Auswahl der Untergruppe bleibt davon unberührt");
+    await page.context().close();
+  });
+  await guard("31. F9: Gerät im Editor entfernen bei ungespeicherten Änderungen behält Änderungen und Revision", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube" });
+    await page.locator("details.identity > summary").click();
+    const nameInput = page.locator('ds-group-editor input[type="text"]').first();
+    await nameInput.fill("Stube nach Entfernen");
+    await nameInput.blur();
+    await page.waitForSelector("ds-group-editor .savebar");
+    await openBlock(page, "devices");
+    // Abgebrochene Rückfrage ändert nichts
+    await page.locator('ds-group-editor [data-member="m0"] button[aria-label="Remove Fenstersterne"]').click();
+    await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.waitForTimeout(300);
+    check((await page.locator('ds-group-editor [data-member="m0"]').count()) === 1, "F9: Abgebrochene Rückfrage lässt Gerät im Entwurf");
+    // Bestätigtes Entfernen synchronisiert Basis und Revision, Namensänderung bleibt speicherbar
+    await page.locator('ds-group-editor [data-member="m0"] button[aria-label="Remove Fenstersterne"]').click();
+    await page.waitForSelector("ds-dialogs ds-sheet[open] dialog[open]");
+    await page.locator("ds-dialogs ds-sheet[open] .btn.danger").click();
+    await page.waitForTimeout(350);
+    if (await page.locator("ds-dialogs ds-sheet[open]").count()) {
+      await page.locator("ds-dialogs ds-sheet[open] .btn.primary").click();
+      await page.waitForTimeout(300);
+    }
+    check((await page.locator('ds-group-editor [data-member="m0"]').count()) === 0, "F9: Entferntes Gerät verschwindet aus dem Entwurf");
+    check(!/changed elsewhere/.test(await deepText(page, "ds-group-editor")), "F9: Kein fälschliches „woanders geändert“-Banner");
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await page.waitForTimeout(250);
+    const upd = await calls(page, "group/update");
+    check(upd.length === 1 && upd[0].group.name === "Stube nach Entfernen" && upd[0].revision === 2 && !upd[0].group.members.some((m) => m.id === "m0"), "F9: Speichern nutzt neue Revision und behält übrige Änderung", JSON.stringify(upd[0]));
+    await page.context().close();
+  });
+  await guard("32. F10: Änderung während des Speicherns bleibt ungespeichert und sofort speicherbar", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube" });
+    await page.evaluate(() => { window.__mock.updateMs = 350; });
+    await page.locator("details.identity > summary").click();
+    const nameInput = page.locator('ds-group-editor input[type="text"]').first();
+    await nameInput.fill("Stand 1");
+    await nameInput.blur();
+    await page.waitForSelector("ds-group-editor .savebar");
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await page.waitForTimeout(80);
+    await nameInput.fill("Stand 2");
+    await nameInput.blur();
+    await page.waitForTimeout(550);
+    check((await nameInput.inputValue()) === "Stand 2", "F10: Spätere Eingabe bleibt im Feld stehen");
+    check((await page.locator("ds-group-editor .savebar").count()) === 1, "F10: Speicherleiste bleibt für die spätere Eingabe offen");
+    check(!/changed elsewhere/.test(await deepText(page, "ds-group-editor")), "F10: Eigene Deltas lösen kein „woanders geändert“ aus");
+    await page.evaluate(() => { window.__mock.updateMs = 0; });
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await page.waitForTimeout(250);
+    const upd = await calls(page, "group/update");
+    check(upd.length === 2 && upd[0].group.name === "Stand 1" && upd[0].revision === 1 && upd[1].group.name === "Stand 2" && upd[1].revision === 2, "F10: Zweites Speichern sendet Stand 2 mit neuer Gruppen-Revision", JSON.stringify(upd.map((u) => [u.group.name, u.revision])));
+    check(!(await page.locator("ds-group-editor .savebar").count()), "F10: Nach zweitem Speichern ist alles gesichert");
+    // Echte fremde Änderung danach wird weiterhin gemeldet
+    await nameInput.fill("Stand 3");
+    await nameInput.blur();
+    await page.evaluate(() => {
+      const g = window.__mock.state.groups.stube;
+      g.revision += 1;
+      for (const s of window.__mock.subs) if (s.active) s.cb({ type: "delta", revision: ++window.__mock.state.revision, groups: { stube: structuredClone(g) } });
+    });
+    await page.waitForTimeout(150);
+    check(/changed elsewhere/.test(await deepText(page, "ds-group-editor")), "F10: Echte fremde Änderung danach zeigt weiterhin das Banner");
+    await page.context().close();
+  });
   await guard("13. Pseudo-Sprache sichtbar", async () => {
 
   page = await newPage();

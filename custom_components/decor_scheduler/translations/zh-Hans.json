@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "恢复自动模式",
-      "description": "结束群组设备的手动模式。"
+      "description": "结束组内设备的手动模式和临时指令。"
     },
     "get_plan": {
       "name": "获取计划",

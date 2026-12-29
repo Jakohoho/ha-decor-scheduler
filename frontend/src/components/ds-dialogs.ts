@@ -4,13 +4,15 @@ import { DsBase } from "./base";
 import { icon } from "./icon";
 import "./ds-inputs";
 import "./ds-sheet";
+import { checkText } from "../codes";
 import { notices, type Notice } from "../derive";
 import { fmtDate, fmtTime } from "../format";
 import { actionText, configSummary } from "../history-text";
 import { OCCASIONS } from "../icons";
+import { normalizeConfigRestore } from "../restore";
 import { nextDate } from "../season";
 import { shared } from "../styles";
-import type { ConfigHistoryItem, ReleaseResult, SeasonCandidate } from "../types";
+import type { ConfigHistoryItem, ConfigRestoreReport, ReleaseResult, SeasonCandidate } from "../types";
 
 type Release = { kind: "archive" | "delete" | "remove-member"; groupId: string; memberId?: string; name: string; devicesOn: number };
 
@@ -61,9 +63,23 @@ export class DsDialogs extends DsBase {
   // Verlauf der Konfiguration
   @state() private configHistory: ConfigHistoryItem[] = [];
   @state() private userNames: Record<string, string> = {};
-  @state() private restoreInfo: { item: ConfigHistoryItem; report: Record<string, unknown> } | null = null;
+  @state() private restoreInfo: { item: ConfigHistoryItem; report: ConfigRestoreReport; revision: number; stale?: boolean } | null = null;
+  @state() private restoring = false;
   @state() private namesAll: { entity_id: string; decor_name: string }[] | null = null;
   private discardNext: (() => void) | null = null;
+  private releaseResolve: ((ok: boolean) => void) | null = null;
+
+  disconnectedCallback(): void {
+    this.cancelRelease();
+    super.disconnectedCallback();
+  }
+
+  private cancelRelease(): void {
+    const resolve = this.releaseResolve;
+    this.releaseResolve = null;
+    this.release = null;
+    resolve?.(false);
+  }
 
   open(name: "master" | "settings" | "create" | "notices"): void {
     if (name === "create") {
@@ -83,12 +99,16 @@ export class DsDialogs extends DsBase {
     this.sheet = "season";
   }
 
-  openRelease(p: Release): void {
-    this.release = p;
+  openRelease(p: Release): Promise<boolean> {
+    this.cancelRelease();
+    this.release = { ...p };
     this.withDevices = true;
     this.turnOff = p.devicesOn > 0;
     this.results = null;
     this.sheet = "release";
+    return new Promise<boolean>((resolve) => {
+      this.releaseResolve = resolve;
+    });
   }
 
   openDiscard(next: () => void): void {
@@ -105,6 +125,9 @@ export class DsDialogs extends DsBase {
 
   private closed = (): void => {
     this.sheet = "";
+    this.restoreInfo = null;
+    this.restoring = false;
+    this.cancelRelease();
     const next = this.afterClose;
     this.afterClose = null;
     next?.();
@@ -195,21 +218,44 @@ export class DsDialogs extends DsBase {
     const { t, fmt, hass } = this.ctx;
     const name = (id: string | null): string => (id ? (this.userNames[id] ?? t("history.unknown_user")) : t("history.unknown_user"));
     const when = (iso: string): string => `${fmtDate(iso, fmt)}\u00a0${fmtTime(iso, fmt)}`;
+    const info = this.restoreInfo;
+    const report = info?.report;
+    const valid = report ? report.valid && report.errors.length === 0 : false;
     const affected = (): string => {
-      const list = (this.restoreInfo?.report["affected"] as { entity_id: string; state?: string }[] | undefined) ?? [];
+      const list = report?.affected ?? [];
       if (!list.length) return t("settings.restore_affects_none");
       const nm = (id: string): string => (hass.states[id]?.attributes?.friendly_name as string | undefined) ?? id;
       return t("settings.restore_affects", { devices: list.map((a) => `${nm(a.entity_id)} ${a.state === "on" ? t("settings.state_on") : t("settings.state_off")}`).join(", ") });
     };
     const groupName = (id: string): string | undefined => this.ctx.state.groups[id]?.name ?? this.ctx.state.archived?.[id]?.name;
     const summary = (h: ConfigHistoryItem): string => configSummary(t, h.summary, groupName);
+    const errorTexts = report ? [...new Set(report.errors.map((e) => checkText(t, e.code)))] : [];
     return this.wrap(
       "history",
       t("settings.undo"),
-      this.restoreInfo
+      info && report
         ? html`<div class="stack">
-            <p class="wrap">${t("settings.restore_text", { time: when(this.restoreInfo.item.time), summary: `${actionText(t, this.restoreInfo.item.action)} – ${summary(this.restoreInfo.item)}` })}</p>
-            <p class="wrap">${affected()}</p>
+            ${info.stale ? html`<div class="banner" data-restore="stale">${icon("alert")}<span class="wrap">${t("settings.restore_stale")}</span></div>` : nothing}
+            <p class="wrap">${t("settings.restore_text", { time: when(info.item.time), summary: `${actionText(t, info.item.action)} – ${summary(info.item)}` })}</p>
+            ${!valid
+              ? html`<div class="banner error" style="flex-direction:column;align-items:stretch" data-restore="errors">
+                  <b class="wrap">${t("settings.restore_errors")}</b>
+                  ${errorTexts.length ? html`<ul class="plain">${errorTexts.map((m) => html`<li class="wrap">${m}</li>`)}</ul>` : nothing}
+                </div>`
+              : nothing}
+            ${report.removed_groups.length
+              ? html`<div class="banner error" style="flex-direction:column;align-items:stretch" data-restore="removed">
+                  <b class="wrap">${t("settings.restore_removes")}</b>
+                  <ul class="plain">${report.removed_groups.map((id) => html`<li class="wrap">${groupName(id) ?? id}</li>`)}</ul>
+                </div>`
+              : nothing}
+            ${report.skipped.length
+              ? html`<div class="banner" style="flex-direction:column;align-items:stretch" data-restore="skipped">
+                  <b class="wrap">${t("settings.restore_skipped")}</b>
+                  <ul class="plain">${report.skipped.map((s) => html`<li class="wrap">${groupName(s.group_id) ?? s.group_id}${s.reason && s.reason !== "group_archived" ? ` (${checkText(t, s.reason)})` : ""}</li>`)}</ul>
+                </div>`
+              : nothing}
+            ${valid ? html`<p class="wrap">${affected()}</p>` : nothing}
             <p class="small muted wrap">${t("settings.restore_runtime")}</p>
           </div>`
         : html`<div class="stack">
@@ -220,23 +266,45 @@ export class DsDialogs extends DsBase {
                 <button class="btn" style="margin-top:8px" @click=${() => void this.prepareRestore(h)}>${t("settings.restore")}</button></div>`,
             )}
           </div>`,
-      this.restoreInfo
+      info
         ? html`<button class="btn" @click=${() => (this.restoreInfo = null)}>${t("common.back")}</button>
-            <button class="btn primary" @click=${() => void this.doRestore()}>${t("settings.restore")}</button>`
+            <button class="btn primary" ?disabled=${!valid || this.restoring} @click=${() => void this.doRestore()}>${t("settings.restore")}</button>`
         : undefined,
       { full: true },
     );
   }
 
-  private async prepareRestore(item: ConfigHistoryItem): Promise<void> {
-    const report = await this.ctx.run(this.ctx.api.configRestore(item.id, this.ctx.state.revision, true));
-    if (report) this.restoreInfo = { item, report };
+  private async prepareRestore(item: ConfigHistoryItem, stale = false): Promise<void> {
+    const raw = await this.ctx.run(this.ctx.api.configRestore(item.id, this.ctx.state.revision, true));
+    if (!raw) return;
+    const report = normalizeConfigRestore(raw);
+    const revision = report.revision ?? this.ctx.state.revision;
+    this.restoreInfo = { item, report, revision, stale };
   }
 
   private async doRestore(): Promise<void> {
-    if (!this.restoreInfo) return;
-    await this.ctx.run(this.ctx.api.configRestore(this.restoreInfo.item.id, this.ctx.state.revision, false), this.ctx.t("toast.restored_config"));
-    this.close();
+    const info = this.restoreInfo;
+    if (!info || !info.report.valid || this.restoring) return;
+    this.restoring = true;
+    try {
+      // Genau die Revision aus diesem Trockenlauf bestätigen, nicht eine inzwischen neuere
+      await this.ctx.api.configRestore(info.item.id, info.revision, false);
+      this.ctx.toast(this.ctx.t("toast.restored_config"));
+      this.close();
+    } catch (err) {
+      const e = err as { code?: string };
+      if (e.code === "stale_revision") {
+        // Bei zwischenzeitlicher Änderung nicht schließen, sondern Trockenlauf neu holen und zeigen
+        this.ctx.toast(this.ctx.t("settings.restore_stale"), "error");
+        await this.prepareRestore(info.item, true);
+      } else {
+        const key = `error.${e.code ?? "error"}`;
+        const msg = this.ctx.t(key);
+        this.ctx.toast(msg === key ? this.ctx.t("error.error") : msg, "error");
+      }
+    } finally {
+      this.restoring = false;
+    }
   }
 
   // ----------------------------------------------------------------- Anlegen
@@ -371,13 +439,24 @@ export class DsDialogs extends DsBase {
 
   private async doRelease(): Promise<void> {
     const r = this.release;
-    if (!r) return;
+    const resolve = this.releaseResolve;
+    if (!r || !resolve) return;
+    // Ab jetzt entscheidet die Antwort, nicht mehr das Schließen der Rückfrage.
+    this.releaseResolve = null;
     const { api, t } = this.ctx;
     let res: { results: ReleaseResult[] } | undefined;
     if (r.kind === "archive") res = await this.ctx.run(api.archive(r.groupId, this.withDevices, this.turnOff), t("toast.archived"));
     else if (r.kind === "delete") res = await this.ctx.run(api.remove(r.groupId, this.turnOff), t("toast.deleted"));
     else res = await this.ctx.run(api.memberRemove(r.groupId, r.memberId ?? "", this.turnOff), t("toast.removed"));
-    if (!res) return;
+    if (this.release !== r || this.sheet !== "release") {
+      resolve(!!res);
+      return;
+    }
+    if (!res) {
+      this.releaseResolve = resolve; // Die offene Rückfrage erlaubt einen neuen Versuch.
+      return;
+    }
+    resolve(true);
     if (r.kind !== "remove-member") this.afterClose = () => this.ctx.go({ view: "groups" });
     if (this.turnOff && res.results.length) this.results = res.results;
     else this.close();

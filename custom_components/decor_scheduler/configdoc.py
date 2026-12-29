@@ -145,6 +145,9 @@ def validate_doc(doc: Any) -> tuple[dict[str, Any] | None, list[dict[str, str]]]
     """Schemaprüfung. Gibt (normalisiertes Dokument, Fehler mit Pfad) zurück."""
     try:
         result: dict[str, Any] = CONFIG_DOC_SCHEMA(doc)
+        # Nur beim Laden des Stores gelten die Vorgaben für ausgelassene Einstellungen.
+        if "settings" in result:
+            result["settings"] = {key: result["settings"][key] for key in doc["settings"]}
     except pb.MultipleInvalid as err:
         return None, [{"path": _pretty_path(doc, list(e.path)), "code": "schema", "message": e.msg} for e in err.errors]
     except pb.Invalid as err:

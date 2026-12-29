@@ -7,15 +7,17 @@ import "./ds-sheet";
 import "./ds-timed";
 import "./ds-device-picker";
 import { pruneLightProfiles } from "./ds-light-profiles";
+import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { DevicePick } from "./ds-device-picker";
 import type { DsTimedSheet, TimedConfirm } from "./ds-timed";
-import { displayName } from "../derive";
+import { displayName, isAutomationActive } from "../derive";
 import { fmtOffset, fmtTime } from "../format";
 import { OCCASIONS } from "../icons";
 import { shared } from "../styles";
 import { checkText, windowSkipText } from "../codes";
-import { applyTemplateWindows, templateLoss, type TemplateLoss } from "../template";
+import { daysInMonth, withSeasonMonth } from "../season";
+import { applyTemplateWindows, removeWindow, templateLoss, templateWindows, type TemplateLoss } from "../template";
 import { namesParams, parseScopeKey, scopeKey, type NamesScope } from "../names";
 import type {
   ConfigReport,
@@ -33,6 +35,7 @@ import type {
   SourceDoc,
   StepDoc,
   SubgroupDoc,
+  TemplateInfo,
   WindowDoc,
 } from "../types";
 
@@ -291,10 +294,12 @@ export class DsGroupEditor extends DsBase {
   groupId = "";
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
+  private savedAt = 0;
 
   setGroup(id: string): void {
     if (id === this.groupId && this.draft) return;
     this.groupId = id;
+    this.savedAt = 0;
     this.draft = null;
     this.load();
   }
@@ -307,8 +312,7 @@ export class DsGroupEditor extends DsBase {
     return !g.config.members.length || !g.config.name.trim();
   }
 
-  private load(): void {
-    const g = this.view();
+  private load(g = this.view()): void {
     if (!g) return;
     if (!this.draft) {
       this.open = new Set<Disclosure>(this.needsSetup(g) ? ["devices", "when"] : []);
@@ -346,10 +350,17 @@ export class DsGroupEditor extends DsBase {
     if (changed.has("ctx") && this.ctx) {
       const g = this.view();
       if (!this.draft && g) this.load();
-      else if (g && this.draft && g.revision !== this.baseRevision) {
-        if (this.isDirty()) this.remoteChanged = true;
-        else this.load();
-      }
+      else if (!this.saving) this.checkRevision();
+    }
+  }
+
+  private checkRevision(): void {
+    // Bis zum eigenen Delta kann die Ansicht noch den Stand vor dem Speichern zeigen.
+    if (this.ctx.state.revision < this.savedAt) return;
+    const g = this.view();
+    if (g && this.draft && g.revision !== this.baseRevision) {
+      if (this.isDirty()) this.remoteChanged = true;
+      else this.load();
     }
   }
 
@@ -381,6 +392,7 @@ export class DsGroupEditor extends DsBase {
     const d = this.draft;
     if (!d) return;
     const n = ++this.seq;
+    const revision = this.baseRevision;
     const [pv, rep] = await Promise.all([
       this.ctx.api.preview({ config: d, date: this.ctx.today, days: 7 }).catch(() => null),
       this.isDirty() ? this.ctx.api.validate({ version: 1, groups: [d] }, this.ctx.state.revision).catch(() => null) : Promise.resolve(null),
@@ -390,7 +402,8 @@ export class DsGroupEditor extends DsBase {
       this.preview = pv.days;
       this.previewIssues = pv.issues;
     }
-    this.report = rep;
+    // Die Vorschau gehört zum Entwurf, der Prüfbericht zusätzlich zur Revision vor dem Speichern.
+    if (revision === this.baseRevision) this.report = rep;
   }
 
   private toggleBlock(b: Disclosure, open: boolean): void {
@@ -402,15 +415,26 @@ export class DsGroupEditor extends DsBase {
   }
 
   private async save(): Promise<void> {
-    if (!this.draft) return;
+    if (!this.draft || this.saving) return;
+    // Gesendeten Stand festhalten: Eingaben während des Wartens dürfen nicht still als gespeichert gelten
+    const sent = this.draft;
+    const sentJson = JSON.stringify(sent);
     this.saving = true;
-    const res = await this.ctx.run(this.ctx.api.update(this.draft, this.baseRevision), this.ctx.t("toast.saved"));
+    const res = await this.ctx.run(this.ctx.api.update(sent, this.baseRevision), this.ctx.t("toast.saved"));
     this.saving = false;
-    if (res) {
-      this.base = JSON.stringify(this.draft);
-      this.ctx.dirty.set(false);
-      this.report = null;
+    if (!res) {
+      this.checkRevision();
+      return;
     }
+    this.savedAt = res.revision;
+    this.base = sentJson;
+    this.baseRevision = res.group_revision ?? res.revision;
+    this.remoteChanged = false;
+    const dirty = this.isDirty();
+    this.ctx.dirty.set(dirty);
+    this.report = null;
+    this.checkRevision();
+    if (dirty) this.schedule();
   }
 
   private discard(): void {
@@ -516,7 +540,7 @@ export class DsGroupEditor extends DsBase {
         <button class="icon-btn" aria-label=${t("editor.move_up")} ?disabled=${i === 0} @click=${() => this.moveMember(m.id, -1)}>${icon("up")}</button>
         <button class="icon-btn" aria-label=${t("editor.move_down")} ?disabled=${i === total - 1} @click=${() => this.moveMember(m.id, 1)}>${icon("down")}</button>
         ${live ? html`<button class="icon-btn" data-action="replace" aria-label=${t("replace.btn_of", { name: m.decor_name || ha })} @click=${() => this.openPicker(m)}>${icon("swap")}</button>` : nothing}
-        <button class="icon-btn" aria-label=${t("editor.remove_device", { name: m.decor_name || ha })} @click=${() => this.removeMember(m)}>${icon("delete")}</button>
+        <button class="icon-btn" aria-label=${t("editor.remove_device", { name: m.decor_name || ha })} @click=${() => void this.removeMember(m)}>${icon("delete")}</button>
       </div>
     </div>`;
   }
@@ -537,11 +561,19 @@ export class DsGroupEditor extends DsBase {
     });
   }
 
-  private removeMember(m: MemberDoc): void {
+  private async removeMember(m: MemberDoc): Promise<void> {
     const live = this.view()?.members.find((x) => x.id === m.id);
     if (live) {
       // gespeichertes Gerät: Abgabe mit Rückfrage „jetzt ausschalten?“
-      this.ctx.release({ kind: "remove-member", groupId: this.groupId, memberId: m.id, name: displayName(live), devicesOn: live.state === "on" ? 1 : 0 });
+      const before = this.beforeImmediate();
+      const ok = await this.ctx.release({ kind: "remove-member", groupId: this.groupId, memberId: m.id, name: displayName(live), devicesOn: live.state === "on" ? 1 : 0 });
+      if (!ok) return;
+      await this.syncSaved(
+        (doc) => {
+          doc.members = doc.members.filter((y) => y.id !== m.id);
+        },
+        before,
+      );
     } else {
       this.mutate((x) => (x.members = x.members.filter((y) => y.id !== m.id)));
     }
@@ -562,25 +594,38 @@ export class DsGroupEditor extends DsBase {
   /** Gerät ersetzen (4.1): sofort per member/replace; Deko-Name, Untergruppe und Position bleiben. */
   private async replaceMember(m: MemberDoc, r: SearchResult): Promise<void> {
     const picker = this.shadowRoot?.querySelector("ds-device-picker");
+    const before = this.beforeImmediate();
     const ok = await this.ctx.run(this.ctx.api.memberReplace(this.groupId, m.id, r.entity_id).then(() => true), this.ctx.t("toast.replaced"));
     if (!ok) return;
     picker?.close();
-    await this.syncSaved((doc) => {
-      const t0 = doc.members.find((x) => x.id === m.id);
-      if (t0) t0.entity_id = r.entity_id;
-    });
+    await this.syncSaved(
+      (doc) => {
+        const t0 = doc.members.find((x) => x.id === m.id);
+        if (t0) t0.entity_id = r.entity_id;
+      },
+      before,
+    );
+  }
+
+  private beforeImmediate() {
+    return { remote: this.remoteChanged, expected: this.baseRevision + 1 };
   }
 
   /**
-   * Nach einem sofort wirksamen Befehl (ersetzen, verschieben, Namen löschen): dieselbe Änderung in Entwurf und
+   * Nach einem sofort wirksamen Befehl (entfernen, ersetzen, verschieben, Namen löschen): dieselbe Änderung in Entwurf und
    * gespeichertem Stand nachziehen und die neue Gruppen-Revision übernehmen – ungespeicherte Änderungen bleiben.
    */
-  private async syncSaved(fn: (doc: GroupDoc) => void): Promise<void> {
+  private async syncSaved(fn: (doc: GroupDoc) => void, before: { remote: boolean; expected: number }): Promise<void> {
     if (!this.draft) return;
-    const remote = this.remoteChanged;
     const fresh = await this.ctx.api.state().catch(() => null);
     const g = fresh?.groups[this.groupId];
     if (!g || !this.draft) return;
+    if (!this.isDirty()) {
+      // Nichts Eigenes zu schützen: Der gespeicherte Stand gilt, auch mit fremden Änderungen seit Beginn der Aktion.
+      this.savedAt = fresh.revision;
+      this.load(g);
+      return;
+    }
     const d = structuredClone(this.draft);
     fn(d);
     pruneLightProfiles(d);
@@ -589,8 +634,12 @@ export class DsGroupEditor extends DsBase {
     fn(b);
     pruneLightProfiles(b);
     this.base = JSON.stringify(b);
-    this.baseRevision = g.revision;
-    this.remoteChanged = remote;
+    // Nur die eigene Änderung ist in der Basis nachgezogen, keine dazwischenliegende fremde.
+    this.remoteChanged = before.remote || g.revision !== before.expected;
+    if (!this.remoteChanged && fresh) {
+      this.baseRevision = g.revision;
+      this.savedAt = fresh.revision;
+    }
     this.ctx.dirty.set(this.isDirty());
     this.schedule();
   }
@@ -604,11 +653,12 @@ export class DsGroupEditor extends DsBase {
   }
 
   private async moveHere(r: SearchResult): Promise<void> {
+    const before = this.beforeImmediate();
     const res = await this.ctx.run(this.ctx.api.memberAdd({ group_id: this.groupId, entity_id: r.entity_id, move: true }), this.ctx.t("toast.moved"));
     if (!res || !this.draft) return;
     const fresh = await this.ctx.api.state().catch(() => null);
     const m = fresh?.groups[this.groupId]?.config.members.find((x) => x.id === res.member_id);
-    if (m) await this.syncSaved((doc) => { if (!doc.members.some((x) => x.id === m.id)) doc.members.push({ ...m }); });
+    if (m) await this.syncSaved((doc) => { if (!doc.members.some((x) => x.id === m.id)) doc.members.push({ ...m }); }, before);
   }
 
   // --------------------------------------------------------------------- Wann
@@ -620,9 +670,12 @@ export class DsGroupEditor extends DsBase {
       <div>
         <div class="small muted" style="margin-bottom:6px">${t("editor.templates")}</div>
         <div class="seg">
-          ${st.templates.filter((x) => x.windows).map(
-            (tpl) => html`<button class="btn chip" data-template=${tpl.id} @click=${() => this.applyTemplate(tpl.windows ?? [], tpl.builtin ? t(`template.${tpl.id}`) : tpl.name)}>${tpl.builtin ? t(`template.${tpl.id}`) : tpl.name}</button>`,
-          )}
+          ${st.templates
+            .map((tpl) => ({ tpl, windows: templateWindows(tpl) }))
+            .filter((x): x is { tpl: TemplateInfo; windows: WindowDoc[] } => x.windows !== null)
+            .map(
+              ({ tpl, windows }) => html`<button class="btn chip" data-template=${tpl.id} @click=${() => this.applyTemplate(windows, tpl.builtin ? t(`template.${tpl.id}`) : tpl.name)}>${tpl.builtin ? t(`template.${tpl.id}`) : tpl.name}</button>`,
+            )}
         </div>
         ${this.undoWindows ? html`<div class="banner info" style="margin-top:8px"><span class="grow wrap">${t("toast.template_applied")}</span><button class="btn" @click=${() => this.undoTemplate()}>${t("common.undo")}</button></div>` : nothing}
       </div>
@@ -710,7 +763,7 @@ export class DsGroupEditor extends DsBase {
     return html`<div class="item" data-window=${w.id}>
       <div class="row">
         <label class="field grow">${t("editor.window_name")}<input type="text" .value=${w.label} @change=${(e: Event) => upd((x) => (x.label = (e.target as HTMLInputElement).value))} /></label>
-        <button class="icon-btn" aria-label=${t("editor.remove_window")} @click=${() => this.mutate((g) => (g.windows = g.windows.filter((y) => y.id !== w.id)))}>${icon("delete")}</button>
+        <button class="icon-btn" aria-label=${t("editor.remove_window")} @click=${() => this.mutate((g) => removeWindow(g, w.id))}>${icon("delete")}</button>
       </div>
       <div><span class="small muted">${t("editor.start")}</span>
         <ds-edge .t=${t} .edge=${w.start} ?advanced=${this.advanced} label=${t("editor.start")} @edge-changed=${(e: CustomEvent<Edge>) => upd((x) => (x.start = e.detail))}></ds-edge></div>
@@ -756,10 +809,10 @@ export class DsGroupEditor extends DsBase {
           <option value="easter_sunday" ?selected=${kind === "easter_sunday"}>${t("date.easter_sunday")}</option>
         </select>
         ${spec.type === "fixed"
-          ? html`<select style="width:auto" aria-label=${t("date.day")} @change=${(e: Event) => onChange({ ...spec, day: Number((e.target as HTMLSelectElement).value) })}>
-                ${Array.from({ length: spec.month === 2 ? 28 : [4, 6, 9, 11].includes(spec.month) ? 30 : 31 }, (_, i) => i + 1).map((n) => html`<option value=${n} ?selected=${spec.day === n}>${n}.</option>`)}
+          ? html`<select style="width:auto" aria-label=${t("date.day")} .value=${live(String(spec.day))} @change=${(e: Event) => onChange({ ...spec, day: Number((e.target as HTMLSelectElement).value) })}>
+                ${Array.from({ length: daysInMonth(spec.month) }, (_, i) => i + 1).map((n) => html`<option value=${n} ?selected=${spec.day === n}>${n}.</option>`)}
               </select>
-              <select style="width:auto" aria-label=${t("date.month")} @change=${(e: Event) => onChange({ ...spec, month: Number((e.target as HTMLSelectElement).value) })}>
+              <select style="width:auto" aria-label=${t("date.month")} .value=${live(String(spec.month))} @change=${(e: Event) => onChange(withSeasonMonth(spec, Number((e.target as HTMLSelectElement).value)))}>
                 ${MONTHS.map((m) => html`<option value=${m} ?selected=${spec.month === m}>${monthName(m)}</option>`)}
               </select>`
           : html`<ds-stepper .value=${spec.offset_days} .min=${-200} .max=${200} .step=${1} unit=${t("date.days")} decLabel=${t("common.minus1")} incLabel=${t("common.plus1")}
@@ -825,16 +878,16 @@ export class DsGroupEditor extends DsBase {
   private presenceBlock(d: GroupDoc): TemplateResult {
     const { t } = this.ctx;
     return this.block("presence", "walk", t("editor.presence"), this.presenceSummary(d.presence), () =>
-      this.presenceEditor(d.presence, (fn) => this.mutate((x) => fn(x.presence))),
+      this.presenceEditor(d.presence, "presence:group", (fn) => this.mutate((x) => fn(x.presence))),
     );
   }
 
-  private presenceEditor(p: PresenceDoc, edit: (fn: (x: PresenceDoc) => void) => void): TemplateResult {
+  private presenceEditor(p: PresenceDoc, radioName: string, edit: (fn: (x: PresenceDoc) => void) => void): TemplateResult {
     const { t } = this.ctx;
     return html`
       <div class="stack" role="radiogroup" aria-label=${t("editor.presence")}>
         ${(["none", "only_when_present", "early_off_when_present"] as const).map(
-          (m) => html`<label class="cb"><input type="radio" name=${`p-${p.sources.length}-${m}`} .checked=${p.mode === m} @change=${() => edit((x) => { x.mode = m; if (m === "early_off_when_present" && !x.early_off_at) x.early_off_at = { type: "time", time: "22:30", not_before: null, not_after: null }; })} /><span><b>${t(`presence.${m}`)}</b><br /><span class="small muted">${t(`presence.${m}_hint`)}</span></span></label>`,
+          (m) => html`<label class="cb"><input type="radio" name=${radioName} .checked=${live(p.mode === m)} @change=${() => edit((x) => { x.mode = m; if (m === "early_off_when_present" && !x.early_off_at) x.early_off_at = { type: "time", time: "22:30", not_before: null, not_after: null }; })} /><span><b>${t(`presence.${m}`)}</b><br /><span class="small muted">${t(`presence.${m}_hint`)}</span></span></label>`,
         )}
       </div>
       ${p.mode === "early_off_when_present"
@@ -908,7 +961,7 @@ export class DsGroupEditor extends DsBase {
       <p class="small muted">${t("editor.subgroup_devices", { n: count })}</p>
       ${saved && count ? html`<button class="btn ghost" data-action="sub-names" @click=${() => void this.resetNames({ kind: "subgroup", id: s.id })}>${t("names.reset_subgroup")}</button>` : nothing}
       ${saved
-        ? html`<label class="cb"><span class="switch"><input type="checkbox" role="switch" .checked=${auto} @change=${(e: Event) => void this.ctx.run(this.ctx.api.commandAutomation(this.groupId, (e.target as HTMLInputElement).checked, s.id))} /></span><span>${t("editor.subgroup_automation")}</span></label>
+        ? html`<label class="cb"><span class="switch"><input type="checkbox" role="switch" .checked=${live(auto)} @change=${async (e: Event) => { await this.ctx.run(this.ctx.api.commandAutomation(this.groupId, (e.target as HTMLInputElement).checked, s.id)); this.requestUpdate(); }} /></span><span>${t("editor.subgroup_automation")}</span></label>
             ${this.subgroupSwitch(s)}`
         : nothing}
       ${d.windows.length
@@ -940,7 +993,7 @@ export class DsGroupEditor extends DsBase {
           <option value="own" ?selected=${s.presence === "own"}>${t("editor.presence_own")}</option>
           <option value="none" ?selected=${s.presence === "none"}>${t("editor.presence_none")}</option>
         </select></label>
-      ${s.presence === "own" && s.presence_config ? this.presenceEditor(s.presence_config, (fn) => upd((x) => x.presence_config && fn(x.presence_config))) : nothing}
+      ${s.presence === "own" && s.presence_config ? this.presenceEditor(s.presence_config, `presence:sub:${s.id}`, (fn) => upd((x) => x.presence_config && fn(x.presence_config))) : nothing}
     </div>`;
   }
 
@@ -1021,6 +1074,7 @@ export class DsGroupEditor extends DsBase {
   private async confirmNames(): Promise<void> {
     const dlg = this.namesDialog;
     if (!dlg) return;
+    const before = this.beforeImmediate();
     this.namesDialog = { ...dlg, busy: true };
     const ok = await this.ctx.run(this.ctx.api.namesReset(namesParams(this.groupId, dlg.scope)).then(() => true), this.ctx.t("toast.names_reset"));
     if (!ok) {
@@ -1030,7 +1084,7 @@ export class DsGroupEditor extends DsBase {
     const ids = new Set(dlg.names.map((n) => n.member_id));
     this.shadowRoot?.querySelector<HTMLElementTagNameMap["ds-sheet"]>("#names")?.close();
     this.moreOpen = false;
-    await this.syncSaved((doc) => doc.members.forEach((m) => { if (ids.has(m.id)) m.decor_name = ""; }));
+    await this.syncSaved((doc) => doc.members.forEach((m) => { if (ids.has(m.id)) m.decor_name = ""; }), before);
   }
 
   private renderNames(): unknown {
@@ -1115,13 +1169,14 @@ export class DsGroupEditor extends DsBase {
       return html`<div class="page"><button class="btn" @click=${() => this.ctx.go({ view: "groups" })}>${icon("back")}${t("common.back")}</button><p class="muted">${t("editor.not_found")}</p></div>`;
     }
     const dirty = this.isDirty();
+    const auto = isAutomationActive(g.automation, st.now);
     const errors = this.report?.errors ?? [];
     const affected = this.report?.affected ?? [];
     return html`<div class="page">
       <div class="top">
         <button class="icon-btn" aria-label=${t("common.back")} @click=${() => this.ctx.go({ view: "groups" })}>${icon("back")}</button>
         <h1 class="grow wrap">${d.name || t("editor.unnamed")}</h1>
-        <label class="auto row" style="gap:4px"><span class="switch"><input type="checkbox" role="switch" .checked=${g.automation.enabled} aria-label=${t("group.automation_of", { name: g.name })} @change=${(e: Event) => void this.ctx.run(this.ctx.api.commandAutomation(g.id, (e.target as HTMLInputElement).checked))} /></span><span class="small">${t("group.automation")}</span></label>
+        <label class="auto row" style="gap:4px"><span class="switch"><input type="checkbox" role="switch" .checked=${live(auto)} aria-label=${t("group.automation_of", { name: g.name })} @change=${async (e: Event) => { await this.ctx.run(this.ctx.api.commandAutomation(g.id, (e.target as HTMLInputElement).checked)); this.requestUpdate(); }} /></span><span class="small">${t("group.automation")}</span></label>
         <button class="icon-btn" aria-label=${t("group.more", { name: g.name })} @click=${() => (this.moreOpen = true)}>${icon("more")}</button>
       </div>
       <p class="muted small wrap">${t(`status.${g.status}`)} · ${t("group.count_on", { on: g.members.filter((m) => m.state === "on").length, total: g.members.length })}</p>
@@ -1142,7 +1197,7 @@ export class DsGroupEditor extends DsBase {
                   ? html`<b>${t("editor.impact", { n: affected.length })}</b>`
                   : html`<b>${t("editor.unsaved")}</b>`}
             </div>
-            <button class="btn" @click=${() => this.discard()}>${t("editor.discard")}</button>
+            <button class="btn" ?disabled=${this.saving} @click=${() => this.discard()}>${t("editor.discard")}</button>
             <button class="btn primary" ?disabled=${this.saving || errors.length > 0} @click=${() => void this.save()}>${t("editor.save")}</button>
           </div>`
         : nothing}

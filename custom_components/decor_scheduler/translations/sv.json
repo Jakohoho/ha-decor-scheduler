@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "Tillbaka till automatik",
-      "description": "Avslutar manuellt läge för gruppens enheter."
+      "description": "Avslutar manuellt läge och tillfälliga kommandon för gruppens enheter."
     },
     "get_plan": {
       "name": "Hämta plan",

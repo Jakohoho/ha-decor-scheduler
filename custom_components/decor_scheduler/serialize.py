@@ -559,7 +559,7 @@ def group_from_json(data: Mapping[str, Any]) -> tuple[Group, GroupMeta, bool]:
             start=edge_from_json(w["start"]),
             end=edge_from_json(w["end"]),
             end_next_day=w["end_next_day"],
-            weekdays=ALL_WEEKDAYS if not w.get("weekdays") else frozenset(w["weekdays"]),
+            weekdays=ALL_WEEKDAYS if w.get("weekdays") is None else frozenset(w["weekdays"]),
             label=w["label"],
             light_profiles={
                 mid: tuple(LightPoint(p.get("brightness"), tuple(p["rgb"]) if "rgb" in p else None) for p in points)

@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "Zurück zur Automatik",
-      "description": "Beendet den Handbetrieb für die Geräte der Gruppe."
+      "description": "Beendet Handbetrieb und vorübergehende Befehle für die Geräte der Gruppe."
     },
     "get_plan": {
       "name": "Plan abrufen",

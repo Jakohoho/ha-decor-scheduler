@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "Back to automation",
-      "description": "Ends manual operation for the devices of the group."
+      "description": "Ends manual operation and temporary commands for the devices in the group."
     },
     "get_plan": {
       "name": "Get plan",

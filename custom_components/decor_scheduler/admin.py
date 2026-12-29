@@ -15,6 +15,7 @@ from typing import Any
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from .configdoc import (
@@ -25,7 +26,7 @@ from .configdoc import (
     group_to_doc,
     validate_doc,
 )
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_UPDATE
 from .dates import Season
 from .engine import PreviewChange
 from .model import OCCASION_SEASON_PRESETS, Group, Member, Occasion, with_members
@@ -534,6 +535,8 @@ def validate_config(
     tz = ctx.tz
     today = dt_util.utcnow().astimezone(tz).date()
     for gid, group in upserts.items():
+        if any(e["path"].startswith(f"groups.{gid}.") for e in errors):
+            continue
         report["schedule"][gid] = {
             "today": rt.plan_for(group, today),
             "tomorrow": rt.plan_for(group, today + timedelta(days=1)),
@@ -747,6 +750,7 @@ def save_template(rt: DecorRuntime, group_id: str, name: str, user_id: str | Non
     rt.templates.append({"id": tid, "name": name, "config": config})
     del rt.templates[:-50]
     rt._persist(now=True)
+    async_dispatcher_send(rt.hass, SIGNAL_UPDATE)
     return tid
 
 
@@ -756,6 +760,7 @@ def delete_template(rt: DecorRuntime, template_id: str) -> None:
     if len(rt.templates) == before:
         raise DecorError("unknown_template")
     rt._persist(now=True)
+    async_dispatcher_send(rt.hass, SIGNAL_UPDATE)
 
 
 def restore_check(rt: DecorRuntime, group_id: str) -> dict[str, Any]:
@@ -786,14 +791,16 @@ def restore_check(rt: DecorRuntime, group_id: str) -> dict[str, Any]:
         for m in group.members
         if rt.hass.states.get(m.entity_id) is None and registry.async_get(m.entity_id) is None
     ]
+    replaced = rt.replaced_members(group)
     for m in group.members:
-        rt._sync_device(m.entity_id)
-    preview = rt.engine.preview_update(replace(group, automation_enabled=True, paused_until=None), dt_util.utcnow())
+        if m.id not in replaced:
+            rt._sync_device(m.entity_id)
+    preview = rt.preview_changes({group_id: replace(group, automation_enabled=True, paused_until=None)})
     return {
         "blocked": bool(conflicts),
         "conflicts": conflicts,
         "missing": missing,
-        "would_switch": [_change(c) for c in preview],
+        "would_switch": [_change(c) for c in preview if c.member_id not in replaced],
     }
 
 
@@ -996,10 +1003,10 @@ def names_reset(
             rt.engine.archived[gid] = _replace_members(
                 group, (replace(m, decor_name="") if m.id in ids else m for m in group.members)
             )
+            rt._bump([gid])
         else:
-            only = {m.id for g, m in hits if g == gid}
-            for mid in only:
-                rt.reset_names(gid, member_id=mid)
+            # Ein Aufruf je Gruppe: Der Editor erwartet je Befehl genau eine neue Revision.
+            rt.reset_names(gid, subgroup_id=subgroup_id, only_main=only_main, member_id=member_id)
     rt._persist(now=True)
     rt.commit_config("names_reset", user_id, group_id or "")
     return [{"group_id": g, "member_id": m.id, "entity_id": m.entity_id, "decor_name": m.decor_name} for g, m in hits]

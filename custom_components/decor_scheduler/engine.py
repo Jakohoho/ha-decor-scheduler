@@ -128,7 +128,7 @@ class DeviceView:
 
     @property
     def available(self) -> bool:
-        return self.state in _ON_OFF
+        return self.exists and self.state in _ON_OFF
 
     @property
     def on(self) -> bool | None:
@@ -198,6 +198,7 @@ class Engine:
         self.devices: dict[str, DeviceView] = {}
         self.sources: dict[str, SourceView] = {}
         self.pending: dict[str, _Pending] = {}
+        self._releases: dict[str, str] = {}  # Abgabe überlebt das Entfernen des Mitglieds, keinen Folgebefehl
         self.failed: set[str] = set()
         self.log: list[LogEntry] = []
         self._log_new = 0
@@ -326,6 +327,8 @@ class Engine:
         for i, cmd in enumerate(out):
             if i > 0:
                 delay += rng.randint(self.settings.funk_min_ms, self.settings.funk_max_ms)
+            if (pending := self.pending.get(cmd.entity_id)) is not None and pending.cmd is cmd:
+                pending.due += timedelta(milliseconds=delay - cmd.delay_ms)
             cmd.delay_ms = delay
         return out
 
@@ -353,10 +356,17 @@ class Engine:
         cmd = Command(member.entity_id, target, key[0], key[1], reason, ctx_id, now, attempt, 0, direct)
         wait = self.settings.retry_wait_s[min(attempt, len(self.settings.retry_wait_s) - 1)]
         self.pending[member.entity_id] = _Pending(cmd, now + timedelta(seconds=wait), retry=retry)
-        self._sent.setdefault(member.entity_id, []).append((target, now))
+        if reason == "release":
+            self._releases[member.entity_id] = ctx_id
+        else:
+            self._releases.pop(member.entity_id, None)
         self._debounce.pop(member.entity_id, None)
         out.append(cmd)
         self._log(now, "command", key, f"{'on' if target else 'off'}:{reason}")
+
+    def mark_sent(self, cmd: Command) -> None:
+        """Erst versendete Befehle können ein Echo ohne Context auslösen."""
+        self._sent.setdefault(cmd.entity_id, []).append((cmd.target, cmd.issued_at))
 
     def _ensure(
         self, key: Key, target: bool, now: datetime, out: list[Command], reason: str, *, direct: bool = False
@@ -369,7 +379,13 @@ class Engine:
         view = self.devices.get(member.entity_id)
         pend = self.pending.get(member.entity_id)
         in_flight = pend is not None and not pend.confirmed
-        if in_flight and pend is not None and pend.cmd.target == target:
+        # Ein normales Aus verliert außerhalb der Saison seine Gültigkeit.
+        if (
+            in_flight
+            and pend is not None
+            and pend.cmd.target == target
+            and (reason != "season_end" or pend.cmd.reason == "season_end")
+        ):
             return False
         if view is not None and not view.available:
             self._log(now, "offline", key, f"{'on' if target else 'off'}:{reason}")
@@ -424,6 +440,8 @@ class Engine:
         self.started_at = now
         self.cursor = now
         self._settle_at = now + timedelta(seconds=self.settings.settle_s)
+        for gid in self.season_end_pending.keys() - self.groups.keys():
+            del self.season_end_pending[gid]
         for gid, group in list(self.groups.items()):
             if group.paused_until is not None and group.paused_until <= now:
                 self.groups[gid] = replace(group, paused_until=None)
@@ -434,6 +452,9 @@ class Engine:
                 self._log(now, "override_expired_offline", key)
         for key, entry in list(self.temps.items()):
             if entry.temp.until <= now:
+                found = self._member(key)
+                if entry.restore is not None and found and not self._controlled(*found, now):
+                    continue  # Nur das Rückkehrziel wird nach der Beruhigungszeit noch gebraucht.
                 self.temps.pop(key)
                 self._log(now, "temporary_dropped_offline", key)
         self._sync_control(now)
@@ -550,8 +571,21 @@ class Engine:
             self._sync_presence(now, [], initial=True)
             # Handaktionen aus der Beruhigungszeit zuerst festhalten, damit der Abgleich sie respektiert
             self._process_debounce(now, out)
+            for key, entry in self.temps.items():
+                if entry.temp.until <= now:
+                    self._cancel_temporary_command(key, entry)
             out.extend(self.reconcile_all(now))
             self._finish_seasons(now, out)
+            for key, entry in list(self.temps.items()):
+                if entry.temp.until > now:
+                    continue
+                self.temps.pop(key)
+                found = self._member(key)
+                if not found or self._controlled(*found, now) or entry.restore is None:
+                    continue
+                view = self.devices.get(found[1].entity_id)
+                if view and view.available and view.on != entry.restore:
+                    self._issue(key, entry.restore, now, out, "temporary_restore", direct=True, retry=False)
             self._process_retries(now, out)  # Wiederholungen, die in der Beruhigungszeit fällig wurden
             self.cursor = now
             return self._finalize(out)
@@ -571,17 +605,10 @@ class Engine:
                         self._reconcile(key, now, out, "pause_ended")
         for key in self._expire_overrides(now):
             self._reconcile(key, now, out, "dawn")
+        self._finish_seasons(now, out)
         for key, entry in list(self.temps.items()):
             if entry.temp.until <= now:
-                self.temps.pop(key)
-                found = self._member(key)
-                if found is None:
-                    continue
-                self._log(now, "temporary_ended", key)
-                if self._controlled(found[0], found[1], now):
-                    self._reconcile(key, now, out, "temporary_ended")
-                elif entry.restore is not None:
-                    self._ensure(key, entry.restore, now, out, "temporary_restore", direct=True)
+                self._end_temporary(key, now, out)
         self._sync_control(now)
 
         # 2. Anwesenheit (Zeitablauf von Quellen).
@@ -611,12 +638,18 @@ class Engine:
                         self._log(now, "override_ended", key, "early_off_time")
                     self._reconcile(key, now, out, "early_off_time")
 
-        self._finish_seasons(now, out)
-
         # 4. Entprellung und Wiederholungen.
         self._process_debounce(now, out)
         self._process_retries(now, out)
         return self._finalize(out)
+
+    def _remember_season_end(self, group: Group, now: datetime) -> None:
+        # Das letzte Fenster kann schon vor dem nächsten Sicherheitstick enden.
+        phase = season_phase(group, now, self.ctx)
+        if phase.active and phase.end is not None:
+            self.season_end_pending[group.id] = phase.end
+        else:
+            self.season_end_pending.pop(group.id, None)
 
     def _finish_seasons(self, now: datetime, out: list[Command]) -> None:
         """5.1: Saisonphase endet erst mit dem **ausgeführten** letzten Fensterende – auch wenn HA dabei aus war."""
@@ -632,15 +665,20 @@ class Engine:
             if end is None or end > now:
                 continue
             del self.season_end_pending[gid]
-            if not self.master or not group.automation_enabled or (group.paused_until and group.paused_until > now):
-                continue  # pausiert: keine automatischen Befehle
-            for key in self._keys(group):
-                if key in self.temps:
+            for member in group.members:
+                key = (gid, member.id)
+                if not self._season_off_allowed(group, member, now):
                     continue
+                if entry := self.temps.get(key):
+                    if entry.temp.until > now:
+                        self.temps[key] = replace(entry, restore=False)
+                        continue
+                    self.temps.pop(key)
+                    self._cancel_temporary_command(key, entry)
                 if self.overrides.pop(key, None) is not None:
                     self._ov_reason.pop(key, None)
                     self._log(now, "override_ended", key, "switch_point")
-                self._ensure(key, False, now, out, "plan:off:season_end")
+                self._ensure(key, False, now, out, "season_end")
 
     def _handle_edge(self, edge: Edge, now: datetime, out: list[Command]) -> None:
         key = (self._find_group(edge), edge.member_id)
@@ -698,8 +736,12 @@ class Engine:
                     self.overrides.pop(key)
                     self._ov_reason.pop(key, None)
                     self._log(now, "override_ended", key, "absence_began")
-            self._log(now, "presence_changed", key, f"{prev.value}->{status.value}")
+            before = len(out)
             self._reconcile(key, now, out, "presence")
+            changed = status is not PresenceStatus.UNKNOWN and certain_prev is not None and certain_prev is not status
+            if changed or len(out) > before:
+                origin = certain_prev if changed and certain_prev is not None else prev
+                self._log(now, "presence_changed", key, f"{origin.value}->{status.value}")
 
     def source_changed(
         self, entity_id: str, state: str | None, now: datetime, last_changed: datetime | None = None
@@ -729,6 +771,21 @@ class Engine:
     def set_device(self, entity_id: str, state: str | None, *, exists: bool = True) -> None:
         """Anfangszustand eines Geräts (ohne Ereignis)."""
         self.devices[entity_id] = DeviceView(state, exists)
+        if not exists:
+            self.pending.pop(entity_id, None)
+
+    def rename_device(self, old: str, new: str) -> None:
+        """Dasselbe Gerät unter neuer Entity-ID: Fehlerstatus, offener Befehl und Echo-Erkennung gehen mit."""
+        if old in self.failed:
+            self.failed.remove(old)
+            self.failed.add(new)
+        if (pend := self.pending.pop(old, None)) is not None:
+            pend.cmd.entity_id = new
+            self.pending[new] = pend
+        if (sent := self._sent.pop(old, None)) is not None:
+            self._sent[new] = sent
+        if (bounce := self._debounce.pop(old, None)) is not None:
+            self._debounce[new] = bounce
 
     def _own_ids(self, now: datetime) -> set[str]:
         ttl = timedelta(minutes=15)
@@ -755,14 +812,16 @@ class Engine:
             return "debounce", "", None
         return "hand", "device", None
 
-    def device_changed(self, entity_id: str, state: str | None, context: ContextInfo, now: datetime) -> list[Command]:
+    def device_changed(
+        self, entity_id: str, state: str | None, context: ContextInfo, now: datetime, *, first_seen: bool = False
+    ) -> list[Command]:
         """Zustandsänderung eines Geräts (HA: ``state_changed``)."""
         out: list[Command] = []
         view = self.devices.setdefault(entity_id, DeviceView())
-        old = view.state
+        old = None if first_seen else view.state
         view.state = state
         key = self._key_of(entity_id)
-        if key is None or old is None:
+        if key is None or not view.exists:
             return out
         found = self._member(key)
         if found is None:
@@ -772,13 +831,16 @@ class Engine:
         if state not in _ON_OFF:  # Verfügbarkeitsereignis, nie Handbetrieb
             self._log(now, "unavailable", key, str(state))
             return out
-        if old not in _ON_OFF:  # Gerät zurück: Abgleich, solange zuständig
-            self._confirm(entity_id, state == "on")
-            self._log(now, "back_online", key)
-            self._reconcile(key, now, out, "back_online")
-            return self._finalize(out)
         if old == state:
             return out
+        self.failed.discard(entity_id)
+        if old not in _ON_OFF:  # Gerät zurück: Abgleich, solange zuständig
+            self._log(now, "back_online", key)
+            if self._settle_at is not None:
+                return out
+            self._confirm(entity_id, state == "on")
+            self._reconcile(key, now, out, "back_online")
+            return self._finalize(out)
 
         new = state == "on"
         verdict, source, user = self._classify(entity_id, new, context, now)
@@ -853,16 +915,39 @@ class Engine:
             if key is not None and view is not None and view.on == state:
                 self._register_hand(key, state, now, "device", None)
 
+    def _season_off_allowed(self, group: Group, member: Member, now: datetime) -> bool:
+        view = self.devices.get(member.entity_id)
+        return (
+            view is not None
+            and view.exists
+            and control_state(group, member.subgroup_id, now, self.ctx, master_enabled=self.master).reason
+            == "off_season"
+        )
+
+    def _matches_target(self, cmd: Command, now: datetime) -> bool:
+        # Das letzte Aus gilt gerade dann, wenn die Saison keine Steuerung mehr erlaubt.
+        if cmd.reason == "season_end":
+            found = self._member((cmd.group_id, cmd.member_id))
+            return found is not None and self._season_off_allowed(*found, now)
+        return self.decision(cmd.group_id, cmd.member_id, now).target == cmd.target
+
     def still_valid(self, cmd: Command, now: datetime) -> bool:
         """Vor jedem Versand neu prüfen (5.6): überholt, nicht mehr zuständig/gesteuert, schon im Soll → verwerfen."""
-        if cmd.direct:
-            return True
+        if (view := self.devices.get(cmd.entity_id)) is not None and not view.exists:
+            return False
+        if cmd.reason == "release":
+            if self._releases.get(cmd.entity_id) != cmd.ctx_id:
+                return False
+            del self._releases[cmd.entity_id]
+            return self._key_of(cmd.entity_id) is None
         pend = self.pending.get(cmd.entity_id)
         if pend is None or pend.cmd.ctx_id != cmd.ctx_id:
             return False
-        dec = self.decision(cmd.group_id, cmd.member_id, now)
-        view = self.devices.get(cmd.entity_id)
-        if dec.target != cmd.target or (view is not None and view.on == cmd.target):
+        if cmd.direct:
+            if not pend.retry:
+                del self.pending[cmd.entity_id]
+            return True
+        if not self._matches_target(cmd, now) or (view is not None and view.on == cmd.target):
             self.pending.pop(cmd.entity_id, None)
             self._log(now, "skipped", (cmd.group_id, cmd.member_id), "send_obsolete")
             return False
@@ -884,18 +969,17 @@ class Engine:
                 self.pending.pop(entity_id)
                 self._log(now, "offline", key, "retry_dropped")
                 continue
-            if not pend.cmd.direct:  # 5.6: vor jedem Versand neu prüfen
-                dec = self.decision(key[0], key[1], now)
-                if dec.target != pend.cmd.target:
-                    self.pending.pop(entity_id)
-                    self._log(now, "skipped", key, "retry_obsolete")
-                    continue
+            if not pend.cmd.direct and not self._matches_target(pend.cmd, now):
+                self.pending.pop(entity_id)
+                self._log(now, "skipped", key, "retry_obsolete")
+                continue
             if pend.cmd.attempt >= len(self.settings.retry_wait_s) - 1:
                 self.pending.pop(entity_id)
                 self.failed.add(entity_id)
                 self._log(now, "failed", key, "on" if pend.cmd.target else "off")
                 continue
-            self._issue(key, pend.cmd.target, now, out, "retry", direct=pend.cmd.direct, attempt=pend.cmd.attempt + 1)
+            reason = "season_end" if pend.cmd.reason == "season_end" else "retry"
+            self._issue(key, pend.cmd.target, now, out, reason, direct=pend.cmd.direct, attempt=pend.cmd.attempt + 1)
 
     # ----------------------------------------------------------- Direkte Befehle
 
@@ -924,6 +1008,9 @@ class Engine:
         for key in self._targets(group, members, subgroup_id):
             member = group.member(key[1])
             if member is None:
+                continue
+            if (device := self.devices.get(member.entity_id)) is not None and not device.exists:
+                self._log(now, "not_reached", key, "missing")
                 continue
             self.temps.pop(key, None)  # neuester Befehl gilt
             if self._controlled(group, member, now):
@@ -963,6 +1050,9 @@ class Engine:
             member = group.member(key[1])
             if member is None:
                 continue
+            if (device := self.devices.get(member.entity_id)) is not None and not device.exists:
+                self._log(now, "not_reached", key, "missing")
+                continue
             view = self.devices.get(member.entity_id)
             previous = self.temps.get(key)
             restore = previous.restore if previous else (view.on if view else None)
@@ -974,15 +1064,38 @@ class Engine:
                 self._log(now, "not_reached", key, "temporary")
         return self._finalize(out)
 
+    def _cancel_temporary_command(self, key: Key, entry: _TempEntry) -> None:
+        # Auch eine Wiederholung kann noch auf Versand oder Bestätigung warten.
+        if found := self._member(key):
+            entity_id = found[1].entity_id
+            pending = self.pending.get(entity_id)
+            if pending and pending.cmd.direct and pending.cmd.target == entry.temp.state:
+                del self.pending[entity_id]
+
+    def _end_temporary(self, key: Key, now: datetime, out: list[Command]) -> None:
+        entry = self.temps.pop(key)
+        self._cancel_temporary_command(key, entry)
+        found = self._member(key)
+        if found is None:
+            return
+        self._log(now, "temporary_ended", key)
+        if self._controlled(*found, now):
+            self._reconcile(key, now, out, "temporary_ended")
+        elif entry.restore is not None:
+            self._ensure(key, entry.restore, now, out, "temporary_restore", direct=True)
+
     def clear_override(
         self, group_id: str, now: datetime, *, members: Iterable[str] | None = None, subgroup_id: str | None = None
     ) -> list[Command]:
-        """„Zurück zur Automatik“: Handbetrieb aufheben, Abgleich."""
+        """„Zurück zur Automatik“: Handbetrieb und vorübergehende Befehle beenden."""
         out: list[Command] = []
         for key in self._targets(self.groups[group_id], members, subgroup_id):
             self.overrides.pop(key, None)
             self._ov_reason.pop(key, None)
-            self._reconcile(key, now, out, "clear_override")
+            if key in self.temps:
+                self._end_temporary(key, now, out)
+            else:
+                self._reconcile(key, now, out, "clear_override")
         return self._finalize(out)
 
     # ----------------------------------------------------- Automatik, Pause, Saison
@@ -1074,15 +1187,31 @@ class Engine:
             group, name="", occasion=Occasion.OTHER, members=tuple(replace(m, decor_name="") for m in group.members)
         )
 
+    def forget_departures(self, new: Group, staying: frozenset[str] = frozenset()) -> None:
+        """Alle bisherigen Zuordnungen lösen, bevor der erste Abgleich neue Befehle erzeugt."""
+        if old := self.groups.get(new.id):
+            for m in old.members:
+                if (current := new.member(m.id)) is None or current.entity_id != m.entity_id:
+                    self._forget((old.id, m.id), m, keep_echo=m.entity_id in staying)
+
     def update_group(self, new: Group, now: datetime, *, check: bool = True) -> list[Command]:
         """Konfiguration gespeichert (5.3). Laufzeitfelder (Automatik/Pause) bleiben erhalten.
 
-        ``check=False``: der Aufrufer hat den Endzustand aller Gruppen schon auf Konflikte geprüft
+        ``check=False``: der Aufrufer hat den Endzustand aller Gruppen schon auf Konflikte geprüft und
+        für alle Änderungen forget_departures aufgerufen
         (atomare Übernahme mehrerer Gruppen, Geräte können dabei zwischen Gruppen wandern).
         """
         if check:
             self._check_conflicts(new)
+            self.forget_departures(new)
         old = self.groups.get(new.id)
+        if old is None or self._schedule_changed(old, new):
+            self._remember_season_end(new, now)
+            # Ein bereits fälliges Saison-Aus kann noch auf Versand oder Wiederholung warten.
+            if old and old.season and (old.season != new.season or new.id in self.season_end_pending):
+                for m in new.members:
+                    if (pending := self.pending.get(m.entity_id)) and pending.cmd.reason == "season_end":
+                        del self.pending[m.entity_id]
         out: list[Command] = []
         if old is None:
             self.groups[new.id] = new
@@ -1090,10 +1219,6 @@ class Engine:
             self._reconcile_group(new, now, out, "added")
             return self._finalize(out)
         merged = self.merged_group(new)
-        kept = {m.id for m in merged.members}
-        for m in old.members:
-            if m.id not in kept or (new_member := merged.member(m.id)) is None or new_member.entity_id != m.entity_id:
-                self._forget((old.id, m.id), m)
         self.groups[new.id] = merged
         self._sync_control(now)
         if self._schedule_relevant(old) == self._schedule_relevant(merged):
@@ -1176,7 +1301,7 @@ class Engine:
             or old.subgroups != new.subgroups
         )
 
-    def _forget(self, key: Key, member: Member | None) -> None:
+    def _forget(self, key: Key, member: Member | None, *, keep_echo: bool = False) -> None:
         self.overrides.pop(key, None)
         self._ov_reason.pop(key, None)
         self.temps.pop(key, None)
@@ -1186,7 +1311,8 @@ class Engine:
         if member is not None:
             self.pending.pop(member.entity_id, None)
             self._debounce.pop(member.entity_id, None)
-            self._sent.pop(member.entity_id, None)
+            if not keep_echo:
+                self._sent.pop(member.entity_id, None)
             self.failed.discard(member.entity_id)
 
     def release(
@@ -1226,7 +1352,7 @@ class Engine:
         self.groups[group_id] = with_members(group, remaining)
         for m in group.members:
             if m.id in wanted:
-                self._forget((group_id, m.id), m)
+                self._forget((group_id, m.id), m, keep_echo=m.entity_id in keep)
         return self._finalize(out), results
 
     def archive_group(
@@ -1236,12 +1362,14 @@ class Engine:
         group = self.groups[group_id]
         out, results = self.release(group_id, now, turn_off=turn_off)
         self.archived[group_id] = replace(group, automation_enabled=False, paused_until=None)
+        self.season_end_pending.pop(group_id, None)
         del self.groups[group_id]
         return out, results
 
     def delete_group(
         self, group_id: str, now: datetime, *, turn_off: bool = False, keep: frozenset[str] = frozenset()
     ) -> tuple[list[Command], list[ReleaseResult]]:
+        self.season_end_pending.pop(group_id, None)
         if group_id not in self.groups:  # archiviert: Geräte wurden schon beim Archivieren abgegeben
             self.archived.pop(group_id, None)
             return [], []
@@ -1256,6 +1384,7 @@ class Engine:
         self._check_conflicts(group)
         del self.archived[group_id]
         self.groups[group_id] = replace(group, automation_enabled=automation_on, paused_until=None)
+        self._remember_season_end(group, now)
         out: list[Command] = []
         self._sync_control(now)
         if automation_on:

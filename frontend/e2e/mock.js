@@ -6,6 +6,11 @@ export function createMock(fixture, opts = {}) {
   const subs = [];
   const state = structuredClone(fixture.state);
   const searchAll = fixture.search[""];
+  const history = structuredClone(fixture.history);
+  if (!history.some((h) => h.kind === "config")) {
+    history.push({ time: "2026-12-10T10:00:00+00:00", group_id: "stube", member_id: "", kind: "config", detail: "group_update:u-admin" });
+  }
+  const DEVIATION_KINDS = ["manual_detected", "unavailable", "offline", "not_reached", "failed", "external_ignored", "member_conflict", "skipped", "back_online"];
   let tourSeen = opts.tourSeen ?? true;
 
   const edges = (gid, day) => {
@@ -40,7 +45,13 @@ export function createMock(fixture, opts = {}) {
     },
     "device/history": (m) => ({ entries: fixture.history.filter((h) => searchAll.some(r => r.entity_id === m.entity_id && r.assignments.some(a => a.group_id === h.group_id && a.member_id === h.member_id))) }),
     "history/list": (m) => ({
-      entries: fixture.history.filter((h) => (!m.group_id || h.group_id === m.group_id) && (!m.only_deviations || ["manual_detected", "unavailable", "skipped"].includes(h.kind))),
+      entries: history.filter((h) => {
+        const isConfig = h.kind === "config";
+        if (Boolean(m.config_only) !== isConfig) return false;
+        if (m.group_id && h.group_id !== m.group_id) return false;
+        if (m.only_deviations && !DEVIATION_KINDS.includes(h.kind)) return false;
+        return true;
+      }),
     }),
     preview: (m) => {
       const gid = m.group_id || m.config?.id;
@@ -52,7 +63,31 @@ export function createMock(fixture, opts = {}) {
       return { days, issues: [] };
     },
     "config/validate": () => ({ ...fixture.validate, valid: true, errors: [], affected: [{ entity_id: "light.fenster" }, { entity_id: "light.baum" }] }),
-    "group/update": (m) => ({ revision: m.revision + 1 }),
+    "group/update": async (m) => {
+      if (mock.updateMs > 0) await new Promise((r) => setTimeout(r, mock.updateMs));
+      const g = state.groups[m.group?.id];
+      if (!g) throw { code: "unknown_group", message: "unknown group" };
+      if (g.revision !== m.revision) throw { code: "stale_revision", message: "stale" };
+      const existing = new Map(g.members.map((x) => [x.id, x]));
+      const proto = g.members[0] ?? Object.values(state.groups).flatMap((x) => x.members)[0];
+      g.config = structuredClone(m.group);
+      g.name = m.group.name;
+      g.occasion = m.group.occasion;
+      g.members = (m.group.members ?? []).map((doc) => {
+        const cur = existing.get(doc.id);
+        if (cur) return { ...cur, ...doc };
+        return proto ? { ...proto, ...doc, name: doc.entity_id, state: "off", exists: true, override: null, temporary: null, execution: null } : doc;
+      });
+      g.revision += 1;
+      state.revision += 1;
+      history.push({ time: state.now, group_id: g.id, member_id: "", kind: "config", detail: "group_update:u-admin" });
+      // Wie das Backend: eigene Deltas mit neuer Gruppen-Revision vor dem Ergebnis senden
+      const delta = { type: "delta", revision: state.revision, groups: { [g.id]: structuredClone(g) } };
+      for (const e of subs) if (e.active) e.cb(structuredClone(delta));
+      for (const e of subs) if (e.active) e.cb(structuredClone(delta));
+      await new Promise((r) => setTimeout(r, 0));
+      return { group_revision: g.revision, revision: state.revision };
+    },
     "group/create": () => ({ group_id: "neu", revision: 2 }),
     "group/restore": (m) => {
       // Vorprüfung wie admin.restore_check: Konflikte mit aktiven Gruppen, fehlende Geräte, was sofort schaltet
@@ -157,8 +192,16 @@ export function createMock(fixture, opts = {}) {
       if (m.seen !== undefined) tourSeen = m.seen;
       return { seen: tourSeen };
     },
-    "config/history": () => ({ revision: 2, entries: [{ id: "h1", time: "2026-12-10T10:00:00+00:00", user_id: "abcdef123", action: "group_update", summary: "Weihnachten Stube", groups: ["stube"] }] }),
-    "config/restore": (m) => (m.dry_run ? { valid: true, errors: [] } : { applied: true }),
+    "config/history": () => ({ revision: state.revision, entries: [{ id: "h1", time: "2026-12-10T10:00:00+00:00", user_id: "abcdef123", action: "group_update", summary: ["changed:groups.stube.name"], groups: ["stube"] }] }),
+    "config/restore": (m) => {
+      if (m.dry_run) {
+        if (mock.restoreDryRun) return mock.restoreDryRun(state, m);
+        return { valid: true, errors: [], warnings: [], revision: state.revision, affected: [], removed_groups: [], skipped: [] };
+      }
+      if (m.revision !== state.revision) throw { code: "stale_revision", message: "stale" };
+      state.revision += 1;
+      return { applied: true, revision: state.revision };
+    },
   };
 
   // Schreibbefehle, die den Stand ändern: Revision hochzählen und den neuen Stand an alle Abos schicken
@@ -189,7 +232,7 @@ export function createMock(fixture, opts = {}) {
       if (opts.admin === false) throw { code: "unauthorized", message: "Unauthorized" };
       if (opts.fail && opts.fail === name) throw { code: "stale_revision", message: "stale" };
       const h = handlers[name];
-      if (h) return structuredClone(h(msg));
+      if (h) return structuredClone(await h(msg));
       return {};
     },
     connection: {
@@ -202,5 +245,6 @@ export function createMock(fixture, opts = {}) {
       },
     },
   };
-  return { hass, calls, subs, state };
+  const mock = { hass, calls, subs, state, restoreDryRun: opts.restoreDryRun ?? null, updateMs: opts.updateMs ?? 0 };
+  return mock;
 }

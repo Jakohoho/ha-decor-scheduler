@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "Voltar ao modo automático",
-      "description": "Termina o funcionamento manual dos dispositivos do grupo."
+      "description": "Termina o funcionamento manual e os comandos temporários dos dispositivos do grupo."
     },
     "get_plan": {
       "name": "Obter plano",

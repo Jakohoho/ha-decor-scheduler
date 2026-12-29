@@ -23,6 +23,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
 from . import admin
+from .configdoc import NAME_MAX
 from .const import DOMAIN, ISSUE_ENTITY_MISSING, SIGNAL_GROUPS_CHANGED, SIGNAL_UPDATE
 from .model import Occasion
 from .planner import plan_day_windows, validate_group
@@ -100,6 +101,8 @@ def async_register_commands(hass: HomeAssistant) -> None:
 
 # ------------------------------------------------------------------------- Schemas
 
+_NAME = vol.All(str, vol.Length(min=1, max=NAME_MAX))
+_DECOR_NAME = vol.All(str, vol.Length(max=NAME_MAX))
 _ID = vol.All(str, vol.Length(min=1))
 _OCCASION = vol.In([o.value for o in Occasion])
 
@@ -252,7 +255,7 @@ def ws_preview(hass: HomeAssistant, rt: DecorRuntime, connection: Any, msg: dict
         group, problems = found, []
     start = msg.get("date") or dt_util.utcnow().astimezone(rt.engine.ctx.tz).date()
     days = []
-    for i in range(msg["days"]):
+    for i in range(0 if any(p.severity == "error" for p in problems) else msg["days"]):
         day = start + timedelta(days=i)
         days.append(
             {
@@ -281,14 +284,14 @@ def ws_preview(hass: HomeAssistant, rt: DecorRuntime, connection: Any, msg: dict
 @command(
     "group/create",
     {
-        vol.Required("name"): vol.All(str, vol.Length(min=1, max=80)),
+        vol.Required("name"): _NAME,
         vol.Required("occasion"): _OCCASION,
         vol.Optional("template"): _ID,
         vol.Optional("config"): dict,
         vol.Optional("members"): [
             {
                 vol.Required("entity_id"): _ID,
-                vol.Optional("decor_name", default=""): str,
+                vol.Optional("decor_name", default=""): _DECOR_NAME,
                 vol.Optional("subgroup_id", default=None): vol.Any(None, str),
                 vol.Optional("order", default=0): int,
             }
@@ -321,7 +324,7 @@ def ws_group_delete(hass: HomeAssistant, rt: DecorRuntime, connection: Any, msg:
     return {"results": [{"entity_id": r.entity_id, "result": r.result} for r in results], "revision": rt.revision}
 
 
-@command("group/duplicate", {vol.Required("group_id"): _ID, vol.Optional("name"): str})
+@command("group/duplicate", {vol.Required("group_id"): _ID, vol.Optional("name"): _NAME})
 def ws_group_duplicate(hass: HomeAssistant, rt: DecorRuntime, connection: Any, msg: dict[str, Any]) -> Any:
     return {"group_id": admin.duplicate_group(rt, msg["group_id"], msg.get("name"), _user(connection))}
 
@@ -367,7 +370,7 @@ def ws_group_text(hass: HomeAssistant, rt: DecorRuntime, connection: Any, msg: d
 
 @command(
     "group/save_template",
-    {vol.Required("group_id"): _ID, vol.Required("name"): vol.All(str, vol.Length(min=1, max=80))},
+    {vol.Required("group_id"): _ID, vol.Required("name"): _NAME},
 )
 def ws_group_save_template(hass: HomeAssistant, rt: DecorRuntime, connection: Any, msg: dict[str, Any]) -> Any:
     return {"template_id": admin.save_template(rt, msg["group_id"], msg["name"], _user(connection))}
@@ -393,7 +396,7 @@ def ws_template_delete(hass: HomeAssistant, rt: DecorRuntime, connection: Any, m
         vol.Required("group_id"): _ID,
         vol.Required("entity_id"): _ID,
         vol.Optional("subgroup_id"): vol.Any(None, str),
-        vol.Optional("decor_name", default=""): str,
+        vol.Optional("decor_name", default=""): _DECOR_NAME,
         vol.Optional("move", default=False): bool,
     },
 )
@@ -452,7 +455,7 @@ def ws_member_replace(hass: HomeAssistant, rt: DecorRuntime, connection: Any, ms
     {
         vol.Required("group_id"): _ID,
         vol.Required("member_id"): _ID,
-        vol.Optional("decor_name"): str,
+        vol.Optional("decor_name"): _DECOR_NAME,
         vol.Optional("subgroup_id"): vol.Any(None, str),
         vol.Optional("order"): int,
     },
@@ -627,7 +630,7 @@ def ws_command_pause(hass: HomeAssistant, rt: DecorRuntime, connection: Any, msg
 
 @command("command/clear_override", _SCOPE)
 def ws_command_clear_override(hass: HomeAssistant, rt: DecorRuntime, connection: Any, msg: dict[str, Any]) -> Any:
-    """Handbetrieb aufheben („zurück zur Automatik“), Abgleich auf den Plan."""
+    """Handbetrieb und vorübergehende Befehle beenden („zurück zur Automatik“)."""
     rt.command_clear_override(msg["group_id"], members=msg.get("member_ids"), subgroup_id=msg.get("subgroup_id"))
     return None
 
@@ -735,7 +738,7 @@ def ws_repairs_resolve(hass: HomeAssistant, rt: DecorRuntime, connection: Any, m
         rt.replace_member(msg["group_id"], msg["member_id"], msg["entity_id"])
     else:
         rt.remove_member(msg["group_id"], msg["member_id"])
-    rt.commit_config(f"repair_{msg['action']}", _user(connection), msg["group_id"])
+    rt.commit_config(f"member_{msg['action']}", _user(connection), msg["group_id"])
     ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_ENTITY_MISSING}_{msg['group_id']}_{msg['member_id']}")
     return {"revision": rt.revision}
 

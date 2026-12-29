@@ -59,6 +59,12 @@ export class DsHistory extends DsBase {
 
   private seenState: unknown = null;
   private liveTimer: ReturnType<typeof setTimeout> | undefined;
+  private seq = 0;
+
+  disconnectedCallback(): void {
+    clearTimeout(this.liveTimer);
+    super.disconnectedCallback();
+  }
 
   /** Live (Spez. 7): neuer Backend-Stand → Liste nachladen, ohne Neuladen der Seite. */
   protected willUpdate(changed: PropertyValues<this>): void {
@@ -77,14 +83,17 @@ export class DsHistory extends DsBase {
   }
 
   private async load(): Promise<void> {
+    const n = ++this.seq;
     const res = await this.ctx.run(
       this.ctx.api.history({
         days: this.ctx.state.settings.history_days,
         limit: 500,
         only_deviations: this.onlyDev || undefined,
+        config_only: this.configOnly || undefined,
         group_id: this.groupId || undefined,
       }),
     );
+    if (n !== this.seq) return;
     if (res) this.entries = res.entries;
     this.loaded = true;
   }
@@ -98,7 +107,7 @@ export class DsHistory extends DsBase {
 
   protected render(): unknown {
     const { t, fmt, state: st } = this.ctx;
-    const list = this.entries.filter((e) => (this.configOnly ? e.kind === "config" : e.kind !== "config" || !this.onlyDev));
+    const list = this.entries.filter((e) => (this.configOnly ? e.kind === "config" : e.kind !== "config"));
     const days: { day: string; items: HistoryEntry[] }[] = [];
     for (const e of list) {
       const d = dayKey(e.time, fmt);
@@ -113,8 +122,8 @@ export class DsHistory extends DsBase {
           ${[t("history.filter"), st.groups[this.groupId]?.name, this.onlyDev && t("history.only_deviations"), this.configOnly && t("history.config_only")].filter(Boolean).join(" · ")}
         </summary>
       <div class="seg" role="group" aria-label=${t("history.filter")}>
-        <button class="btn chip" aria-pressed=${this.onlyDev} @click=${() => { this.onlyDev = !this.onlyDev; void this.load(); }}>${t("history.only_deviations")}</button>
-        <button class="btn chip" aria-pressed=${this.configOnly} @click=${() => { this.configOnly = !this.configOnly; }}>${t("history.config_only")}</button>
+        <button class="btn chip" aria-pressed=${this.onlyDev} @click=${() => { this.onlyDev = !this.onlyDev; if (this.onlyDev) this.configOnly = false; void this.load(); }}>${t("history.only_deviations")}</button>
+        <button class="btn chip" aria-pressed=${this.configOnly} @click=${() => { this.configOnly = !this.configOnly; if (this.configOnly) this.onlyDev = false; void this.load(); }}>${t("history.config_only")}</button>
       </div>
       <label class="field">
         ${t("history.group")}

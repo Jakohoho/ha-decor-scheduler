@@ -240,7 +240,7 @@
     },
     "clear_override": {
       "name": "Torna alla modalità automatica",
-      "description": "Termina la modalità manuale per i dispositivi del gruppo."
+      "description": "Termina la modalità manuale e i comandi temporanei dei dispositivi del gruppo."
     },
     "get_plan": {
       "name": "Ottieni piano",

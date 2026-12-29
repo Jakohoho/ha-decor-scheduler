@@ -1,5 +1,5 @@
 /** Wiederherstellen aus dem Archiv (Spezifikation 4.11): Vorprüfung auswerten und Ablauf planen – rein und testbar. */
-import type { ArchivedView, GroupView } from "./types";
+import type { ArchivedView, ConfigRestoreReport, GroupView } from "./types";
 
 export interface RestoreConflict {
   entity_id: string;
@@ -88,4 +88,19 @@ export function otherMember(c: RestoreConflict, groups: Readonly<Record<string, 
   const m = groups[c.group_id]?.members.find((x) => x.entity_id === c.other_entity_id);
   if (!m) return null;
   return { id: m.id, name: m.decor_name || m.name || m.entity_id, on: m.state === "on" };
+}
+
+/** Trockenlauf von `config/restore` robust normalisieren. */
+export function normalizeConfigRestore(raw: unknown): ConfigRestoreReport {
+  const r = (raw ?? {}) as Partial<ConfigRestoreReport>;
+  const errors = Array.isArray(r.errors) ? r.errors : [];
+  return {
+    valid: r.valid === undefined ? errors.length === 0 : Boolean(r.valid),
+    errors,
+    warnings: Array.isArray(r.warnings) ? r.warnings : [],
+    revision: typeof r.revision === "number" ? r.revision : null,
+    affected: Array.isArray(r.affected) ? r.affected : [],
+    removed_groups: Array.isArray(r.removed_groups) ? r.removed_groups : [],
+    skipped: Array.isArray(r.skipped) ? r.skipped : [],
+  };
 }

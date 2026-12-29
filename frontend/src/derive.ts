@@ -102,7 +102,7 @@ export function notices(state: DecorState): Notice[] {
   for (const c of state.conflicts)
     out.push({ id: `conflict:${c.member_id}`, kind: "conflict", severity: "error", entityId: c.entity_id, groupId: c.group_id });
   for (const p of state.problems)
-    if (p.kind === "presence_source")
+    if (p.kind === "source")
       out.push({ id: `source:${p.entity_id}`, kind: "source", severity: "warn", entityId: p.entity_id });
   const rank = { error: 0, warn: 1, info: 2 } as const;
   return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
@@ -140,4 +140,16 @@ export function groupCounts(g: GroupView): { on: number; total: number; unreacha
     on: g.members.filter((m) => m.state === "on").length,
     unreachable: g.members.filter((m) => m.state === "unavailable" || !m.exists).length,
   };
+}
+
+/** Ist die Automatik der Gruppe aktiv? Eine zeitliche Pause (`paused_until` nach `now`) zählt als pausiert. */
+export function isAutomationActive(
+  automation: Pick<GroupView["automation"], "enabled" | "paused_until">,
+  nowIso: string,
+): boolean {
+  if (!automation.enabled) return false;
+  if (!automation.paused_until) return true;
+  const until = Date.parse(automation.paused_until);
+  const now = Date.parse(nowIso);
+  return !(Number.isFinite(until) && Number.isFinite(now) && until > now);
 }

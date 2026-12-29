@@ -433,7 +433,7 @@ export class DecorSchedulerPanel extends LitElement {
       },
       openSheet: (name) => (name === "tour" ? (this.tourOpen = true) : this.dialogs?.open(name)),
       seasonDialog: (kind, occasion) => void this.dialogs?.openSeason(kind, occasion),
-      release: (p) => this.dialogs?.openRelease(p),
+      release: (p) => this.dialogs?.openRelease(p) ?? Promise.resolve(false),
       dirty: {
         set: (flag) => {
           this.dirty = flag;

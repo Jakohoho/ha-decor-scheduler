@@ -1,5 +1,10 @@
 /** Vorlage auf die Zeitfenster anwenden: welche Untergruppen-Abweichungen fallen weg (Spezifikation 4.3/4.5)? */
-import type { EarlyEnd, GroupDoc, WindowDoc } from "./types";
+import type { EarlyEnd, GroupDoc, TemplateInfo, WindowDoc } from "./types";
+
+/** Zeitfenster einer eingebauten (`windows`) oder eigenen (`config.windows`) Vorlage. */
+export function templateWindows(tpl: TemplateInfo): WindowDoc[] | null {
+  return tpl.windows ?? tpl.config?.windows ?? null;
+}
 
 export interface TemplateLoss {
   subgroup_id: string;
@@ -20,12 +25,23 @@ export function templateLoss(d: GroupDoc, windows: WindowDoc[]): TemplateLoss[] 
   return out;
 }
 
-/** Fenster ersetzen und verwaiste Verweise der Untergruppen entfernen (sonst lehnt das Backend die Gruppe ab). */
-export function applyTemplateWindows(d: GroupDoc, windows: WindowDoc[], newId: () => string): void {
-  d.windows = structuredClone(windows).map((w) => ({ ...w, id: w.id || newId() }));
+/** Entfernt Untergruppen-Verweise (`excluded_windows`, `early_end`) auf nicht mehr vorhandene Zeitfenster. */
+export function pruneSubgroupWindows(d: GroupDoc): void {
   const keep = new Set(d.windows.map((w) => w.id));
   for (const s of d.subgroups) {
     s.excluded_windows = s.excluded_windows.filter((id) => keep.has(id));
     s.early_end = Object.fromEntries(Object.entries(s.early_end).filter(([id]) => keep.has(id)));
   }
+}
+
+/** Zeitfenster entfernen und verwaiste Verweise der Untergruppen bereinigen (sonst lehnt das Backend die Gruppe ab). */
+export function removeWindow(d: GroupDoc, windowId: string): void {
+  d.windows = d.windows.filter((w) => w.id !== windowId);
+  pruneSubgroupWindows(d);
+}
+
+/** Fenster ersetzen und verwaiste Verweise der Untergruppen entfernen (sonst lehnt das Backend die Gruppe ab). */
+export function applyTemplateWindows(d: GroupDoc, windows: WindowDoc[], newId: () => string): void {
+  d.windows = structuredClone(windows).map((w) => ({ ...w, id: w.id || newId() }));
+  pruneSubgroupWindows(d);
 }

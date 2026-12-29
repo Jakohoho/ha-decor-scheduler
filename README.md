@@ -55,10 +55,13 @@ Archived groups keep their entities disabled. Non-admin users only see these ent
 
 | Action | Purpose |
 |---|---|
-| `decor_scheduler.switch_temporarily` | Switch a group or devices on/off for a duration or until a time; afterwards back to the plan (or to the previous state if the group is not controlled). |
-| `decor_scheduler.pause` | Pause a group for a duration or until a time (the panel also offers *until dawn*). |
-| `decor_scheduler.clear_override` | End manual operation, back to the automation. |
-| `decor_scheduler.get_plan` | Return the switching plan of a group for a day (response data). |
+| `decor_scheduler.switch_temporarily` | *Decoration* switch: Switch a group on/off for a duration or until a time; afterwards back to the plan (or to the previous state if the group is not controlled). |
+| `decor_scheduler.pause` | Group *Automation* switch: Pause a group for a duration or until a time (the panel also offers *until dawn*). |
+| `decor_scheduler.clear_override` | *Decoration* switch: End manual operation and temporary commands. Resume the plan or, if not controlled, restore the pre-command state. |
+| `decor_scheduler.get_plan` | *Decoration* switch: Return the switching plan of a group for a day (response data). |
+
+When you target a device, area, floor or label, only switches matching the action are used:
+the group's *Automation* switch for `pause` and its *Decoration* switch for the other three actions.
 
 Example – doorbell turns the porch decoration on for 5 minutes:
 

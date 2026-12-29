@@ -38,6 +38,10 @@ alles Weitere im Panel **Deko** in der Seitenleiste.
 ## Konfiguration, Entitäten, Aktionen
 
 Siehe die englische [README.md](README.md) (Abschnitte *Configuration*, *Entities*, *Actions*) – Inhalte identisch.
+Ziel für `switch_temporarily`, `clear_override` und `get_plan`: Schalter *Deko*. Für `pause`: Schalter *Automatik* der Gruppe. Bei Gerät, Bereich, Etage oder Label zählen nur passende Schalter.
+
+„Zurück zur Automatik“ beendet auch vorübergehende Befehle. Gesteuerte Geräte folgen wieder dem Plan, sonst wird der Zustand vor dem Befehl wiederhergestellt.
+
 
 ## Fehlersuche
 

@@ -141,7 +141,7 @@ def test_status_no_devices() -> None:
         ([d(True, "temporary", 2), d(True, "on_schedule", 8)], {}, GroupStatus.TEMPORARY),
         ([d(False, "away", 7), d(True, "on_schedule", 8)], {}, GroupStatus.AWAY),
         ([d(False, "early_off_present", 7)], {}, GroupStatus.EARLY_OFF),
-        ([d(False, "early_end", 6), d(True, "on_schedule", 8)], {}, GroupStatus.EARLY_OFF),
+        ([d(False, "early_end", 6), d(True, "on_schedule", 8)], {}, GroupStatus.ON_SCHEDULE),
         ([d(True, "manual", 4), d(True, "manual", 4)], {}, GroupStatus.MANUAL_ON),
         ([d(False, "manual", 4)], {}, GroupStatus.MANUAL_OFF),
         ([d(True, "manual", 4), d(True, "on_schedule", 8)], {}, GroupStatus.PARTLY_MANUAL),
