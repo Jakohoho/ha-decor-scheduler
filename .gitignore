@@ -4,3 +4,4 @@ __pycache__/
 .coverage
 i18n/back/
 .openclaw/
+tests/testing_config/

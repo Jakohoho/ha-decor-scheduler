@@ -25,6 +25,7 @@ class TestDevice(RestoreEntity):
         self.entity_id = f"{domain}.{dev['id']}"
         self.behavior = Behavior()
         self._on = False
+        self._boot_off_s: float = dev["boot_off_s"]
         self._cancel: Any = None
 
     @property
@@ -49,6 +50,17 @@ class TestDevice(RestoreEntity):
         self.hass.data[DOMAIN]["entities"][self.entity_id] = self
         if (last := await self.async_get_last_state()) is not None:
             self._on = last.state == "on"
+        if self._on and self._boot_off_s:
+            # Platzhalter „aus“, bis das Gerät seinen echten Zustand gemeldet hat
+            self._on = False
+
+            @callback
+            def _report(_now: Any) -> None:
+                self._cancel = None
+                self._on = True
+                self._write(drop=True)
+
+            self._cancel = async_call_later(self.hass, self._boot_off_s, _report)
 
     async def async_will_remove_from_hass(self) -> None:
         self.hass.data[DOMAIN]["entities"].pop(self.entity_id, None)

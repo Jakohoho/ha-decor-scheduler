@@ -269,10 +269,13 @@ async def s_events(c: Ctx) -> None:
     kinds = await c.kinds(E, since)
     check("Wieder erreichbar → Abgleich schaltet an", ok, await c.state_of(E))
     check("Verlauf: back_online", "back_online" in kinds, kinds)
+    await asyncio.sleep(6)  # direkt nach der Rückkehr gilt ein Wechsel ohne Urheber als Berichtigung (report_s = 5)
 
     # Fehler beim Schalten → 2 Wiederholungen (10 s, 60 s), dann „fehlgeschlagen“
     await c.ws.service("decor_testdevices", "press", entity_id=E, state="off")
-    await asyncio.sleep(3)
+    await asyncio.sleep(4)
+    mem = await c.member(G, E)
+    check("Druck kurz nach der Rückkehr (6 s) → Handbetrieb", mem["override"] is not None, mem["override"])
     await c.behave(E, fail=True)
     since = time.time()
     await c.ws.ds("command/clear_override", group_id=(await c.group(G))["id"])
@@ -335,13 +338,20 @@ async def wait_ha(session: aiohttp.ClientSession, timeout: float = 240) -> None:
     raise RuntimeError("ha-dev kommt nicht hoch")
 
 
+async def raw_history(ws: Ws, entity: str, since: float) -> list[str]:
+    """Zustandsfolge laut Recorder."""
+    start = datetime.fromtimestamp(since, TZ).isoformat()
+    res = await ws.call("history/history_during_period", start_time=start, entity_ids=[entity], minimal_response=True)
+    return [s["s"] for s in res.get(entity, [])]
+
+
 async def s_restart(session: aiohttp.ClientSession, token: str) -> Ws:
     """Abschalten über eine Planende hinweg: Nachholen nach dem Start, Handbetrieb überlebt, Ausfall im Verlauf."""
     log("Neustart: Nachholen und Handzustand")
     ws = await Ws.connect(session, token)
     c = Ctx(ws)
     start = datetime.now(TZ) - timedelta(minutes=30)
-    end = next_minute(0)  # Ende in ≤ 2 min, liegt im Ausfall
+    end = next_minute(6)  # liegt im Ausfall; bis dahin alles vorbereiten
     await c.ensure_group("Labor Neustart", [window("w", start, end)], ["switch.lab_a"])
     ok = await wait_for(lambda: _is(c, "switch.lab_a", "on"), 90)
     check("Vor dem Ausfall: Labor A an", ok, await c.state_of("switch.lab_a"))
@@ -359,10 +369,42 @@ async def s_restart(session: aiohttp.ClientSession, token: str) -> Ws:
         (mem["override"] or {}).get("source") == "device",
         mem["override"],
     )
+    # Geräte mit Platzhalter „aus“ nach dem Start (wie Tasmota): nach Plan an (D), vorübergehend an (E)
+    now = datetime.now(TZ)
+    later = now + timedelta(hours=3)
+    await c.ensure_group("Labor Platzhalter", [window("w", now - timedelta(minutes=30), later)], ["light.lab_d"])
+    temp_group = await c.ensure_group(
+        "Labor Vorübergehend", [window("w", later, later + timedelta(minutes=30))], ["light.lab_e"]
+    )
+    temp_end = end + timedelta(minutes=4)
+    await ws.ds("command/temporary", group_id=temp_group, state=True, until=temp_end.isoformat())
+    # Niemand da (Bewegungsmelder): bleibt nach dem Neustart dunkel, statt die Wartezeit neu zu zählen
+    motion = {
+        "kind": "motion",
+        "entity_id": "binary_sensor.lab_bewegung",
+        "present_when_on": True,
+        "absent_after_min": 3,
+    }
+    await c.ensure_group(
+        "Labor Bewegung",
+        [window("w", now - timedelta(minutes=30), later)],
+        ["light.lab_f"],
+        presence={"mode": "only_when_present", "early_off_at": None, "sources": [motion]},
+    )
+    ok = await wait_for(lambda: _is(c, "light.lab_d", "on"), 30) and await wait_for(
+        lambda: _is(c, "light.lab_e", "on"), 30
+    )
+    check("Vor dem Ausfall: Labor D (Plan) und Labor E (vorübergehend) an", ok)
+    ok = await wait_for(lambda: _is(c, "light.lab_f", "off"), 200)
+    check("Vor dem Ausfall: niemand da, Labor F aus", ok)
+    before = (await c.member("Labor Ereignisse", "light.lab_c"))["override"]
     await ws.close()
+    if (left := (end - datetime.now(TZ)).total_seconds()) < 3:
+        check("Szenario rechtzeitig vorbereitet (Planende noch nicht vorbei)", False, left)
     log(f"  docker stop ha-dev; Planende {hhmm(end)} fällt in den Ausfall")
     docker("stop", "ha-dev")
     await asyncio.sleep(max(0.0, (end - datetime.now(TZ)).total_seconds() + 20))
+    boot = time.time()
     docker("start", "ha-dev")
     await wait_ha(session)
     ws = await Ws.connect(session, token)
@@ -380,11 +422,26 @@ async def s_restart(session: aiohttp.ClientSession, token: str) -> Ws:
         await c.state_of("switch.lab_a"),
     )
     mem = await c.member("Labor Ereignisse", "light.lab_c")
-    check("Handbetrieb überlebt den Neustart", (mem["override"] or {}).get("source") == "device", mem["override"])
+    check("Handbetrieb überlebt den Neustart unverändert", mem["override"] == before, [before, mem["override"]])
     check("Gerät bleibt im Handzustand aus", await c.state_of("light.lab_c") == "off", await c.state_of("light.lab_c"))
     hist = await ws.ds("history/list", days=1, limit=50)
     gaps = hist.get("gaps", [])
     check("Verlauf zeigt die Auszeit (gaps, Art offline)", any(gp["kind"] == "offline" for gp in gaps), gaps)
+    for entity, group in (("light.lab_d", "Labor Platzhalter"), ("light.lab_e", "Labor Vorübergehend")):
+        raw = await raw_history(ws, entity, boot)
+        check(f"{entity}: HA zeigt nach dem Start erst „aus“, dann „an“", raw[-2:] == ["off", "on"], raw)
+        kinds = await c.kinds(entity, boot)
+        mem = await c.member(group, entity)
+        check(
+            f"{entity}: Platzhalter ist kein Handbetrieb",
+            mem["override"] is None and "manual_detected" not in kinds,
+            [mem["override"], kinds],
+        )
+    await asyncio.sleep(max(0.0, boot + 200 - time.time()))
+    raw = await raw_history(ws, "light.lab_f", boot)
+    check("Labor F bleibt nach dem Neustart durchgehend aus", set(raw) == {"off"}, raw)
+    ok = await wait_for(lambda: _is(c, "light.lab_e", "off"), (temp_end - datetime.now(TZ)).total_seconds() + 10)
+    check("„Vorübergehend“ endet trotz Neustart pünktlich", ok and datetime.now(TZ) >= temp_end - timedelta(seconds=2))
     return ws
 
 

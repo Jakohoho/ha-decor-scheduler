@@ -75,6 +75,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: DecorCo
     data["config_history"] = [{k: v for k, v in e.items() if k != "config"} for e in data["config_history"]]
     data["tour_seen"] = {"users": len(data["tour_seen"])}
     data["templates"] = {"count": len(data["templates"])}
+    data.pop("last_stop", None)  # Personen/Tracker als Schlüssel
     return async_redact_data(
         _scrub(
             {

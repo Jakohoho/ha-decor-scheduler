@@ -13,7 +13,7 @@ from typing import Any
 import probatio as pb
 
 from .dates import FixedDate, MovableDate, Season
-from .engine import RuntimeState, Settings
+from .engine import RuntimeState, Settings, StoppedSource, StopState
 from .model import (
     ALL_WEEKDAYS,
     BeforeEnd,
@@ -308,6 +308,8 @@ CONFIG_DATA_SCHEMA = pb.Schema(
         pb.Optional("overrides", default=[]): [_OVERRIDE_SCHEMA],
         pb.Optional("temporaries", default=[]): [_TEMPORARY_SCHEMA],
         pb.Optional("season_end_pending", default={}): {str: _iso},
+        # Nur beim geordneten Beenden geschrieben. Entbehrlich: Unbrauchbares verwirft runtime_from_json.
+        pb.Optional("last_stop"): object,
         pb.Optional("config_history", default=[]): pb.All([HISTORY_ENTRY_SCHEMA], pb.Length(max=20)),
         pb.Optional("tour_seen", default={}): {str: _iso},
         pb.Optional("templates", default=[]): pb.All([TEMPLATE_SCHEMA], pb.Length(max=50)),
@@ -648,7 +650,38 @@ def runtime_to_json(runtime: RuntimeState) -> dict[str, Any]:
             for (g, m), (t, restore) in runtime.temporaries.items()
         ],
         "season_end_pending": {g: end.isoformat() for g, end in runtime.season_end_pending.items()},
+        **({"last_stop": _stop_to_json(runtime.stopped)} if runtime.stopped else {}),
     }
+
+
+def _stop_to_json(stop: StopState) -> dict[str, Any]:
+    return {
+        "sources": {
+            e: {"state": v.state, "since": v.since.isoformat(), "seen": v.seen.isoformat()}
+            for e, v in stop.sources.items()
+        },
+        "present": [{"group": g, "member": m, "until": until.isoformat()} for (g, m), until in stop.present.items()],
+    }
+
+
+def _stop_from_json(data: Any) -> StopState | None:
+    """Stand vom Beenden; ohne brauchbare Angaben zählt die Anwesenheit nach dem Start neu."""
+
+    def moment(value: Any) -> datetime:
+        result = datetime.fromisoformat(value)
+        if result.tzinfo is None:
+            raise ValueError("no time zone")
+        return result
+
+    try:
+        sources = {
+            e: StoppedSource(v["state"], moment(v["since"]), moment(v["seen"])) for e, v in data["sources"].items()
+        }
+        if any(not isinstance(v.state, str) or v.since > v.seen for v in sources.values()):
+            return None
+        return StopState(sources, {(p["group"], p["member"]): moment(p["until"]) for p in data["present"]})
+    except AttributeError, KeyError, TypeError, ValueError:
+        return None
 
 
 def runtime_from_json(data: Mapping[str, Any], master_enabled: bool) -> RuntimeState:
@@ -672,7 +705,9 @@ def runtime_from_json(data: Mapping[str, Any], master_enabled: bool) -> RuntimeS
         for t in data.get("temporaries", [])
     }
     pending = {g: datetime.fromisoformat(v) for g, v in (data.get("season_end_pending") or {}).items()}
-    return RuntimeState(master_enabled, overrides, reasons, temporaries, pending)
+    return RuntimeState(
+        master_enabled, overrides, reasons, temporaries, pending, _stop_from_json(data.get("last_stop"))
+    )
 
 
 def settings_to_json(settings: Settings, history_days: int) -> dict[str, Any]:

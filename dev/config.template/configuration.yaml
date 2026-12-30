@@ -32,6 +32,17 @@ input_boolean:
   jemand_da_haus_b:
     name: Jemand da (Haus B)
 
+  lab_bewegung:
+    name: Labor Bewegung
+
+template:
+  - binary_sensor:
+      - name: Labor Bewegung
+        unique_id: lab_bewegung
+        default_entity_id: binary_sensor.lab_bewegung
+        device_class: motion
+        state: "{{ is_state('input_boolean.lab_bewegung', 'on') }}"
+
 decor_testdevices:
   devices:
     # Haus A (Vater) – Steckdosen wie in der alten Zeitsteuerung, Namen frei erfunden
@@ -51,4 +62,7 @@ decor_testdevices:
     - {id: lab_a, name: Labor A, kind: switch}
     - {id: lab_b, name: Labor B, kind: switch}
     - {id: lab_c, name: Labor C, kind: light}
+    - {id: lab_d, name: Labor D, kind: light, boot_off_s: 1.5}
+    - {id: lab_e, name: Labor E, kind: light, boot_off_s: 1.5}
+    - {id: lab_f, name: Labor F, kind: light}
     - {id: frei_1, name: Freie Steckdose, kind: switch}

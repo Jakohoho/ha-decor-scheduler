@@ -10,6 +10,7 @@ configuration.yaml::
         - id: a_stern
           name: Stern Haustür
           kind: switch          # switch | light
+          boot_off_s: 1.5       # optional: meldet nach dem Start so lange „aus“, dann den echten Zustand (wie Tasmota)
 
 Aktionen:
 - ``decor_testdevices.set_behavior``: ``entity_id`` + beliebige von ``echo_delay_s``, ``intermediate``,
@@ -37,6 +38,7 @@ DEVICE_SCHEMA = vol.Schema(
         vol.Required("id"): cv.slug,
         vol.Required("name"): cv.string,
         vol.Optional("kind", default="switch"): vol.In(["switch", "light"]),
+        vol.Optional("boot_off_s", default=0): vol.All(vol.Coerce(float), vol.Range(min=0, max=60)),
     }
 )
 CONFIG_SCHEMA = vol.Schema(

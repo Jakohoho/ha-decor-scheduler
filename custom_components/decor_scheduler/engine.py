@@ -50,6 +50,17 @@ from .timeutil import DetRng
 Key = tuple[str, str]  # (Gruppen-ID, Geräte-ID)
 _ON_OFF = ("on", "off")
 _MICRO = timedelta(microseconds=1)
+_SHORT_STOP = timedelta(minutes=15)  # so lange darf ein Bewegungsmelder unbeobachtet sein, ohne neu zu zählen
+_REPORT_PAUSE = timedelta(minutes=5)  # höchstens so oft gilt ein Wechsel desselben Geräts als Berichtigung
+_NO_DATA = (None, "unknown", "unavailable")
+
+
+def _is_tracker(entity_id: str) -> bool:
+    return entity_id.split(".", 1)[0] in ("person", "device_tracker")
+
+
+def _away(state: str | None) -> bool:
+    return state != "home" and state not in _NO_DATA
 
 
 class ConflictError(ValueError):
@@ -64,6 +75,7 @@ class Settings:
     echo_s: int = 45
     settle_s: int = 60
     debounce_s: int = 3
+    report_s: int = 5  # so lange nach Start oder Rückkehr berichtigt ein Gerät nur seinen Zustand
     retry_wait_s: tuple[int, ...] = (10, 60, 60)  # nach Versuch 0, 1, 2; danach „fehlgeschlagen“
     funk_min_ms: int = 150
     funk_max_ms: int = 300
@@ -76,6 +88,7 @@ class ContextInfo:
     id: str | None = None
     parent_id: str | None = None
     user_id: str | None = None
+    service: bool = False  # stammt aus einem Dienstaufruf (Automation mit Start- oder Zeitauslöser: kein parent_id)
 
 
 @dataclass(slots=True)
@@ -141,6 +154,24 @@ class SourceView:
 
     state: str | None
     last_changed: datetime | None
+    resumed: bool = False  # zählt über einen Neustart hinweg weiter
+
+
+@dataclass(frozen=True, slots=True)
+class StoppedSource:
+    """Letzter bekannter Stand einer Anwesenheitsquelle vor dem Beenden."""
+
+    state: str
+    since: datetime
+    seen: datetime  # bis hierhin beobachtet
+
+
+@dataclass(frozen=True, slots=True)
+class StopState:
+    """Anwesenheit beim geordneten Beenden. Ohne sie wäre nach jedem Neustart unklar, seit wann niemand da ist."""
+
+    sources: dict[str, StoppedSource] = field(default_factory=dict)
+    present: dict[Key, datetime] = field(default_factory=dict)  # Gerät → bis wann sicher jemand da war
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,6 +184,7 @@ class RuntimeState:
     temporaries: dict[Key, tuple[Temporary, bool | None]] = field(default_factory=dict)
     # Saisonphase, deren letztes Fensterende noch nicht ausgeführt ist (5.1 „ausgeführtes Ende“): Gruppe → Ende
     season_end_pending: dict[str, datetime] = field(default_factory=dict)
+    stopped: StopState | None = None  # nur nach geordnetem Beenden, nach einem Absturz unbekannt
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,12 +236,19 @@ class Engine:
         self._log_new = 0
         self.cursor: datetime | None = None
         self.started_at: datetime | None = None
+        self._reloaded = False
         self._settle_at: datetime | None = None
         self._own_ctx: dict[str, datetime] = {}
         self._sent: dict[str, list[tuple[bool, datetime]]] = {}
-        self._debounce: dict[str, tuple[bool, datetime]] = {}
+        self._debounce: dict[str, tuple[bool, datetime, bool]] = {}  # Zustand, seit, Berichtigung?
+        self._returned: dict[str, datetime] = {}  # letzte Rückkehr eines Geräts aus „nicht erreichbar“
+        self._corrected: dict[str, datetime] = {}  # letzte Berichtigung außerhalb der Beruhigungszeit
+        stopped = runtime.stopped or StopState()
+        self._unseen = dict(stopped.sources)  # Quellen, die sich seit dem Start noch nicht gemeldet haben
+        self._was_present = dict(stopped.present)  # bis wann vor dem Start jemand da war, solange nichts Neues bekannt
         self._last_presence: dict[Key, PresenceStatus] = {}
         self._last_certain: dict[Key, PresenceStatus] = {}  # letzter sicherer Status (ohne UNKNOWN), 4.8
+        self._left: dict[Key, datetime] = {}  # Ende des letzten „da“
         self._last_controlled: dict[Key, bool] = {}
         self._counter = 0
         self._batch = 0
@@ -235,14 +274,38 @@ class Engine:
     def kinds(self, kind: str) -> list[LogEntry]:
         return [e for e in self.log if e.kind == kind]
 
-    def runtime_state(self) -> RuntimeState:
+    def runtime_state(self, stopped_at: datetime | None = None) -> RuntimeState:
+        """Laufzeitzustand zum Speichern; beim geordneten Beenden (``stopped_at``) samt Anwesenheit."""
         return RuntimeState(
             self.master,
             dict(self.overrides),
             dict(self._ov_reason),
             {k: (t.temp, t.restore) for k, t in self.temps.items()},
             dict(self.season_end_pending),
+            self._stop_state(stopped_at) if stopped_at else None,
         )
+
+    def _stop_state(self, now: datetime) -> StopState:
+        sources = dict(self._unseen) if self._just_started(now) else {}  # noch nicht zurück: Stand von davor
+        for entity_id, view in self.sources.items():
+            if view.state is not None and view.state not in _NO_DATA and view.last_changed is not None:
+                since = view.last_changed
+                if not _is_tracker(entity_id) and not view.resumed and self.started_at is not None:
+                    since = max(since, self.started_at)  # davor hat niemand zugesehen
+                sources[entity_id] = StoppedSource(view.state, min(since, now), now)
+        present = dict(self._was_present)
+        for key, certain in self._last_certain.items():
+            # Der erste Wert eines Helfers nach dem Start kann falsch sein (Template, dessen Quellen noch fehlen) und
+            # soll Hand-an nicht beenden. Tracker und Melder haben dafür ihre Wartezeit.
+            if certain is PresenceStatus.PRESENT and not self._helper(key):
+                here = self._last_presence.get(key) is PresenceStatus.PRESENT
+                if (until := now if here else self._left.get(key)) is not None:
+                    present[key] = until
+        return StopState(sources, present)
+
+    def _helper(self, key: Key) -> bool:
+        found = self._member(key)
+        return found is not None and any(s.kind.value == "helper" for s in effective_presence(*found).sources)
 
     def _keys(self, group: Group) -> list[Key]:
         return [(group.id, m.id) for m in sorted(group.members, key=lambda m: (m.order, m.id))]
@@ -278,7 +341,7 @@ class Engine:
                     state=view.state if view else None,
                     last_changed=view.last_changed if view else None,
                     now=now,
-                    ha_started=self.started_at,
+                    ha_started=None if view and view.resumed else self.started_at,
                 )
             )
         return aggregate_presence(statuses)
@@ -435,11 +498,19 @@ class Engine:
 
     # --------------------------------------------------------- Lebenszyklus
 
-    def start(self, now: datetime) -> None:
-        """HA-Start: Beruhigungszeit, danach Abgleich (4.14). Abgelaufenes wird nie nachgespielt."""
+    def start(self, now: datetime, *, reloaded: bool = False) -> None:
+        """HA-Start: Beruhigungszeit, danach Abgleich (4.14). Abgelaufenes wird nie nachgespielt.
+
+        ``reloaded``: Nur die Integration startet neu, HA lief weiter und hat alles gesehen.
+        """
         self.started_at = now
+        self._reloaded = reloaded
         self.cursor = now
         self._settle_at = now + timedelta(seconds=self.settings.settle_s)
+        self._was_present = {k: v for k, v in self._was_present.items() if self._member(k) and v <= now}
+        self._unseen = {e: v for e, v in self._unseen.items() if e in self.sources}
+        for entity_id in self.sources:
+            self._resume_source(entity_id, now)
         for gid in self.season_end_pending.keys() - self.groups.keys():
             del self.season_end_pending[gid]
         for gid, group in list(self.groups.items()):
@@ -516,7 +587,7 @@ class Engine:
                     if minutes is None:
                         minutes = 10 if s.kind.value == "tracker" else 90
                     ref = view.last_changed
-                    if s.kind.value == "motion" and self.started_at is not None:
+                    if s.kind.value == "motion" and self.started_at is not None and not view.resumed:
                         ref = max(ref, self.started_at)
                     if s.kind.value != "helper":
                         result.append(ref + timedelta(minutes=minutes))
@@ -543,11 +614,11 @@ class Engine:
         cands.extend(t.temp.until for t in self.temps.values())
         cands.extend(self._source_deadlines(now))
         cands.extend(p.due for p in self.pending.values() if not p.confirmed and p.retry)
-        cands.extend(t + timedelta(seconds=self.settings.debounce_s) for _, t in self._debounce.values())
+        cands.extend(t + timedelta(seconds=self.settings.debounce_s) for _, t, _ in self._debounce.values())
         future = [c for c in cands if c > after]
         # Überfälliges (z. B. Wiederholung, deren Zeitpunkt schon vorbei ist) nie liegen lassen: sofort wecken
         overdue = [p.due for p in self.pending.values() if not p.confirmed and p.retry and p.due <= after]
-        overdue += [t + timedelta(seconds=self.settings.debounce_s) for _, t in self._debounce.values()]
+        overdue += [t + timedelta(seconds=self.settings.debounce_s) for _, t, _ in self._debounce.values()]
         if any(c <= after for c in overdue):
             return now
         return min(future) if future else None
@@ -702,6 +773,7 @@ class Engine:
     def _restart_presence(self, key: Key, now: datetime) -> None:
         """Neues Gerät oder andere Anwesenheitsregel: vom jetzigen Stand aus weiterzählen, nicht vom alten."""
         found = self._member(key)
+        self._was_present.pop(key, None)  # galt der alten Regel
         if found is None or effective_presence(*found).mode is PresenceMode.NONE:
             self._last_presence.pop(key, None)
             self._last_certain.pop(key, None)
@@ -720,28 +792,33 @@ class Engine:
             if cfg.mode is PresenceMode.NONE:
                 self._last_presence.pop(key, None)
                 self._last_certain.pop(key, None)
+                self._was_present.pop(key, None)
                 continue
             status = self._presence(group, member, now)
             prev = self._last_presence.get(key)
             self._last_presence[key] = status
-            certain_prev = self._last_certain.get(key)
+            if prev is PresenceStatus.PRESENT and status is not prev:
+                self._left[key] = now
+            certain_prev, was_present = self._last_certain.get(key), self._was_present.get(key)
             if status is not PresenceStatus.UNKNOWN:
                 self._last_certain[key] = status
-            if initial or prev is None or prev is status:
+                self._was_present.pop(key, None)
+            if not initial and (prev is None or prev is status):
                 continue
             if not self._controlled(group, member, now):
                 continue
-            # Abwesenheit *beginnt* nur nach sicherem „da“ – eine Datenlücke mittendrin ist kein neuer Beginn (4.8)
-            if (
-                cfg.mode is PresenceMode.ONLY_WHEN_PRESENT
-                and status is PresenceStatus.ABSENT
-                and certain_prev is PresenceStatus.PRESENT
-            ):
+            if cfg.mode is PresenceMode.ONLY_WHEN_PRESENT and status is PresenceStatus.ABSENT:
                 ov = self.overrides.get(key)
-                if ov is not None and ov.state:  # Abwesenheit beginnt: Hand-an endet, Hand-aus bleibt
+                # Abwesenheit *beginnt* nur nach sicherem „da“ – eine Datenlücke mittendrin ist kein neuer Beginn (4.8).
+                began = certain_prev is PresenceStatus.PRESENT and not initial
+                if was_present is not None:  # „da“ war vor dem Neustart: Nur was in der Zeit geschaltet wurde, endet
+                    began = ov is not None and ov.since <= was_present
+                if began and ov is not None and ov.state:  # Abwesenheit beginnt: Hand-an endet, Hand-aus bleibt
                     self.overrides.pop(key)
                     self._ov_reason.pop(key, None)
                     self._log(now, "override_ended", key, "absence_began")
+            if initial or prev is None:
+                continue  # Der Abgleich aller Geräte folgt nach der Beruhigungszeit
             before = len(out)
             self._reconcile(key, now, out, "presence")
             changed = status is not PresenceStatus.UNKNOWN and certain_prev is not None and certain_prev is not status
@@ -754,23 +831,54 @@ class Engine:
     ) -> list[Command]:
         """Zustand einer Anwesenheitsquelle hat sich geändert."""
         prev = self.sources.get(entity_id)
-
-        def away(value: str | None) -> bool:
-            return value not in (None, "home", "unknown", "unavailable")
-
-        if (
-            prev is not None
-            and entity_id.split(".", 1)[0] in ("person", "device_tracker")
-            and away(state)
-            and away(prev.state)
-        ):
-            # Zonenwechsel außer Haus: „nicht zu Hause seit“ bleibt der Zeitpunkt des Verlassens (4.6)
-            last_changed = prev.last_changed
-        self.sources[entity_id] = SourceView(state, last_changed or now)
+        if prev is None or prev.state != state or prev.last_changed is None:  # sonst nur neue Attribute
+            if prev is not None and _is_tracker(entity_id) and _away(state) and _away(prev.state):
+                # Zonenwechsel außer Haus: „nicht zu Hause seit“ bleibt der Zeitpunkt des Verlassens (4.6)
+                last_changed = prev.last_changed
+            self.sources[entity_id] = SourceView(state, last_changed or now)
+            self._resume_source(entity_id, now)
         out: list[Command] = []
         if self._settle_at is None:
             self._sync_presence(now, out)
         return self._finalize(out)
+
+    def _resume_source(self, entity_id: str, now: datetime) -> None:
+        """Erste Meldung einer Quelle nach einem Neustart: War schon vorher niemand da, zählt die Zeit weiter."""
+        view = self.sources[entity_id]
+        if view.state in _NO_DATA or (before := self._unseen.pop(entity_id, None)) is None:
+            return
+        if before.seen > now or not self._just_started(now):
+            return
+        tracker = _is_tracker(entity_id)
+        if not (_away(view.state) and _away(before.state) if tracker else view.state == before.state == "off"):
+            return
+        changed = view.last_changed or now
+        if self._reloaded:  # HA hat zugesehen: Eine Änderung in der Zwischenzeit gilt
+            view.last_changed = before.since if changed <= before.seen else changed
+            view.resumed = True
+        elif tracker:
+            view.last_changed = min(before.since, changed)
+        elif now - before.seen <= _SHORT_STOP:
+            # Die Auszeit selbst hat niemand beobachtet, sie zählt nicht mit
+            view.last_changed = before.since + (now - before.seen)
+            view.resumed = True
+
+    def _just_started(self, now: datetime) -> bool:
+        """Meldet sich eine Quelle erst viel später, sagt der Stand von vor dem Neustart nichts mehr."""
+        return self.started_at is not None and now - self.started_at <= _SHORT_STOP
+
+    def rename_source(self, old: str, new: str) -> SourceView | None:
+        """Dieselbe Quelle unter neuer Entity-ID; ihr Zustand meldet sich gleich neu. Rückgabe: bisheriger Stand."""
+        if (before := self._unseen.pop(old, None)) is not None:
+            self._unseen[new] = before
+        if (view := self.sources.pop(old, None)) is not None:
+            self.sources[new] = SourceView(None, None)
+        return view
+
+    def forget_source(self, entity_id: str) -> None:
+        """Quelle wird nicht mehr verwendet: Kommt sie später wieder dazu, zählt nur ihr dann aktueller Stand."""
+        self.sources.pop(entity_id, None)
+        self._unseen.pop(entity_id, None)
 
     # ---------------------------------------------------------- Geräteereignisse
 
@@ -792,6 +900,9 @@ class Engine:
             self._sent[new] = sent
         if (bounce := self._debounce.pop(old, None)) is not None:
             self._debounce[new] = bounce
+        for times in (self._returned, self._corrected):
+            if (since := times.pop(old, None)) is not None:
+                times[new] = since
 
     def _own_ids(self, now: datetime) -> set[str]:
         ttl = timedelta(minutes=15)
@@ -801,7 +912,7 @@ class Engine:
 
     def _classify(
         self, entity_id: str, state: bool, ctx: ContextInfo, now: datetime
-    ) -> tuple[Literal["own", "hand", "debounce"], str, str | None]:
+    ) -> tuple[Literal["own", "hand", "debounce", "report"], str, str | None]:
         own = self._own_ids(now)
         if ctx.id in own or (ctx.parent_id is not None and ctx.parent_id in own):
             return "own", "", None
@@ -816,7 +927,37 @@ class Engine:
         pend = self.pending.get(entity_id)
         if pend is not None and pend.cmd.target != state and now - pend.cmd.issued_at <= echo:
             return "debounce", "", None
+        if not ctx.service and self._is_report(entity_id, now):
+            return "report", "", None
         return "hand", "device", None
+
+    def _is_report(self, entity_id: str, at: datetime) -> bool:
+        """Kurz nach Start oder Rückkehr eines Geräts ist ein Wechsel ohne Urheber eine Berichtigung, kein Schalten.
+
+        Manche Integrationen zeigen erst einen Platzhalter oder den Stand vor dem Ausfall und fragen den echten
+        Zustand dann ab (Tasmota: erst „aus“, gut eine Sekunde später „an“). Das Fenster bleibt kurz, weil in dieser
+        Zeit auch ein echter Tastendruck am Gerät als Berichtigung gilt.
+        """
+
+        def within(since: datetime | None, span: timedelta) -> bool:
+            return since is not None and timedelta(0) <= at - since < span
+
+        if within(self._corrected.get(entity_id), _REPORT_PAUSE):
+            return False  # fällt das Gerät bei jedem Einschalten aus, darf daraus keine Schaltschleife werden
+        window = timedelta(seconds=self.settings.report_s)
+        booted = not self._reloaded and within(self.started_at, window)
+        return booted or within(self._returned.get(entity_id), window)
+
+    @staticmethod
+    def _remember(times: dict[str, datetime], entity_id: str, now: datetime) -> None:
+        for old in [e for e, t in times.items() if now - t >= _REPORT_PAUSE]:
+            del times[old]
+        times[entity_id] = now
+
+    def _correct(self, key: Key, entity_id: str, on: bool, now: datetime, out: list[Command]) -> None:
+        self._remember(self._corrected, entity_id, now)
+        self._confirm(entity_id, on)
+        self._reconcile(key, now, out, "back_online")
 
     def device_changed(
         self, entity_id: str, state: str | None, context: ContextInfo, now: datetime, *, first_seen: bool = False
@@ -842,6 +983,7 @@ class Engine:
         self.failed.discard(entity_id)
         if old not in _ON_OFF:  # Gerät zurück: Abgleich, solange zuständig
             self._log(now, "back_online", key)
+            self._remember(self._returned, entity_id, now)
             if self._settle_at is not None:
                 return out
             self._confirm(entity_id, state == "on")
@@ -857,8 +999,12 @@ class Engine:
             if pend is None or pend.confirmed:  # spätes Echo eines älteren Befehls: einmal korrigieren
                 self._reconcile(key, now, out, "echo_correction")
         elif verdict == "debounce":
-            self._debounce[entity_id] = (new, now)
+            self._debounce[entity_id] = (new, now, not context.service and self._is_report(entity_id, now))
             self._log(now, "debounce", key, state)
+        elif verdict == "report":
+            self._debounce.pop(entity_id, None)
+            if self._settle_at is None:
+                self._correct(key, entity_id, new, now, out)
         else:
             self._register_hand(key, new, now, source, user)
         return self._finalize(out)
@@ -912,14 +1058,17 @@ class Engine:
         )
 
     def _process_debounce(self, now: datetime, out: list[Command]) -> None:
-        for entity_id, (state, t) in list(self._debounce.items()):
+        for entity_id, (state, t, report) in list(self._debounce.items()):
             if now < t + timedelta(seconds=self.settings.debounce_s):
                 continue
             del self._debounce[entity_id]
             view = self.devices.get(entity_id)
             key = self._key_of(entity_id)
             if key is not None and view is not None and view.on == state:
-                self._register_hand(key, state, now, "device", None)
+                if report:
+                    self._correct(key, entity_id, state, now, out)
+                else:
+                    self._register_hand(key, state, now, "device", None)
 
     def _season_off_allowed(self, group: Group, member: Member, now: datetime) -> bool:
         view = self.devices.get(member.entity_id)
@@ -1322,6 +1471,8 @@ class Engine:
         self._last_controlled.pop(key, None)
         self._last_presence.pop(key, None)
         self._last_certain.pop(key, None)
+        self._was_present.pop(key, None)
+        self._left.pop(key, None)
         if member is not None:
             self.pending.pop(member.entity_id, None)
             self._debounce.pop(member.entity_id, None)

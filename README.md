@@ -81,6 +81,8 @@ data:
 Event driven, no polling: device and presence changes, the planned switching points and a 5-minute safety tick.
 Own commands are recognised by their context and an echo window, so slow devices are not mistaken for manual operation.
 After a restart, missed switching points are caught up after a short settle time.
+Manual operation, *temporarily on/off* and "nobody home since" survive a restart. A device that corrects its state right
+after the start (some integrations first report a placeholder) is not mistaken for manual operation.
 
 ## Use cases
 
@@ -92,6 +94,8 @@ garden lights that go out early when everybody is in, Easter or Halloween decora
 No effects or scenes. No schedules or exceptions per single device. One subgroup
 level. A device can only be in one active group. No holiday calendar (use *temporarily on/off*), no lux sensor,
 no power measurement, no notifications of its own (use the *Problems* binary sensor).
+Whatever is switched by hand while Home Assistant itself is not running cannot be told apart from a power cut; such a
+device follows its schedule again after the start.
 
 ## Troubleshooting
 

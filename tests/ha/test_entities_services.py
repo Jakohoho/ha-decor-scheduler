@@ -517,6 +517,10 @@ async def test_diagnostics_are_redacted(
     bench.hand("light.a", "off", user_id="geheime-user-id")
     await hass.async_block_till_done(wait_background_tasks=True)
     diag = await async_get_config_entry_diagnostics(hass, entry)
+    runtime._stopped_at = at(20)
+    assert "last_stop" in runtime.collect()  # enthält Personen/Tracker als Schlüssel
+    assert "last_stop" not in (await async_get_config_entry_diagnostics(hass, entry))["store"]
+    runtime._stopped_at = None
     text = str(diag)
     assert runtime.salt not in text and "geheime-user-id" not in text and "person.alex" not in text
     assert "binary_sensor.melder" in text  # nur Personen/Tracker werden geschwärzt

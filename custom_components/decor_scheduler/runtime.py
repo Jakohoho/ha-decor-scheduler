@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import deque
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -29,11 +30,20 @@ from homeassistant.components.light.const import (
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_SUPPORTED_FEATURES,
+    EVENT_CALL_SERVICE,
     EVENT_HOMEASSISTANT_STOP,
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
 )
-from homeassistant.core import Context, Event, EventStateChangedData, HomeAssistant, callback, valid_entity_id
+from homeassistant.core import (
+    Context,
+    CoreState,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    callback,
+    valid_entity_id,
+)
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -182,6 +192,11 @@ class DecorRuntime:
         self.last_doc: dict[str, Any] = self.snapshot_doc()
         self.last_switch: dict[str, datetime] = {}
         self.last_saved: dict[str, Any] | None = None
+        self._stopped_at: datetime | None = None
+        self._reloaded = hass.state is CoreState.running  # nur die Integration startet neu
+        self._service_calls: deque[str] = deque(maxlen=500)  # Context-IDs der letzten Dienstaufrufe
+        # Sofort und nicht erst ab async_start: Start-Automationen laufen womöglich vor uns
+        entry.async_on_unload(hass.bus.async_listen(EVENT_CALL_SERVICE, self._service_called))
         self.entities_created: dict[str, set[str]] = {}
         self._sun_cache: dict[tuple[date, str], datetime | None] = {}
         self._unsub_wake: Callable[[], None] | None = None
@@ -234,7 +249,7 @@ class DecorRuntime:
             "config_history": self.config_history.copy(),
             "templates": self.templates.copy(),
             "tour_seen": self.tour_seen.copy(),
-            **runtime_to_json(self.engine.runtime_state()),
+            **runtime_to_json(self.engine.runtime_state(self._stopped_at)),
         }
 
     def _persist(self, *, now: bool = False) -> None:
@@ -269,8 +284,9 @@ class DecorRuntime:
                 self.engine.log_event(now, "history_gap", detail=f"{kind}:{previous[0]}")
         self._check_registry_ids()
         self._load_states(now)
-        self.engine.start(now)
+        self.engine.start(now, reloaded=self._reloaded)
         self.engine.log_event(now, "ha_start")
+        self._persist(now=True)  # Stand vom Beenden ist verbraucht: Nach einem Absturz darf er nicht noch einmal gelten
         self._subscribe()
         self._unsub.append(self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, self._ha_stop))
         self._unsub.append(self.hass.bus.async_listen("core_config_updated", self._core_config_updated))
@@ -284,12 +300,14 @@ class DecorRuntime:
     async def _ha_stop(self, _event: Event) -> None:
         self.async_stop()
         await self.history.async_flush()
+        await self.config_store.async_save(self.collect())  # mit Anwesenheit, damit der Neustart sie fortsetzt
 
     @callback
     def async_stop(self) -> None:
         """Unload: Timer, Listener, Tasks (Spezifikation 10)."""
         if self._started:
             now = dt_util.utcnow()
+            self._stopped_at = now
             self.engine.log_event(now, "ha_stop")
             self.history.add(self.engine.take_log())
             self.history.trim(now)
@@ -405,7 +423,7 @@ class DecorRuntime:
             self._unsub_states()
         devices, sources = self._tracked_devices(), self._tracked_sources()
         for unused in self.engine.sources.keys() - sources:
-            del self.engine.sources[unused]
+            self.engine.forget_source(unused)
             self._renamed_sources.pop(unused, None)
         unsubs = []
         if devices:
@@ -444,6 +462,10 @@ class DecorRuntime:
         known[new] = (now, view)
 
     @callback
+    def _service_called(self, event: Event) -> None:
+        self._service_calls.append(event.context.id)
+
+    @callback
     def _device_event(self, event: Event[EventStateChangedData]) -> None:
         now = dt_util.utcnow()
         entity_id = event.data["entity_id"]
@@ -453,7 +475,8 @@ class DecorRuntime:
             self._refresh_issues()
             self._after([], now)
             return
-        ctx = ContextInfo(new.context.id, new.context.parent_id, new.context.user_id)
+        c = new.context
+        ctx = ContextInfo(c.id, c.parent_id, c.user_id, c.id in self._service_calls)
         if old is None or entity_id in self._unconfirmed_entities():  # erstes Erscheinen: Anfangszustand, kein Ereignis
             self._sync_device(entity_id)
             self._refresh_issues()  # kann eine HA-Gruppe sein (Mitglieder erst jetzt bekannt)
@@ -546,9 +569,8 @@ class DecorRuntime:
             if (device := self.engine.devices.pop(old, None)) is not None:
                 self._remember_rename(self._renamed_devices, old, new, device, now)
                 self._sync_device(new)
-            if (source := self.engine.sources.pop(old, None)) is not None:
+            if (source := self.engine.rename_source(old, new)) is not None:
                 self._remember_rename(self._renamed_sources, old, new, source, now)
-                self.engine.sources[new] = SourceView(None, None)
             self._subscribe()
             self.commit_config("entity_renamed")
 

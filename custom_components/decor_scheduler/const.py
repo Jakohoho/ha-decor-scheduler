@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "decor_scheduler"
 NAME: Final = "Decor Scheduler"
-VERSION: Final = "1.2.1"
+VERSION: Final = "1.2.2"
 
 CONFIG_STORE_KEY: Final = "decor_scheduler.config"
 EVENTS_STORE_KEY: Final = "decor_scheduler.events"
