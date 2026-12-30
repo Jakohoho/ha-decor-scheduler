@@ -41,6 +41,12 @@ export const shared = css`
     line-height: 1.15;
     font-weight: 700;
   }
+  /* Schmales Handy: Platz für den Knopf neben der Überschrift */
+  @container (max-width: 380px) {
+    h1 {
+      font-size: 1.5rem;
+    }
+  }
   h2 {
     font-size: 1.15rem;
     font-weight: 700;
@@ -308,6 +314,80 @@ export const shared = css`
   }
   .switch input:disabled {
     opacity: 0.5;
+  }
+  /* Seitenkopf: Überschrift links, rechts am Rand der Knopf für das zugehörige Blatt */
+  .page-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-head h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .page-head .btn {
+    flex: 0 1 auto;
+    padding: 4px 12px;
+    gap: 6px;
+    color: var(--ds-accent);
+  }
+  .occ {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding-top: 6px;
+  }
+  .occ .grow {
+    flex-basis: 6.5rem;
+    min-width: min-content;
+  }
+  .occ .ic {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .group-switch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: none;
+    max-width: 5.5rem; /* lange Beschriftungen umbrechen, statt den Gruppennamen zu quetschen */
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--ds-text2);
+    text-align: center;
+  }
+  .group-switch .switch {
+    width: 68px;
+  }
+  .group-switch .switch input {
+    width: 64px;
+    height: 44px;
+    border-radius: 22px;
+  }
+  .group-switch .switch input::after {
+    top: 6px;
+    left: 6px;
+    width: 32px;
+    height: 32px;
+  }
+  /* Zeile mit Haken oder Auswahlpunkt; nur das direkte Kind, damit Schalter in der Zeile ihre Form behalten */
+  .cb {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 48px;
+  }
+  .cb > input {
+    width: 24px;
+    height: 24px;
+    flex: none;
   }
   .seg {
     display: flex;

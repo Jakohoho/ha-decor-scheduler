@@ -1,7 +1,8 @@
 /** Abgeleitete Daten für die Oberfläche (rein, testbar): Leisten, Hinweise, Gruppierungen. */
 import { dayKey, minutesOfDay, type FormatCtx } from "./format";
+import { isOffline, isOn } from "./overview";
 import type { Span } from "./components/ds-timebar";
-import type { DecorState, GroupView, HistoryEntry, MemberView, PlanEdge } from "./types";
+import type { DecorState, GroupView, HistoryEntry, MemberView, PlanEdge, TemporaryView } from "./types";
 
 /** Soll-Abschnitte (Minuten) eines Geräts an einem Kalendertag aus Schaltkanten. */
 export function sollSpans(edges: PlanEdge[], entityId: string, day: string, ctx: FormatCtx): Span[] {
@@ -93,7 +94,7 @@ export function notices(state: DecorState): Notice[] {
       const base = { groupId: g.id, groupName: g.name, memberName: displayName(m), entityId: m.entity_id };
       if (!m.exists) out.push({ ...base, id: `missing:${m.id}`, kind: "missing", severity: "error" });
       else if (m.execution === "failed") out.push({ ...base, id: `failed:${m.id}`, kind: "failed", severity: "warn" });
-      else if (m.state === "unavailable" && m.decision.target === true)
+      else if (isOffline(m) && m.decision.target === true)
         out.push({ ...base, id: `offline:${m.id}`, kind: "offline", severity: "warn" });
       if (m.override && !m.override.source.startsWith("user:") && m.override.source !== "user" && m.decision.code === "manual")
         out.push({ ...base, id: `manual:${m.id}`, kind: m.override.source === "automation" ? "manual_automation" : "manual", severity: "info" });
@@ -112,7 +113,7 @@ export function notices(state: DecorState): Notice[] {
 export function isNoteworthy(m: MemberView): boolean {
   const target = m.decision.target;
   const on = m.state === "on";
-  if (!m.exists || m.execution === "failed" || m.state === "unavailable") return true;
+  if (!m.exists || m.execution === "failed" || isOffline(m)) return true;
   if (m.override || m.temporary) return true;
   if (m.decision.code === "away" || m.decision.code === "early_off_present") return true;
   return target !== null && target !== on;
@@ -134,11 +135,47 @@ export function byOccasion(state: DecorState): { occasion: string; groups: Group
   return order.map((occasion) => ({ occasion, groups: map.get(occasion) ?? [] }));
 }
 
+export interface TemporaryLine {
+  state: boolean;
+  until: string;
+  memberIds: string[];
+  /** Gilt für alle vorhandenen Geräte der Gruppe. */
+  all: boolean;
+  /** Die Automatik steuert diese Geräte gerade nicht: Danach gilt wieder der Zustand davor, nicht der Plan. */
+  held: boolean;
+}
+
+/** Gleicher Zustand und gleiches Ende (auf die Minute). */
+const temporaryKey = (x: TemporaryView): string => `${x.state}:${Math.floor(Date.parse(x.until) / 60_000)}`;
+
+/** Gilt für alle vorhandenen Geräte derselbe „Vorübergehend“-Befehl? */
+export function sameTemporary(g: GroupView): boolean {
+  const keys = new Set(g.members.filter((m) => m.exists).map((m) => m.temporary && temporaryKey(m.temporary)));
+  return keys.size === 1 && !keys.has(null);
+}
+
+/** Laufende „Vorübergehend“-Befehle einer Gruppe, je Zustand, Endzeit (auf die Minute) und Steuerung eine Zeile. */
+export function temporaryLines(g: GroupView): TemporaryLine[] {
+  const lines = new Map<string, TemporaryLine>();
+  const members = g.members.filter((m) => m.exists);
+  for (const { id, subgroup_id: part, temporary: x } of members) {
+    if (!x) continue;
+    // Steuert die Automatik mindestens ein Gerät (hold leer), kann nur noch die Untergruppe pausiert sein
+    const held = g.automation.hold !== null || (part !== null && g.automation.subgroups[part] === false);
+    const key = `${temporaryKey(x)}:${held}`;
+    const line = lines.get(key) ?? { state: x.state, until: x.until, memberIds: [], all: false, held };
+    line.memberIds.push(id);
+    line.all = line.memberIds.length === members.length;
+    lines.set(key, line);
+  }
+  return [...lines.values()].sort((a, b) => Date.parse(a.until) - Date.parse(b.until));
+}
+
 export function groupCounts(g: GroupView): { on: number; total: number; unreachable: number } {
   return {
     total: g.members.length,
-    on: g.members.filter((m) => m.state === "on").length,
-    unreachable: g.members.filter((m) => m.state === "unavailable" || !m.exists).length,
+    on: g.members.filter(isOn).length,
+    unreachable: g.members.filter((m) => !m.exists || isOffline(m)).length,
   };
 }
 

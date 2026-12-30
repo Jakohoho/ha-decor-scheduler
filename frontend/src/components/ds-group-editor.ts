@@ -10,8 +10,9 @@ import { pruneLightProfiles } from "./ds-light-profiles";
 import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { DevicePick } from "./ds-device-picker";
-import type { DsTimedSheet, TimedConfirm } from "./ds-timed";
-import { displayName, isAutomationActive } from "../derive";
+import type { TimedConfirm } from "./ds-timed";
+import { displayName, groupCounts } from "../derive";
+import { isOn } from "../overview";
 import { fmtOffset, fmtTime } from "../format";
 import { OCCASIONS } from "../icons";
 import { shared } from "../styles";
@@ -89,8 +90,6 @@ export class DsGroupEditor extends DsBase {
       @media (max-width: 640px) {
         .top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 4px; }
         .top h1 { font-size: 1.25rem; text-align: center; }
-        .top .auto { grid-row: 2; grid-column: 2 / -1; justify-self: end; }
-        .top > button:last-child { grid-column: 3; grid-row: 1; }
       }
       .summary-text { margin-top: 3px; }
       .cols {
@@ -250,17 +249,6 @@ export class DsGroupEditor extends DsBase {
         font-weight: 600;
         font-size: 0.8125rem;
       }
-      .cb {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        min-height: 48px;
-      }
-      .cb input {
-        width: 24px;
-        height: 24px;
-        flex: none;
-      }
       .lock {
         opacity: 0.6;
       }
@@ -289,8 +277,8 @@ export class DsGroupEditor extends DsBase {
   @state() private namesDialog: { names: { member_id: string; entity_id: string; decor_name: string }[]; scope: NamesScope; busy: boolean } | null = null;
   @state() private textDialog = "";
   @state() private remoteChanged = false;
-  /** Offenes Blatt „Vorübergehend“/„Pause“ (Gruppe oder Untergruppe). */
-  @state() private timed: { kind: "temporary" | "pause"; subgroupId?: string; heading: string; initialState: boolean } | null = null;
+  /** Offenes Blatt „Vorübergehend“ für eine Untergruppe. */
+  @state() private timed: { subgroupId: string; heading: string; initialState: boolean } | null = null;
   groupId = "";
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
@@ -566,7 +554,7 @@ export class DsGroupEditor extends DsBase {
     if (live) {
       // gespeichertes Gerät: Abgabe mit Rückfrage „jetzt ausschalten?“
       const before = this.beforeImmediate();
-      const ok = await this.ctx.release({ kind: "remove-member", groupId: this.groupId, memberId: m.id, name: displayName(live), devicesOn: live.state === "on" ? 1 : 0 });
+      const ok = await this.ctx.release({ kind: "remove-member", groupId: this.groupId, memberId: m.id, name: displayName(live), devicesOn: isOn(live) ? 1 : 0 });
       if (!ok) return;
       await this.syncSaved(
         (doc) => {
@@ -1004,13 +992,13 @@ export class DsGroupEditor extends DsBase {
     if (!live.length) return nothing;
     const scope = { group_id: this.groupId, subgroup_id: s.id };
     const name = s.name || t("editor.subgroup_unnamed");
-    const on = live.filter((m) => m.state === "on").length;
+    const on = live.filter(isOn).length;
     return html`<div class="stack" style="gap:6px" data-subgroup-switch=${s.id}>
       <span class="small muted wrap">${t("editor.subgroup_switch", { on, total: live.length })}</span>
       <div class="seg">
         <button class="btn chip" data-action="sub-on" @click=${() => void this.ctx.run(api.commandSwitch({ ...scope, state: true }), t("toast.switched_on"))}>${t("device.turn_on")}</button>
         <button class="btn chip" data-action="sub-off" @click=${() => void this.ctx.run(api.commandSwitch({ ...scope, state: false }), t("toast.switched_off"))}>${t("device.turn_off")}</button>
-        <button class="btn chip" data-action="sub-temporary" @click=${() => (this.timed = { kind: "temporary", subgroupId: s.id, heading: t("timed.temporary_title", { name }), initialState: on === 0 })}>${t("timed.temporary_btn")}</button>
+        <button class="btn chip" data-action="sub-temporary" @click=${() => (this.timed = { subgroupId: s.id, heading: t("timed.temporary_title", { name }), initialState: on === 0 })}>${t("timed.temporary_btn")}</button>
         ${live.some((m) => m.override || m.temporary)
           ? html`<button class="btn chip" data-action="sub-clear" @click=${() => void this.ctx.run(api.commandClear(scope), t("toast.cleared"))}>${icon("hand", true)}${t("device.clear")}</button>`
           : nothing}
@@ -1122,18 +1110,11 @@ export class DsGroupEditor extends DsBase {
   }
 
   private async confirmTimed(e: CustomEvent<TimedConfirm>): Promise<void> {
-    const sheet = e.target as DsTimedSheet;
     const cur = this.timed;
     if (!cur) return;
     const { api, t } = this.ctx;
-    const scope = { group_id: this.groupId, ...(cur.subgroupId ? { subgroup_id: cur.subgroupId } : {}) };
-    const call =
-      cur.kind === "pause"
-        ? api.commandPause({ group_id: this.groupId, ...e.detail.params })
-        : api.commandTemporary({ ...scope, state: e.detail.state, ...e.detail.params });
-    const ok = await this.ctx.run(call.then(() => true), t(cur.kind === "pause" ? "toast.paused" : "toast.temporary"));
-    if (ok) sheet.close();
-    else sheet.failed();
+    const call = api.commandTemporary({ group_id: this.groupId, subgroup_id: cur.subgroupId, state: e.detail.state, ...e.detail.params });
+    e.detail.done(!!(await this.ctx.run(call.then(() => true), t("toast.temporary"))));
   }
 
   private async showText(): Promise<void> {
@@ -1162,24 +1143,22 @@ export class DsGroupEditor extends DsBase {
   }
 
   protected render(): unknown {
-    const { t, state: st } = this.ctx;
+    const { t } = this.ctx;
     const g = this.view();
     const d = this.draft;
     if (!g || !d) {
       return html`<div class="page"><button class="btn" @click=${() => this.ctx.go({ view: "groups" })}>${icon("back")}${t("common.back")}</button><p class="muted">${t("editor.not_found")}</p></div>`;
     }
     const dirty = this.isDirty();
-    const auto = isAutomationActive(g.automation, st.now);
     const errors = this.report?.errors ?? [];
     const affected = this.report?.affected ?? [];
     return html`<div class="page">
       <div class="top">
         <button class="icon-btn" aria-label=${t("common.back")} @click=${() => this.ctx.go({ view: "groups" })}>${icon("back")}</button>
         <h1 class="grow wrap">${d.name || t("editor.unnamed")}</h1>
-        <label class="auto row" style="gap:4px"><span class="switch"><input type="checkbox" role="switch" .checked=${live(auto)} aria-label=${t("group.automation_of", { name: g.name })} @change=${async (e: Event) => { await this.ctx.run(this.ctx.api.commandAutomation(g.id, (e.target as HTMLInputElement).checked)); this.requestUpdate(); }} /></span><span class="small">${t("group.automation")}</span></label>
         <button class="icon-btn" aria-label=${t("group.more", { name: g.name })} @click=${() => (this.moreOpen = true)}>${icon("more")}</button>
       </div>
-      <p class="muted small wrap">${t(`status.${g.status}`)} · ${t("group.count_on", { on: g.members.filter((m) => m.state === "on").length, total: g.members.length })}</p>
+      <p class="muted small wrap">${t(`status.${g.status}`)} · ${t("group.count_on", { on: groupCounts(g).on, total: g.members.length })}</p>
       ${this.remoteChanged ? html`<div class="banner">${icon("alert")}<span class="grow wrap">${t("editor.remote_changed")}</span><button class="btn" @click=${() => this.discard()}>${t("editor.reload")}</button></div>` : nothing}
       ${this.identityBlock(g, d)}
       <div class="cols">
@@ -1203,13 +1182,12 @@ export class DsGroupEditor extends DsBase {
         : nothing}
     </div>
     ${this.renderPicker(d)} ${this.renderMore(g)}
-    <ds-timed-sheet .ctx=${this.ctx} kind=${this.timed?.kind ?? "temporary"} ?open=${!!this.timed} .initialState=${this.timed?.initialState ?? true} heading=${this.timed?.heading ?? ""}
+    <ds-timed-sheet .ctx=${this.ctx} ?open=${!!this.timed} .initialState=${this.timed?.initialState ?? true} heading=${this.timed?.heading ?? ""}
       @timed-closed=${() => (this.timed = null)} @timed-confirm=${(e: CustomEvent<TimedConfirm>) => void this.confirmTimed(e)}></ds-timed-sheet>
     ${this.renderNames()} ${this.renderTemplateAsk()}
     <ds-sheet id="text" ?open=${!!this.textDialog} heading=${t("editor.as_text")} closeLabel=${t("common.close")} @sheet-closed=${() => (this.textDialog = "")}>
       <pre class="wrap" style="white-space:pre-wrap;margin:0;font:inherit">${this.textDialog}</pre>
-    </ds-sheet>
-    ${st.revision ? nothing : nothing}`;
+    </ds-sheet>`;
   }
 
   private async duplicate(g: GroupView): Promise<void> {
@@ -1227,19 +1205,12 @@ export class DsGroupEditor extends DsBase {
       this.shadowRoot?.querySelector<HTMLElementTagNameMap["ds-sheet"]>("#more")?.close();
       setTimeout(fn, 320);
     };
-    const on = g.members.filter((m) => m.state === "on").length;
+    const { on } = groupCounts(g);
     return html`<ds-sheet id="more" ?open=${this.moreOpen} heading=${g.name} closeLabel=${t("common.close")} @sheet-closed=${() => (this.moreOpen = false)}>
       <div class="stack">
         <button class="btn" @click=${act(() => void this.showText())}>${icon("list")}${t("editor.as_text")}</button>
         <button class="btn" @click=${act(() => void this.resetNames({ kind: "group" }))}>${t("editor.names_reset")}</button>
         ${g.members.some((m) => m.override || m.temporary) ? html`<button class="btn" @click=${act(() => void this.ctx.run(this.ctx.api.commandClear({ group_id: g.id }), t("toast.cleared")))}>${icon("hand", true)}${t("editor.clear_all")}</button>` : nothing}
-        <div class="small muted">${t("editor.switch_now")}</div>
-        <div class="seg">
-          <button class="btn chip" @click=${act(() => void this.ctx.run(this.ctx.api.commandSwitch({ group_id: g.id, state: true }), t("toast.switched_on")))}>${t("device.turn_on")}</button>
-          <button class="btn chip" @click=${act(() => void this.ctx.run(this.ctx.api.commandSwitch({ group_id: g.id, state: false }), t("toast.switched_off")))}>${t("device.turn_off")}</button>
-        </div>
-        <button class="btn" data-action="temporary" @click=${act(() => (this.timed = { kind: "temporary", heading: t("timed.temporary_title", { name: g.name }), initialState: on === 0 }))}>${icon("clock")}${t("timed.temporary_btn")}</button>
-        <button class="btn" data-action="pause" @click=${act(() => (this.timed = { kind: "pause", heading: t("timed.pause_title", { name: g.name }), initialState: true }))}>${icon("pause")}${t("timed.pause_btn")}</button>
         <button class="btn" ?disabled=${this.isDirty()} @click=${act(() => void this.duplicate(g))}>${icon("copy")}${t("group.duplicate")}</button>
         <button class="btn" ?disabled=${this.isDirty()} @click=${act(() => void this.saveTemplate(g))}>${icon("list")}${t("group.save_template")}</button>
         <button class="btn" @click=${act(() => this.ctx.release({ kind: "archive", groupId: g.id, name: g.name, devicesOn: on }))}>${icon("archive")}${t("group.archive")}</button>

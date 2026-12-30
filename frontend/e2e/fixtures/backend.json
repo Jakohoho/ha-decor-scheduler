@@ -1048,6 +1048,7 @@
    "flur": {
     "automation": {
      "enabled": false,
+     "hold": "paused",
      "paused_until": null,
      "subgroups": {}
     },
@@ -1180,6 +1181,7 @@
    "stube": {
     "automation": {
      "enabled": true,
+     "hold": null,
      "paused_until": null,
      "subgroups": {
       "balkon": true

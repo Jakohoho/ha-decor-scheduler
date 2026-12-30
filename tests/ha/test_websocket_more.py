@@ -386,3 +386,52 @@ async def test_registry_rename_after_move_is_searchable(hass: HomeAssistant, rt:
     hits = (await ok(call, "device/search", query="Polarlicht"))["results"]
     assert [r["entity_id"] for r in hits] == ["light.neu"]
     assert [(a["group_id"], a["member_id"]) for a in hits[0]["assignments"]] == [("plain", moved["member_id"])]
+
+
+async def test_automation_hold_says_why_nothing_is_controlled(rt: Any, call: Call, freezer: Any) -> None:
+    async def hold(gid: str) -> str | None:
+        return (await ok(call, "state"))["groups"][gid]["automation"]["hold"]
+
+    assert (await hold("rich"), await hold("plain")) == (None, None)
+
+    # Eine pausierte Untergruppe hält die Gruppe nicht an, solange der Hauptteil gesteuert wird
+    await ok(call, "command/automation", group_id="rich", enabled=False, subgroup_id="s1")
+    assert await hold("rich") is None
+    await ok(call, "member/set", group_id="rich", member_id="m0", subgroup_id="s1")
+    assert await hold("rich") == "subgroup_paused"  # jetzt stecken alle Geräte in der pausierten Untergruppe
+    await ok(call, "command/automation", group_id="rich", enabled=True, subgroup_id="s1")
+    assert await hold("rich") is None
+
+    # Vorübergehend und Handbetrieb überschreiben die Automatik, halten sie aber nicht an
+    await ok(call, "command/temporary", group_id="plain", state=True, duration_s=3600)
+    assert await hold("plain") is None
+    await ok(call, "command/pause", group_id="plain", duration_s=3600)
+    assert await hold("plain") == "paused_until"
+    await ok(call, "command/automation", group_id="plain", enabled=False)
+    assert await hold("plain") == "paused"
+    await ok(call, "command/master", enabled=False)
+    assert (await hold("rich"), await hold("plain")) == ("master_off", "master_off")
+    await ok(call, "command/master", enabled=True)
+    assert (await hold("rich"), await hold("plain")) == (None, "paused")
+
+    freezer.move_to(at(12, day=11).replace(year=2027, month=2))  # Saison endet am 06.01.
+    assert await hold("rich") == "off_season"
+    await ok(call, "command/automation", group_id="rich", enabled=False, subgroup_id="s1")
+    assert await hold("rich") == "off_season"  # der Grund, der für alle gilt, unabhängig von der Reihenfolge der Geräte
+
+
+async def test_automation_hold_ignores_missing_devices(rt: Any, call: Call) -> None:
+    """Das fehlende Gerät des Hauptteils steuert niemand, das vorhandene steckt in der pausierten Untergruppe."""
+    await ok(call, "command/automation", group_id="rich", enabled=False, subgroup_id="s1")
+    rt.engine.set_device("light.a", None, exists=False)
+    group = (await ok(call, "state"))["groups"]["rich"]
+    assert [m["decision"]["code"] for m in group["members"]] == ["missing", "not_controlled"]
+    assert group["automation"]["hold"] == "subgroup_paused"
+
+
+async def test_automation_hold_of_an_empty_group(rt: Any, call: Call) -> None:
+    created = await ok(call, "group/create", name="Leer", occasion="winter")
+    group = (await ok(call, "state"))["groups"][created["group_id"]]
+    assert group["members"] == [] and group["automation"]["hold"] is None
+    await ok(call, "command/automation", group_id=created["group_id"], enabled=False)
+    assert (await ok(call, "state"))["groups"][created["group_id"]]["automation"]["hold"] == "paused"

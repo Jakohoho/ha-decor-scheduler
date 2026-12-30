@@ -200,7 +200,13 @@ export interface GroupView {
   occasion: string;
   revision: number;
   status: GroupStatus;
-  automation: { enabled: boolean; paused_until: string | null; subgroups: Record<string, boolean> };
+  automation: {
+    enabled: boolean;
+    paused_until: string | null;
+    subgroups: Record<string, boolean>;
+    /** Warum die Automatik gerade kein Gerät steuert: master_off, paused, paused_until, subgroup_paused, off_season; sonst null. */
+    hold: string | null;
+  };
   next_switch: string | null;
   last_switch: string | null;
   in_window: boolean;

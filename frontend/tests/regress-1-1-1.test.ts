@@ -330,7 +330,7 @@ function makeGroupView(doc: GroupDoc, revision = 1): GroupView {
     occasion: doc.occasion,
     revision,
     status: "on_schedule",
-    automation: { enabled: true, paused_until: null, subgroups: { balkon: true, flur: true } },
+    automation: { enabled: true, paused_until: null, subgroups: { balkon: true, flur: true }, hold: null },
     next_switch: null,
     last_switch: null,
     in_window: true,
@@ -479,10 +479,12 @@ describe("F2: Verlaufsfilter Nur Konfigurationsänderungen", () => {
     await (hist as unknown as { load(): Promise<void> }).load();
     expect(reqs).toHaveLength(1);
 
-    // Filter „Nur Konfigurationsänderungen“ einschalten
-    const cfgBtn = (): ButtonMatch | undefined => collectButtons(render()).find((b) => b.text === hist.ctx.t("history.config_only"));
-    const devBtn = (): ButtonMatch | undefined => collectButtons(render()).find((b) => b.text === hist.ctx.t("history.only_deviations"));
-    cfgBtn()?.onClick?.();
+    // Filterblatt öffnen, „Nur Konfigurationsänderungen“ anhaken
+    (hist as unknown as { filterOpen: boolean }).filterOpen = true;
+    const devBox = (): InputMatch | undefined => collectInputs(render())[0];
+    const cfgBox = (): InputMatch | undefined => collectInputs(render())[1];
+    const tick = (box: InputMatch | undefined): unknown => box?.onChange?.({ target: { checked: true } } as unknown as Event);
+    tick(cfgBox());
     await flush();
 
     expect(reqs).toHaveLength(2);
@@ -491,22 +493,22 @@ describe("F2: Verlaufsfilter Nur Konfigurationsänderungen", () => {
     expect(renderText(render())).toContain(hist.ctx.t("hist.action.group_update"));
 
     // Jetzt „Nur Abweichungen“ einschalten → muss configOnly abschalten
-    devBtn()?.onClick?.();
+    tick(devBox());
     await flush();
     expect(reqs).toHaveLength(3);
     expect(reqs[2]).toMatchObject({ only_deviations: true });
     expect(reqs[2]?.["config_only"]).toBeUndefined();
-    expect(cfgBtn()?.attrs["aria-pressed"]).toBe(false);
-    expect(devBtn()?.attrs["aria-pressed"]).toBe(true);
+    expect(cfgBox()?.attrs[".checked"]).toBe(false);
+    expect(devBox()?.attrs[".checked"]).toBe(true);
 
     // Zurück zu „Nur Konfigurationsänderungen“ → muss onlyDev abschalten
-    cfgBtn()?.onClick?.();
+    tick(cfgBox());
     await flush();
     expect(reqs).toHaveLength(4);
     expect(reqs[3]).toMatchObject({ config_only: true });
     expect(reqs[3]?.["only_deviations"]).toBeUndefined();
-    expect(cfgBtn()?.attrs["aria-pressed"]).toBe(true);
-    expect(devBtn()?.attrs["aria-pressed"]).toBe(false);
+    expect(cfgBox()?.attrs[".checked"]).toBe(true);
+    expect(devBox()?.attrs[".checked"]).toBe(false);
   });
 
   it("F2: ältere, verspätete Antwort überschreibt die neuere nicht", async () => {
@@ -523,7 +525,8 @@ describe("F2: Verlaufsfilter Nur Konfigurationsänderungen", () => {
     // 1. Anfrage (langsam, normaler Verlauf)
     const p1 = (hist as unknown as { load(): Promise<void> }).load();
     // 2. Anfrage (schnell, config_only)
-    collectButtons(render()).find((b) => b.text === hist.ctx.t("history.config_only"))?.onClick?.();
+    (hist as unknown as { filterOpen: boolean }).filterOpen = true;
+    collectInputs(render())[1]?.onChange?.({ target: { checked: true } } as unknown as Event);
     expect(resolvers).toHaveLength(2);
 
     // Zweite Antwort trifft zuerst ein
@@ -811,12 +814,12 @@ describe("F6: Diesen Stand wiederherstellen warnt und nutzt Trockenlauf-Revision
 });
 
 describe("F7: Pause mit Ende zeigt Automatik als aus", () => {
-  it("F7: Gruppenkarte und Editor nutzen state.now für paused_until, binden live() und senden command/automation enabled true", async () => {
+  it("F7: Gruppenkarte nutzt state.now für paused_until, bindet live() und sendet command/automation enabled true", async () => {
     const calls: { id: string; enabled: boolean }[] = [];
     // Zeitstempel bewusst in der Vergangenheit bzgl. Browser-Uhr, aber paused_until liegt nach state.now
     const g = makeGroupView(makeGroupDoc());
     g.status = "paused";
-    g.automation = { enabled: true, paused_until: "2020-01-01T12:00:00Z", subgroups: {} };
+    g.automation = { enabled: true, paused_until: "2020-01-01T12:00:00Z", subgroups: {}, hold: "paused_until" };
     const st = makeState(g);
     st.now = "2020-01-01T10:00:00Z";
     const apiMock: Partial<Api> = {
@@ -834,22 +837,17 @@ describe("F7: Pause mit Ende zeigt Automatik als aus", () => {
     expect(cardSwitch?.attrs[".checked"]).toBe(false);
     expect(isLiveBinding(cardSwitch?.rawAttrs[".checked"])).toBe(true);
     const cardText = renderText(groupsRender);
-    expect(cardText).toContain(`${groupsEl.ctx.t("group.automation")} · ${groupsEl.ctx.t("group.automation_paused")}`);
+    expect(cardText).toContain(`${groupsEl.ctx.t("group.automation")} ${groupsEl.ctx.t("group.automation_paused")}`);
     cardSwitch?.onChange?.({ target: { checked: true } } as unknown as Event);
     await flush();
     expect(calls[0]).toEqual({ id: "stube", enabled: true });
 
-    // Editor (ds-group-editor)
+    // Der Editor hat seit 1.2.0 keinen eigenen Schalter für die Gruppen-Automatik
     const editor = new DsGroupEditor();
     editor.ctx = makeCtx(st, apiMock);
     editor.setGroup("stube");
     const edRender = (editor as unknown as { render(): TemplateResult }).render();
-    const edSwitch = collectInputs(edRender).find((x) => x.attrs["aria-label"] === editor.ctx.t("group.automation_of", { name: g.name }));
-    expect(edSwitch?.attrs[".checked"]).toBe(false);
-    expect(isLiveBinding(edSwitch?.rawAttrs[".checked"])).toBe(true);
-    edSwitch?.onChange?.({ target: { checked: true } } as unknown as Event);
-    await flush();
-    expect(calls[1]).toEqual({ id: "stube", enabled: true });
+    expect(collectInputs(edRender).some((x) => x.attrs["aria-label"] === editor.ctx.t("group.automation_of", { name: g.name }))).toBe(false);
 
     // Sobald state.now die Pause erreicht/überschreitet, ist der Schalter wieder an
     st.now = "2020-01-01T12:00:00Z";

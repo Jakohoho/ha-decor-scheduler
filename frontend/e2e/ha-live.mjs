@@ -126,15 +126,18 @@ await guard("Navigation und Bedienung (Pixel 7)", async () => {
   const text = await page.locator("ds-overview").first().evaluate((el) => window.__deepText(el));
   check(/Haus A außen/.test(text) && /Haus B Fenster/.test(text), "Übersicht zeigt die Gruppen beider Häuser");
   const overview = page.locator("ds-overview");
-  await overview.locator(".calendar summary").click();
+  await overview.locator('.page-head [data-action="day"]').click();
   const date = overview.locator('input[type="date"]');
   const today = await date.inputValue();
   const day = new Date(Date.parse(today) + 2 * 86400000).toISOString().slice(0, 10);
   await date.fill(day);
-  await overview.getByText(/nur Planung/).waitFor();
+  await overview.locator('.page-head [data-action="day"]').getByText(/nur Planung/).waitFor();
   await overview.locator("ds-timebar").first().waitFor();
   check(await date.inputValue() === day && (await overview.locator("ds-timebar .now").count()) === 0, "Übermorgen zeigt den Grundzeitplan ohne Jetzt-Linie");
   await overview.getByRole("button", { name: "Heute", exact: true }).click();
+  await page.goBack();
+  await page.waitForTimeout(600);
+  check((await overview.locator("ds-sheet#day[open]").count()) === 0, "Zurück-Taste schließt die Tagesauswahl");
   for (const [view, re] of [["groups", /Gruppen/], ["search", /Gerät/], ["history", /Verlauf/], ["overview", /Übersicht/]]) {
     await page.locator(`nav.bottom button[data-tour="nav-${view}"]`).click();
     await page.waitForTimeout(600);
@@ -147,12 +150,37 @@ await guard("Navigation und Bedienung (Pixel 7)", async () => {
   await page.locator("nav.bottom button[data-tour=\"nav-overview\"]").click();
   await page.waitForTimeout(600);
 
-  // Unauffällige Geräte stehen in der Gruppe, nicht einzeln in der Übersicht.
-  await page.locator('nav.bottom button[data-tour="nav-groups"]').click();
-  const house = page.locator('ds-groups section[aria-label="Haus A außen"]');
-  const devices = house.locator("details.controls");
-  await devices.locator("summary").click();
-  await devices.getByRole("button", { name: /Stern Haustür/ }).click();
+  // Übersicht gegen echtes Backend: Gruppe vorübergehend schalten und zurück, danach ohne Automatik nur an/aus
+  const start = await ws((call) => call("decor_scheduler/state"));
+  const gid = start.group_order.find((g) => start.groups[g].name === "Haus B Stern");
+  const over = page.locator(`ds-overview [data-group="${gid}"]`);
+  const manual = over.locator(".group-switch").getByRole("switch");
+  const group = async () => (await ws((call) => call("decor_scheduler/state"))).groups[gid];
+  const was = await manual.isChecked();
+  await manual.click();
+  await page.locator("ds-overview ds-timed-sheet [data-timed-confirm]").click();
+  await over.locator('[data-control="temporary"]').waitFor();
+  await page.waitForTimeout(3000);
+  const temp = await group();
+  check(temp.members.every((m) => m.temporary?.state === !was) && (await manual.isChecked()) === !was, "Gruppe vorübergehend geschaltet, Schalter folgt dem echten Gerät");
+  check(/Automatik überschrieben bis/.test(await over.locator('[data-control="temporary"]').innerText()), "Hinweis nennt das Ende");
+  await over.locator('[data-action="clear"]').click();
+  await over.locator('[data-control="temporary"]').waitFor({ state: "detached" });
+  check((await group()).members.every((m) => !m.temporary && !m.override), "Zurück zur Automatik beendet es im Backend");
+  await ws((call) => call("decor_scheduler/command/automation", { group_id: gid, enabled: false }));
+  await over.locator('[data-control="hold"]').waitFor();
+  const off = await manual.isChecked();
+  await manual.click();
+  await page.waitForTimeout(3000);
+  const plain = await group();
+  check(plain.automation.hold === "paused" && plain.members.every((m) => m.state === (off ? "off" : "on") && !m.temporary && !m.override), "Ohne Automatik schaltet der Schalter direkt, ohne Endzeit");
+  await ws((call) => call("decor_scheduler/command/automation", { group_id: gid, enabled: true }));
+  await over.locator('[data-control="hold"]').waitFor({ state: "detached" });
+
+  // Unauffällige Geräte findet die Suche
+  await page.locator('nav.bottom button[data-tour="nav-search"]').click();
+  await page.locator('ds-search input[type="search"]').fill("Stern Haustür");
+  await page.locator("ds-search .hitmain").filter({ hasText: "Stern Haustür" }).first().click();
   await page.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]", { timeout: 8000 });
   const sheet = await page.locator("ds-device-sheet").evaluate((el) => window.__deepText(el));
   check(/Stern Haustür/.test(sheet) && /switch\.a_stern_haustuer/.test(sheet), "Gerätedetails mit Name und Entität");
@@ -160,13 +188,12 @@ await guard("Navigation und Bedienung (Pixel 7)", async () => {
   await page.goBack();
   await page.waitForTimeout(600);
   check((await page.locator("ds-device-sheet ds-sheet[open]").count()) === 0, "Zurück-Taste schließt das Blatt");
-  check(/\/decor-scheduler\/groups(?:[?#]|$)/.test(page.url()), "Nach dem Schließen bleibt der Gruppentab offen", page.url());
+  check(/\/decor-scheduler\/search(?:[?#]|$)/.test(page.url()), "Nach dem Schließen bleibt die Suche offen", page.url());
+  await page.locator('nav.bottom button[data-tour="nav-groups"]').click();
 
   // Automatik-Schalter gegen echtes Backend
-  const before = await ws((call) => call("decor_scheduler/state"));
-  const gid = before.group_order.find((g) => before.groups[g].name === "Haus B Stern");
   const stern = page.locator("ds-groups").locator(`[data-group="${gid}"]`);
-  await stern.locator("details.controls > summary").click();
+  await stern.waitFor();
   const sw = stern.getByRole("switch", { name: "Automatik von Haus B Stern" });
   if (await sw.count()) {
     await sw.click();

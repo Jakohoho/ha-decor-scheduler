@@ -25,8 +25,14 @@ export function groupPlanSpans(days: PreviewDay[], day: string, fmt: FormatCtx):
   return merged;
 }
 
+/** Vorhanden, aber ohne gültigen Zustand (auch: in HA registriert, aber noch nicht geladen). Lässt sich nicht schalten. */
 export function isOffline(member: MemberView): boolean {
-  return member.exists && (member.state === "unavailable" || member.state === "unknown");
+  return member.exists && member.state !== "on" && member.state !== "off";
+}
+
+/** Eingeschaltet und wirklich dieses Gerät (`exists` ist auch bei einem unbestätigten Austauschgerät falsch). */
+export function isOn(member: MemberView): boolean {
+  return member.state === "on" && member.exists !== false;
 }
 
 export function hasPresence(g: GroupView): boolean {

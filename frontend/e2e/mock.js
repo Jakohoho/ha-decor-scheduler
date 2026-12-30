@@ -123,7 +123,7 @@ export function createMock(fixture, opts = {}) {
         occasion: a.occasion,
         revision: 1,
         config: structuredClone(a.config),
-        automation: { enabled: m.automation_on !== false, paused_until: null, subgroups: {} },
+        automation: { enabled: m.automation_on !== false, paused_until: null, subgroups: {}, hold: m.automation_on !== false ? null : "paused" },
         members: a.members.map((x, i) => ({ ...proto, ...x, order: i, name: x.entity_id, exists: known.has(x.entity_id), state: "off", override: null, temporary: null, execution: null })),
       };
       state.group_order.push(a.id);
@@ -136,7 +136,39 @@ export function createMock(fixture, opts = {}) {
       const g = state.groups[m.group_id];
       const hit = g.members.filter((x) => (m.member_ids ? m.member_ids.includes(x.id) : m.subgroup_id ? x.subgroup_id === m.subgroup_id : true) && x.exists && x.state !== "unavailable");
       const echo = opts.echoMs ?? 0;
+      for (const x of g.members) if (hit.includes(x)) x.temporary = null; // neuester Befehl gilt
       if (echo >= 0) setTimeout(() => { for (const x of hit) x.state = m.state ? "on" : "off"; bump(g); }, echo);
+      return null;
+    },
+    "command/temporary": (m) => {
+      // wie die Engine: gilt für alle vorhandenen Geräte des Umfangs, auch für gerade nicht erreichbare
+      const g = state.groups[m.group_id];
+      const until = m.until ?? new Date(Math.max(Date.now(), Date.parse(state.now)) + m.duration_s * 1000).toISOString();
+      const hit = g.members.filter((x) => (m.member_ids ? m.member_ids.includes(x.id) : m.subgroup_id ? x.subgroup_id === m.subgroup_id : true) && x.exists);
+      for (const x of hit) {
+        x.temporary = { state: m.state, until, user_id: "u-admin", restore: x.temporary?.restore ?? x.state === "on" };
+        x.override = null;
+        x.decision = { target: m.state, stage: 2, code: "temporary", until, notes: [], extra: {} };
+      }
+      bump(g);
+      const echo = opts.echoMs ?? 0;
+      if (echo >= 0) setTimeout(() => { for (const x of hit) if (x.state !== "unavailable") x.state = m.state ? "on" : "off"; bump(g); }, echo);
+      return null;
+    },
+    "command/clear_override": (m) => {
+      const g = state.groups[m.group_id];
+      for (const x of g.members.filter((y) => (m.member_ids ? m.member_ids.includes(y.id) : true))) {
+        if (x.temporary) x.decision = { target: true, stage: 8, code: "on_schedule", until: null, notes: [], extra: {} };
+        x.temporary = x.override = null;
+      }
+      bump(g);
+      return null;
+    },
+    "command/automation": (m) => {
+      const g = state.groups[m.group_id];
+      if (m.subgroup_id) g.automation.subgroups[m.subgroup_id] = m.enabled;
+      else g.automation = { ...g.automation, enabled: m.enabled, paused_until: null, hold: m.enabled ? null : "paused" };
+      bump(g);
       return null;
     },
     "group/text": () => ({ text: "Weihnachten Stube\n  Abend 15:25–01:00" }),

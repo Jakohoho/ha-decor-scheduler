@@ -3,22 +3,19 @@ import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { DsBase } from "./base";
 import { icon } from "./icon";
-import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
 import "./ds-sheet";
-import "./ds-timed";
 import "./ds-device-picker";
 import type { DevicePick } from "./ds-device-picker";
 import { conflictKey, normalizeCheck, otherMember, restorePlan, type MissingAction, type RestoreCheck, type RestoreConflict } from "../restore";
-import type { DsTimedSheet, TimedConfirm } from "./ds-timed";
-import { byOccasion, displayName, groupCounts, isAutomationActive } from "../derive";
-import { OCCASION_ICONS } from "../icons";
-import { fmtDate, fmtWhen } from "../format";
+import { groupSwitch, occasionHead } from "./group-parts";
+import { byOccasion, groupCounts, isAutomationActive } from "../derive";
+import { fmtDate, fmtTime } from "../format";
 import { STATUS_TONE } from "../reasons";
 import { shared } from "../styles";
 import type { ArchivedView, GroupView } from "../types";
 
-/** Bereich Gruppen (Entwurf A): nach Anlass, Saison beenden/starten, Archiv, „+ Gruppe“. */
+/** Bereich Gruppen: nach Anlass, je Gruppe Automatik an/aus und der Weg in den Editor; Saison, Archiv, „+ Gruppe“. */
 @customElement("ds-groups")
 export class DsGroups extends DsBase {
   static styles = [
@@ -35,58 +32,34 @@ export class DsGroups extends DsBase {
         max-width: 960px;
         margin: 0 auto;
       }
-      .occ {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        padding-top: 6px;
-      }
-      .occ .grow {
-        min-width: 9rem;
-      }
       .season {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         margin-inline-start: auto;
-        color: var(--ds-text2);
-        font-size: 0.875rem;
-        max-width: 100%;
       }
-      .season[open] {
-        flex-basis: 100%;
-      }
-      .season-actions {
-        padding-bottom: 6px;
-      }
-      .season-end {
-        text-align: start;
-        padding-block: 6px;
-      }
-      .occ .ic {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        background: var(--ds-accent-soft);
-        color: var(--ds-accent);
-        display: grid;
-        place-items: center;
-        flex: none;
+      .season .btn {
+        padding: 4px 12px;
       }
       .group-head {
         display: flex;
         align-items: center;
-        gap: 8px 12px;
+        gap: 8px;
         padding: 10px 16px;
       }
-      .group-main {
+      button.group-main {
         flex: 1 1 10rem;
         min-width: 0;
-        text-align: start;
+        min-height: 48px;
+        display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 6px;
         padding: 6px 0;
+        border: 0;
+        border-radius: 9px;
         background: transparent;
-        border-color: transparent;
+        text-align: start;
       }
       .group-accent {
         font-weight: 700;
@@ -95,80 +68,11 @@ export class DsGroups extends DsBase {
       .group-title {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
         max-width: 100%;
-      }
-      .group-switch {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-      }
-      .group-switch.manual {
-        flex-direction: column;
-        flex: none;
-        gap: 6px;
-        font-size: 0.75rem;
-        color: var(--ds-text2);
-      }
-      .manual .switch {
-        width: 68px;
-      }
-      .manual .switch input {
-        width: 64px;
-        height: 44px;
-        border-radius: 22px;
-      }
-      .manual .switch input::after {
-        top: 6px;
-        width: 32px;
-        height: 32px;
-        left: 6px;
-      }
-      .manual .switch input:checked::after {
-        transform: translateX(20px);
-      }
-      .controls {
-        border-top: 1px solid var(--ds-line);
-        padding: 0 14px;
-      }
-      :is(.controls, .season) > summary {
-        list-style: none;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 48px;
-        cursor: pointer;
-        font-weight: 600;
-      }
-      :is(.controls, .season) > summary::-webkit-details-marker {
-        display: none;
-      }
-      :is(.controls, .season)[open] > summary > span:last-child {
-        transform: rotate(180deg);
-      }
-      .control-body {
-        display: grid;
-        gap: 8px;
-        padding-bottom: 8px;
-      }
-      .group-actions .ghost { margin-inline-start: auto; padding: 0; width: 48px; flex: none; }
-      .device-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-      }
-      .device-list button {
-        width: 100%;
-        justify-content: space-between;
-        text-align: start;
       }
       .create-group {
         align-self: flex-start;
-      }
-      label.cb {
-        min-height: 48px;
-        gap: 12px;
       }
       details.archive summary {
         list-style: none;
@@ -194,88 +98,45 @@ export class DsGroups extends DsBase {
     `,
   ];
 
-  @state() private menu: GroupView | null = null;
-  @state() private timed: { group: GroupView; kind: "temporary" | "pause" } | null = null;
-
-  private header(occasion: string, groups: GroupView[]): unknown {
+  /** Saison beenden und starten öffnen je ein eigenes Blatt; beide Knöpfe nur, wenn es beides gibt. */
+  private seasonActions(occasion: string, groups: GroupView[]): unknown {
     const { t } = this.ctx;
-    const paused = groups.filter((g) => !g.automation.enabled).length;
-    return html`<div class="occ">
-      <span class="ic">${icon(OCCASION_ICONS[occasion] ?? "bulb")}</span>
-      <div class="grow">
-        <h2>${t(`occasion.${occasion}`)}</h2>
-        <span class="small muted">${t("groups.count", { n: groups.length })}</span>
-      </div>
-      <details class="season">
-        <summary data-tour="season"><span class="wrap">${groups.length - paused > 0 ? t("season.end") : t("season.start")}${paused > 0 && groups.length - paused > 0 ? html` · ${t("season.start")}` : nothing}</span><span aria-hidden="true">${icon("chevronDown")}</span></summary>
-        <div class="seg season-actions">
-          ${groups.length - paused > 0
-            ? html`<button class="btn season-end" @click=${() => this.ctx.seasonDialog("end", occasion)}><span class="wrap">${t("season.end")}<br /><span class="small muted">${t("season.end_sub")}</span></span></button>`
-            : nothing}
-          ${paused > 0 ? html`<button class="btn season-start" @click=${() => this.ctx.seasonDialog("start", occasion)}>${t("season.start")}</button>` : nothing}
-        </div>
-      </details>
+    const kinds = (["end", "start"] as const).filter((kind) => groups.some((g) => g.automation.enabled === (kind === "end")));
+    return html`<div class="season" data-tour="season">
+      ${kinds.map((kind) => html`<button class="btn" data-action="season-${kind}" aria-haspopup="dialog" @click=${() => this.ctx.seasonDialog(kind, occasion)}>${t(`season.${kind}`)}</button>`)}
     </div>`;
   }
 
   private groupBlock(g: GroupView): unknown {
-    const { t, fmt, today } = this.ctx;
+    const { t, fmt, state: st } = this.ctx;
     const c = groupCounts(g);
-    const on = c.on > 0;
-    const auto = isAutomationActive(g.automation, this.ctx.state.now);
-    const next = g.next_switch ? fmtWhen(g.next_switch, today, fmt) : null;
-    const status = (state: boolean): string => t(state ? "settings.state_on" : "settings.state_off");
+    const auto = isAutomationActive(g.automation, st.now);
+    const until = g.automation.enabled && !auto ? g.automation.paused_until : null;
     return html`<section class="card" aria-label=${g.name} data-group=${g.id}>
       <div class="group-head">
-        <button class="btn group-main" @click=${() => this.ctx.go({ view: "group", id: g.id })} aria-label=${t("group.open", { name: g.name })}>
+        <button class="group-main" @click=${() => this.ctx.go({ view: "group", id: g.id })} aria-label=${t("group.open", { name: g.name })}>
           <span class="group-title"><span class="group-accent wrap">${g.name}</span>${icon(mdiPencilOutline, true)}</span>
           <span class="small tone-${STATUS_TONE[g.status]} wrap">${t(`status.${g.status}`)}
             ${c.total ? html` · <span class="nb">${t("group.count_on", { on: c.on, total: c.total })}</span>` : nothing}
             ${c.unreachable ? html` · ${t("group.unreachable", { n: c.unreachable })}` : nothing}
           </span>
+          ${until ? html`<span class="small muted wrap">${t("reason.not_controlled.paused_until", { until: `${fmtDate(until, fmt)}\u00a0${fmtTime(until, fmt)}` })}</span>` : nothing}
         </button>
-        <label class="group-switch manual">
-          <span class="switch"><input type="checkbox" role="switch" .checked=${live(on)}
-            ?disabled=${!c.total || c.unreachable === c.total}
-            aria-label=${t("group.manual_of", { name: g.name })}
-            @change=${(e: Event) => void this.toggle(g.id, e, "manual")}/></span>
-          <span>${t("group.manual")} <b>${status(on)}</b></span>
-        </label>
+        ${groupSwitch({
+          kind: "automation",
+          label: t("group.automation_of", { name: g.name }),
+          text: t("group.automation"),
+          state: t(auto ? "group.automation_on" : until ? "group.automation_paused" : "group.automation_off"),
+          on: auto,
+          change: (input) => void this.setAutomation(g.id, input.checked),
+        })}
       </div>
-      <details class="controls">
-        <summary><span class="grow wrap">${t("group.actions")}</span><span class="small muted wrap">${t("editor.devices", { n: c.total })}</span><span aria-hidden="true">${icon("chevronDown")}</span></summary>
-        <div class="control-body">
-          <div class="seg group-actions">
-            <button class="btn" data-action="temporary" ?disabled=${!c.total || c.unreachable === c.total}
-              @click=${() => (this.timed = { group: g, kind: "temporary" })}>${icon("clock")}${t("timed.temporary_btn")}</button>
-            <button class="btn" data-action="pause-until" @click=${() => (this.timed = { group: g, kind: "pause" })}>${icon("pause")}${t("timed.pause_btn")}</button>
-            <button class="btn ghost" @click=${() => (this.menu = g)} aria-label=${t("group.more", { name: g.name })}>${icon("more")}</button>
-          </div>
-          <label class="group-switch" data-tour="automation">
-            <span class="switch"><input type="checkbox" role="switch" .checked=${live(auto)}
-              aria-label=${t("group.automation_of", { name: g.name })}
-              @change=${(e: Event) => void this.toggle(g.id, e, "automation")}/></span>
-            <span class="small wrap">${t("group.automation")} · <b>${t(auto ? "group.automation_on" : "group.automation_paused")}</b></span>
-          </label>
-          <span class="small muted wrap">${next ? t("group.next", { when: next.date ? `${next.date}\u00a0${next.time}` : next.time }) : t("group.next_none")}</span>
-          ${c.total ? html`<ul class="device-list">
-            ${g.members.map((m) => html`<li><button class="btn ghost" @click=${() => this.ctx.openDevice(m.entity_id, g.id)}>
-              <span class="wrap">${displayName(m)}</span>
-              <span class="small muted">${!m.exists || m.state === "unavailable" ? t("group.unreachable", { n: 1 }) : m.state === "on" || m.state === "off" ? status(m.state === "on") : m.state}</span>
-            </button></li>`)}
-          </ul>` : html`<p class="small muted">${t("editor.no_devices")}</p>`}
-        </div>
-      </details>
     </section>`;
   }
 
-  private async toggle(id: string, e: Event, kind: "manual" | "automation"): Promise<void> {
-    const input = e.target as HTMLInputElement;
-    const on = input.checked;
-    const { api, run, t } = this.ctx;
-    if (kind === "manual") await run(api.commandSwitch({ group_id: id, state: on }), t(on ? "toast.switched_on" : "toast.switched_off"));
-    else await run(api.commandAutomation(id, on));
-    this.requestUpdate();
+  private async setAutomation(id: string, on: boolean): Promise<void> {
+    await this.ctx.run(this.ctx.api.commandAutomation(id, on));
+    this.requestUpdate(); // bei einem Fehler zurück auf den echten Zustand
   }
 
   private archived(): ArchivedView[] {
@@ -347,7 +208,7 @@ export class DsGroups extends DsBase {
         <h1>${t("nav.groups")}</h1>
         <p class="muted small">${t("groups.subtitle", { groups: total, occasions: blocks.length })}</p>
       </div>
-      ${repeat(blocks, (b) => b.occasion, (b) => html`${this.header(b.occasion, b.groups)}${repeat(b.groups, (g) => g.id, (g) => this.groupBlock(g))}`)}
+      ${repeat(blocks, (b) => b.occasion, (b) => html`${occasionHead(t, b.occasion, b.groups.length, this.seasonActions(b.occasion, b.groups))}${repeat(b.groups, (g) => g.id, (g) => this.groupBlock(g))}`)}
       ${!blocks.length ? html`<div class="card" style="padding:24px"><p class="muted">${t("overview.empty_text")}</p></div>` : nothing}
       <button class="btn primary create-group" @click=${() => this.ctx.openSheet("create")}>${icon("plus")}${t("groups.new")}</button>
       <details class="card archive" data-tour="archive">
@@ -364,51 +225,7 @@ export class DsGroups extends DsBase {
           : html`<p class="arch muted small">${t("archive.empty")}</p>`}
       </details>
     </div>
-    ${this.renderMenu()} ${this.renderRestore()}
-    <ds-timed-sheet .ctx=${this.ctx} kind=${this.timed?.kind ?? "pause"} ?startUntil=${this.timed?.kind === "pause"}
-      ?open=${!!this.timed} .initialState=${!this.timed?.group.members.some((m) => m.state === "on")}
-      heading=${this.timed ? t(this.timed.kind === "pause" ? "timed.pause_title" : "timed.temporary_title", { name: this.timed.group.name }) : ""}
-      @timed-closed=${() => (this.timed = null)} @timed-confirm=${(e: CustomEvent<TimedConfirm>) => void this.confirmTimed(e)}></ds-timed-sheet>`;
-  }
-
-  private renderMenu(): unknown {
-    const { t } = this.ctx;
-    const g = this.menu;
-    const close = (): void => {
-      this.shadowRoot?.querySelector<HTMLElementTagNameMap["ds-sheet"]>("#menu")?.close();
-    };
-    const act = (fn: () => void) => () => {
-      close();
-      setTimeout(fn, 320);
-    };
-    return html`<ds-sheet id="menu" ?open=${!!g} heading=${g?.name ?? ""} closeLabel=${t("common.close")} @sheet-closed=${() => (this.menu = null)}>
-      ${g
-        ? html`<div class="stack">
-            <button class="btn" @click=${act(() => this.ctx.go({ view: "group", id: g.id }))}>${icon("cog")}${t("group.edit")}</button>
-            <div class="small muted">${t("group.pause")}</div>
-            <div class="seg">
-              <button class="btn chip" @click=${act(() => void this.ctx.run(this.ctx.api.commandPause({ group_id: g.id, until_dawn: true }), t("toast.paused")))}>${t("pause.dawn")}</button>
-              <button class="btn chip" @click=${act(() => void this.ctx.run(this.ctx.api.commandPause({ group_id: g.id, duration_s: 86400 }), t("toast.paused")))}>${t("pause.days", { n: 1 })}</button>
-              <button class="btn chip" @click=${act(() => void this.ctx.run(this.ctx.api.commandPause({ group_id: g.id, duration_s: 3 * 86400 }), t("toast.paused")))}>${t("pause.days", { n: 3 })}</button>
-              <button class="btn chip" @click=${act(() => void this.ctx.run(this.ctx.api.commandPause({ group_id: g.id, duration_s: 7 * 86400 }), t("toast.paused")))}>${t("pause.days", { n: 7 })}</button>
-            </div>
-            <button class="btn danger" @click=${act(() => this.ctx.release({ kind: "delete", groupId: g.id, name: g.name, devicesOn: g.members.filter((m) => m.state === "on").length }))}>${icon("delete")}${t("group.delete")}</button>
-          </div>`
-        : nothing}
-    </ds-sheet>`;
-  }
-
-  private async confirmTimed(e: CustomEvent<TimedConfirm>): Promise<void> {
-    const sheet = e.target as DsTimedSheet;
-    const timed = this.timed;
-    if (!timed) return;
-    const { api, t } = this.ctx;
-    const params = { group_id: timed.group.id, ...e.detail.params };
-    const pause = timed.kind === "pause";
-    const call = pause ? api.commandPause(params) : api.commandTemporary({ ...params, state: e.detail.state });
-    const ok = await this.ctx.run(call.then(() => true), t(pause ? "toast.paused" : "toast.temporary"));
-    if (ok) sheet.close();
-    else sheet.failed();
+    ${this.renderRestore()}`;
   }
 
   private renderRestore(): unknown {
@@ -420,7 +237,7 @@ export class DsGroups extends DsBase {
         ? html`<div class="stack">
             ${r.check.conflicts.length ? this.renderConflicts(r.a, r.check.conflicts) : nothing}
             ${r.check.missing.length ? this.renderMissing(r.a, r.check.missing) : nothing}
-            <label class="row cb"><input type="checkbox" .checked=${this.restoreAuto} @change=${(e: Event) => (this.restoreAuto = (e.target as HTMLInputElement).checked)} style="width:24px;height:24px" /><span>${t("archive.auto_on")}</span></label>
+            <label class="cb"><input type="checkbox" .checked=${this.restoreAuto} @change=${(e: Event) => (this.restoreAuto = (e.target as HTMLInputElement).checked)} /><span>${t("archive.auto_on")}</span></label>
             ${this.restoreAuto ? this.renderWouldSwitch(r.a, r.check) : html`<p class="small muted wrap">${t("archive.preview_off")}</p>`}
             <p class="small muted wrap">${t("archive.restore_note")}</p>
           </div>

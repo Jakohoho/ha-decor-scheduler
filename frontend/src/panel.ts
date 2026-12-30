@@ -311,14 +311,13 @@ export class DecorSchedulerPanel extends LitElement {
 
   /** Zurück-Geste aus dem Editor mit ungespeicherten Änderungen: bleiben und rückfragen. */
   private onPop = (): void => {
-    if (!(this.dirty || this.kept) || history.state?.dsSheet) return;
+    if (!(this.dirty || this.kept)) return; // ein Blatt ändert die Adresse nicht, das unterscheidet unten der Vergleich
     // this.route kommt von HA erst nach popstate – maßgeblich ist die neue Adresse
     const target = location.pathname;
     // Wir sind nach „zurück“ schon woanders: zurückspringen (Editor holt den aufbewahrten Entwurf) und fragen.
     const prev = this.pendingEditorPath || this.kept?.path || "";
     if (prev && target !== prev) {
-      history.pushState(history.state, "", prev);
-      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+      panelNavigate(prev);
       this.dialogs?.openDiscard(() => this.leave(() => panelNavigate(target)));
     }
   };

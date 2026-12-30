@@ -1,23 +1,17 @@
-/** „Vorübergehend“ und „Pause“ mit Ablauf (Spezifikation 4.7, 4.9): Auswahl → API-Parameter, rein und testbar. */
+/** „Vorübergehend“ mit Ablauf (Spezifikation 4.7): Auswahl → API-Parameter, rein und testbar. */
 
 /** Gängige Dauern in Minuten für „Vorübergehend für X min“. */
 export const DURATION_PRESETS_MIN = [5, 15, 30, 60, 120, 180, 360] as const;
-/** Pause: Tage. */
-export const PAUSE_DAYS = [1, 3, 7] as const;
-/** Backend-Grenzen (websocket_api.py): Vorübergehend höchstens 14 Tage, Pause höchstens 366 Tage. */
+/** Backend-Grenze (websocket_api.py): höchstens 14 Tage. */
 export const TEMPORARY_MAX_MIN = 14 * 24 * 60;
-export const PAUSE_MAX_MIN = 366 * 24 * 60;
 
 export type TimedChoice =
   | { kind: "for"; minutes: number }
-  | { kind: "until"; date: string; time: string }
-  | { kind: "dawn" }
-  | { kind: "days"; days: number };
+  | { kind: "until"; date: string; time: string };
 
 export interface TimedParams {
   duration_s?: number;
   until?: string;
-  until_dawn?: boolean;
 }
 
 export type TimedProblem = "until_missing" | "until_in_past" | "too_far" | "duration_invalid";
@@ -73,19 +67,10 @@ export function defaultUntil(nowIso: string, tz?: string): { date: string; time:
   return { date: z.date, time: `${z.time.slice(0, 2)}:00` };
 }
 
-/** Ende der Auswahl als ISO-Zeitpunkt (Tagesanbruch: unbekannt → null). */
+/** Ende der Auswahl als ISO-Zeitpunkt (Datum oder Uhrzeit leer: null). */
 export function timedEnd(choice: TimedChoice, nowIso: string, tz?: string): string | null {
-  const now = Date.parse(nowIso);
-  switch (choice.kind) {
-    case "for":
-      return new Date(now + choice.minutes * 60_000).toISOString();
-    case "days":
-      return new Date(now + choice.days * 86_400_000).toISOString();
-    case "until":
-      return choice.date && choice.time ? zonedToIso(choice.date, choice.time, tz) : null;
-    default:
-      return null;
-  }
+  if (choice.kind === "for") return new Date(Date.parse(nowIso) + choice.minutes * 60_000).toISOString();
+  return choice.date && choice.time ? zonedToIso(choice.date, choice.time, tz) : null;
 }
 
 /** Prüft die Auswahl vor dem Senden (gleiche Regeln wie das Backend). */
@@ -94,29 +79,16 @@ export function timedProblem(choice: TimedChoice, nowIso: string, tz: string | u
     if (!Number.isFinite(choice.minutes) || choice.minutes < 1) return "duration_invalid";
     return choice.minutes > maxMinutes ? "too_far" : null;
   }
-  if (choice.kind === "days") return choice.days * 1440 > maxMinutes ? "too_far" : null;
-  if (choice.kind === "until") {
-    if (!choice.date || !choice.time) return "until_missing";
-    const end = Date.parse(zonedToIso(choice.date, choice.time, tz));
-    const now = Date.parse(nowIso);
-    if (end <= now) return "until_in_past";
-    return (end - now) / 60_000 > maxMinutes ? "too_far" : null;
-  }
-  return null;
+  if (!choice.date || !choice.time) return "until_missing";
+  const end = Date.parse(zonedToIso(choice.date, choice.time, tz));
+  const now = Date.parse(nowIso);
+  if (end <= now) return "until_in_past";
+  return (end - now) / 60_000 > maxMinutes ? "too_far" : null;
 }
 
-/** Auswahl → Parameter für `command/temporary` bzw. `command/pause`. */
+/** Auswahl → Parameter für `command/temporary`. */
 export function timedParams(choice: TimedChoice, tz?: string): TimedParams {
-  switch (choice.kind) {
-    case "for":
-      return { duration_s: Math.round(choice.minutes * 60) };
-    case "days":
-      return { duration_s: choice.days * 86_400 };
-    case "until":
-      return { until: zonedToIso(choice.date, choice.time, tz) };
-    default:
-      return { until_dawn: true };
-  }
+  return choice.kind === "for" ? { duration_s: Math.round(choice.minutes * 60) } : { until: zonedToIso(choice.date, choice.time, tz) };
 }
 
 /** „45 min“, „2 h“, „1 h 30 min“, „36 h“ (Einheiten sprachneutral). */

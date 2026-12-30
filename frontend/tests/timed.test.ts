@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { earlyFromEdge } from "../src/components/ds-group-editor";
-import { defaultUntil, fmtMinutes, isoToZoned, TEMPORARY_MAX_MIN, PAUSE_MAX_MIN, timedEnd, timedParams, timedProblem, zonedToIso } from "../src/timed";
+import { defaultUntil, fmtMinutes, isoToZoned, TEMPORARY_MAX_MIN, timedEnd, timedParams, timedProblem, zonedToIso } from "../src/timed";
 
 const TZ = "Europe/Berlin";
 const NOW = "2026-12-31T20:10:00.000Z"; // 21:10 Ortszeit
 
-describe("Vorübergehend/Pause: Zeitpunkte", () => {
+describe("Vorübergehend: Zeitpunkte", () => {
   it("Ortszeit der Installation → absoluter Zeitpunkt (Winter- und Sommerzeit)", () => {
     expect(zonedToIso("2027-01-01", "03:00", TZ)).toBe("2027-01-01T02:00:00.000Z");
     expect(zonedToIso("2026-07-01", "03:00", TZ)).toBe("2026-07-01T01:00:00.000Z");
@@ -30,22 +30,17 @@ describe("Vorübergehend/Pause: Zeitpunkte", () => {
     expect(timedEnd({ kind: "until", date: "2027-01-01", time: "03:00" }, NOW, TZ)).toBe("2027-01-01T02:00:00.000Z");
   });
 
-  it("für X min / Tage / Tagesanbruch → passende Parameter", () => {
+  it("für X min → passende Parameter", () => {
     expect(timedParams({ kind: "for", minutes: 5 })).toEqual({ duration_s: 300 });
-    expect(timedParams({ kind: "days", days: 3 })).toEqual({ duration_s: 259200 });
-    expect(timedParams({ kind: "dawn" })).toEqual({ until_dawn: true });
     expect(timedEnd({ kind: "for", minutes: 90 }, NOW, TZ)).toBe("2026-12-31T21:40:00.000Z");
-    expect(timedEnd({ kind: "dawn" }, NOW, TZ)).toBeNull();
   });
 
   it("Prüfung vor dem Senden wie im Backend", () => {
     expect(timedProblem({ kind: "until", date: "2026-12-31", time: "21:00" }, NOW, TZ, TEMPORARY_MAX_MIN)).toBe("until_in_past");
     expect(timedProblem({ kind: "until", date: "", time: "21:00" }, NOW, TZ, TEMPORARY_MAX_MIN)).toBe("until_missing");
     expect(timedProblem({ kind: "until", date: "2027-02-01", time: "21:00" }, NOW, TZ, TEMPORARY_MAX_MIN)).toBe("too_far");
-    expect(timedProblem({ kind: "until", date: "2027-02-01", time: "21:00" }, NOW, TZ, PAUSE_MAX_MIN)).toBeNull();
     expect(timedProblem({ kind: "for", minutes: 0 }, NOW, TZ, TEMPORARY_MAX_MIN)).toBe("duration_invalid");
     expect(timedProblem({ kind: "for", minutes: 30 }, NOW, TZ, TEMPORARY_MAX_MIN)).toBeNull();
-    expect(timedProblem({ kind: "days", days: 7 }, NOW, TZ, PAUSE_MAX_MIN)).toBeNull();
   });
 
   it("Dauer kurz und lesbar", () => {

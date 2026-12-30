@@ -24,9 +24,9 @@ export const LONG_TOUR: TourStep[] = [
   { key: "overview", view: { view: "overview" } },
   { key: "statusline", view: { view: "overview" }, anchor: "[data-tour=statusline]" },
   { key: "timebar", view: { view: "overview" }, anchor: "[data-tour=timebar]" },
+  { key: "temporary", view: { view: "overview" }, anchor: "[data-tour=manual]" },
+  { key: "manual", view: { view: "overview" } },
   { key: "automation", view: { view: "groups" }, anchor: "[data-tour=automation]" },
-  { key: "manual", view: { view: "groups" } },
-  { key: "temporary", view: { view: "groups" } },
   { key: "groups", view: { view: "groups" }, anchor: "[data-tour=nav-groups]" },
   { key: "season", view: { view: "groups" }, anchor: "[data-tour=season]" },
   { key: "archive", view: { view: "groups" }, anchor: "[data-tour=archive]" },
@@ -37,7 +37,7 @@ export const LONG_TOUR: TourStep[] = [
   { key: "dashboard", view: { view: "overview" }, anchor: "[data-tour=help]" },
 ];
 
-/** Findet das erste Element, das `selector` erfüllt, auch in verschachtelten Shadow-DOMs. */
+/** Findet das erste sichtbare Element, das `selector` erfüllt, auch in verschachtelten Shadow-DOMs. */
 export function deepQuery(root: ParentNode, selector: string): Element | null {
   // Startet die Suche an einem Element mit eigenem Shadow-DOM (z. B. dem Panel), zuerst dort suchen
   const own = (root as Element).shadowRoot;
@@ -45,7 +45,8 @@ export function deepQuery(root: ParentNode, selector: string): Element | null {
     const found = deepQuery(own, selector);
     if (found) return found;
   }
-  const direct = root.querySelector(selector);
+  // Reiter gibt es doppelt (oben am PC, unten am Handy), einer davon ist immer ausgeblendet
+  const direct = [...root.querySelectorAll(selector)].find((el) => el.getClientRects().length > 0);
   if (direct) return direct;
   for (const el of root.querySelectorAll("*")) {
     const sr = (el as HTMLElement).shadowRoot;

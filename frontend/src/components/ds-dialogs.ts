@@ -22,17 +22,6 @@ export class DsDialogs extends DsBase {
   static styles = [
     shared,
     css`
-      .cb {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        min-height: 48px;
-      }
-      .cb input {
-        width: 24px;
-        height: 24px;
-        flex: none;
-      }
       .set {
         display: flex;
         align-items: center;
@@ -41,6 +30,9 @@ export class DsDialogs extends DsBase {
         justify-content: space-between;
         min-height: 48px;
       }
+      .set > span {
+        flex: 1 1 14rem;
+      }
       ul.plain {
         margin: 0;
         padding-inline-start: 20px;
@@ -48,7 +40,7 @@ export class DsDialogs extends DsBase {
     `,
   ];
 
-  @state() private sheet: "" | "master" | "settings" | "create" | "notices" | "season" | "release" | "discard" | "history" | "names" = "";
+  @state() private sheet: "" | "master" | "settings" | "create" | "notices" | "season" | "release" | "discard" | "history" = "";
   // Erstellen
   @state() private newName = "";
   @state() private newOccasion = "weihnachten";
@@ -65,7 +57,6 @@ export class DsDialogs extends DsBase {
   @state() private userNames: Record<string, string> = {};
   @state() private restoreInfo: { item: ConfigHistoryItem; report: ConfigRestoreReport; revision: number; stale?: boolean } | null = null;
   @state() private restoring = false;
-  @state() private namesAll: { entity_id: string; decor_name: string }[] | null = null;
   private discardNext: (() => void) | null = null;
   private releaseResolve: ((ok: boolean) => void) | null = null;
 
@@ -81,7 +72,11 @@ export class DsDialogs extends DsBase {
     resolve?.(false);
   }
 
+  /** Zählt die Öffnungen: Eine späte Antwort gilt nicht für ein inzwischen neu geöffnetes Blatt. */
+  private opening = 0;
+
   open(name: "master" | "settings" | "create" | "notices"): void {
+    this.opening += 1;
     if (name === "create") {
       this.newName = "";
       this.newOccasion = "weihnachten";
@@ -123,7 +118,8 @@ export class DsDialogs extends DsBase {
     this.shadowRoot?.querySelector<HTMLElementTagNameMap["ds-sheet"]>(`#${this.sheet}`)?.close();
   }
 
-  private closed = (): void => {
+  private closed(id: string = this.sheet): void {
+    if (this.sheet && this.sheet !== id) return; // inzwischen ist ein anderes Blatt offen
     this.sheet = "";
     this.restoreInfo = null;
     this.restoring = false;
@@ -131,14 +127,14 @@ export class DsDialogs extends DsBase {
     const next = this.afterClose;
     this.afterClose = null;
     next?.();
-  };
+  }
 
   protected render(): unknown {
-    return html`${this.master()} ${this.settings()} ${this.create()} ${this.noticesSheet()} ${this.seasonSheet()} ${this.releaseSheet()} ${this.discardSheet()} ${this.historySheet()} ${this.namesSheet()}`;
+    return html`${this.master()} ${this.settings()} ${this.create()} ${this.noticesSheet()} ${this.seasonSheet()} ${this.releaseSheet()} ${this.discardSheet()} ${this.historySheet()}`;
   }
 
   private wrap(id: string, heading: string, body: unknown, footer?: unknown, opts: { full?: boolean } = {}): unknown {
-    return html`<ds-sheet id=${id} ?open=${this.sheet === id} heading=${heading} closeLabel=${this.ctx.t("common.close")} ?full=${opts.full} @sheet-closed=${this.closed}>
+    return html`<ds-sheet id=${id} ?open=${this.sheet === id} heading=${heading} closeLabel=${this.ctx.t("common.close")} ?full=${opts.full} @sheet-closed=${() => this.closed(id)}>
       ${this.sheet === id ? html`${body}${footer ? html`<div slot="footer">${footer}</div>` : nothing}` : nothing}
     </ds-sheet>`;
   }
@@ -168,11 +164,10 @@ export class DsDialogs extends DsBase {
       t("settings.title"),
       html`<div class="stack">
         <label class="cb"><input type="checkbox" .checked=${s.dawn_rule} @change=${(e: Event) => set({ dawn_rule: (e.target as HTMLInputElement).checked })} /><span><b>${t("settings.dawn")}</b><br /><span class="small muted">${t("settings.dawn_hint")}</span></span></label>
-        <div class="set"><span>${t("settings.history_days")}</span><ds-stepper .value=${s.history_days} .min=${1} .max=${90} .step=${1} unit=${t("date.days")} @value-changed=${(e: CustomEvent<number>) => set({ history_days: e.detail })}></ds-stepper></div>
-        <div class="set"><span>${t("settings.echo")}</span><ds-stepper .value=${s.echo_s} .min=${5} .max=${300} .step=${5} unit="s" @value-changed=${(e: CustomEvent<number>) => set({ echo_s: e.detail })}></ds-stepper></div>
-        <div class="set"><span>${t("settings.settle")}</span><ds-stepper .value=${s.settle_s} .min=${0} .max=${600} .step=${10} unit="s" @value-changed=${(e: CustomEvent<number>) => set({ settle_s: e.detail })}></ds-stepper></div>
+        <div class="set"><span><b>${t("settings.history_days")}</b><br /><span class="small muted">${t("settings.history_days_hint")}</span></span><ds-stepper .value=${s.history_days} .min=${1} .max=${90} .step=${1} unit=${t("date.days")} @value-changed=${(e: CustomEvent<number>) => set({ history_days: e.detail })}></ds-stepper></div>
+        <div class="set"><span><b>${t("settings.echo")}</b><br /><span class="small muted">${t("settings.echo_hint")}</span></span><ds-stepper .value=${s.echo_s} .min=${5} .max=${300} .step=${5} unit="s" @value-changed=${(e: CustomEvent<number>) => set({ echo_s: e.detail })}></ds-stepper></div>
+        <div class="set"><span><b>${t("settings.settle")}</b><br /><span class="small muted">${t("settings.settle_hint")}</span></span><ds-stepper .value=${s.settle_s} .min=${0} .max=${600} .step=${10} unit="s" @value-changed=${(e: CustomEvent<number>) => set({ settle_s: e.detail })}></ds-stepper></div>
         <hr style="border:0;border-top:1px solid var(--ds-line);width:100%" />
-        <button class="btn" @click=${() => void this.openNamesAll()}>${t("settings.names_all")}</button>
         <button class="btn" @click=${() => void this.openHistory()}>${icon("history")}${t("settings.undo")}</button>
         <button class="btn" @click=${() => { this.close(); setTimeout(() => this.ctx.openSheet("tour"), 320); }}>${icon("help")}${t("settings.tour")}</button>
         <a class="btn" href="https://github.com/Jakohoho/ha-decor-scheduler#readme" target="_blank" rel="noopener noreferrer">${t("settings.docs")}</a>
@@ -180,29 +175,10 @@ export class DsDialogs extends DsBase {
     );
   }
 
-  private async openNamesAll(): Promise<void> {
-    const res = await this.ctx.run(this.ctx.api.namesReset({ dry_run: true }));
-    if (res) {
-      this.namesAll = res.names;
-      this.sheet = "names";
-    }
-  }
-
-  private namesSheet(): unknown {
-    const { t } = this.ctx;
-    return this.wrap(
-      "names",
-      t("settings.names_all"),
-      html`<p>${t("editor.names_reset_text", { n: this.namesAll?.length ?? 0 })}</p>
-        <ul class="plain">${(this.namesAll ?? []).map((n) => html`<li class="wrap">${n.decor_name} <span class="muted small">(${n.entity_id})</span></li>`)}</ul>`,
-      html`<button class="btn" @click=${() => this.close()}>${t("common.cancel")}</button>
-        <button class="btn danger" ?disabled=${!this.namesAll?.length} @click=${async () => { await this.ctx.run(this.ctx.api.namesReset({}), t("toast.names_reset")); this.close(); }}>${t("editor.names_reset_do")}</button>`,
-    );
-  }
-
   private async openHistory(): Promise<void> {
+    const { opening } = this;
     const res = await this.ctx.run(this.ctx.api.configHistory());
-    if (res) {
+    if (res && this.sheet === "settings" && opening === this.opening) {
       // Benutzernamen statt IDs (nur Administratoren sehen das Panel; Liste ist für sie lesbar)
       void this.ctx.hass
         .callWS<{ id: string; name: string }[]>({ type: "config/auth/list" })
@@ -210,7 +186,8 @@ export class DsDialogs extends DsBase {
         .catch(() => undefined);
       this.configHistory = res.entries;
       this.restoreInfo = null;
-      this.sheet = "history";
+      this.afterClose = () => (this.sheet = "history"); // erst schließen, sonst bleibt der Verlaufseintrag der Einstellungen stehen
+      this.close();
     }
   }
 
@@ -464,6 +441,14 @@ export class DsDialogs extends DsBase {
 
   // -------------------------------------------------------- Änderungen verwerfen
 
+  private doDiscard(): void {
+    if (!this.discardNext) return; // zweiter Klick, während das Blatt noch schließt
+    this.afterClose = this.discardNext;
+    this.discardNext = null;
+    this.ctx.dirty.set(false);
+    this.close();
+  }
+
   private discardSheet(): unknown {
     const { t } = this.ctx;
     return this.wrap(
@@ -471,7 +456,7 @@ export class DsDialogs extends DsBase {
       t("discard.title"),
       html`<p class="wrap">${t("discard.text")}</p>`,
       html`<button class="btn" @click=${() => this.close()}>${t("discard.stay")}</button>
-        <button class="btn danger" @click=${() => { const next = this.discardNext; this.discardNext = null; this.ctx.dirty.set(false); this.close(); setTimeout(() => next?.(), 320); }}>${t("discard.leave")}</button>`,
+        <button class="btn danger" @click=${() => this.doDiscard()}>${t("discard.leave")}</button>`,
     );
   }
 }

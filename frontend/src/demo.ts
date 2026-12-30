@@ -58,7 +58,7 @@ export function demoState(base: DecorState | null, nowIso: string): DecorState {
     occasion: "weihnachten",
     revision: 1,
     status: "partly_manual",
-    automation: { enabled: true, paused_until: null, subgroups: {} },
+    automation: { enabled: true, paused_until: null, subgroups: {}, hold: null },
     next_switch: until,
     last_switch: null,
     in_window: true,

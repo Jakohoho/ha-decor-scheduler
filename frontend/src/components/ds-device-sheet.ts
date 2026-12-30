@@ -7,13 +7,14 @@ import "./ds-timebar";
 import "./ds-timed";
 import "./ds-device-picker";
 import type { DevicePick } from "./ds-device-picker";
-import type { DsTimedSheet, TimedConfirm } from "./ds-timed";
+import type { TimedConfirm } from "./ds-timed";
 import { displayName, istSpans, sollSpans } from "../derive";
 import { addDays, fmtDate, fmtDateLong, fmtWhen, minutesOfDay } from "../format";
 import { DEVIATIONS, historyText, historyTime } from "../history-text";
+import { isOn } from "../overview";
 import { decisionLine, decisionTone, executionNote } from "../reasons";
 import { shared } from "../styles";
-import type { Explain, ExplainChain, HistoryEntry, PlanEdge } from "../types";
+import type { Explain, ExplainChain, HistoryEntry, MemberView, PlanEdge } from "../types";
 
 /** Geräte-Detail (Blatt): Zustand, „Prüfkette jetzt“, 7-Tage-Leiste, Ereignisse des gewählten Tages, Aktionen. */
 @customElement("ds-device-sheet")
@@ -129,6 +130,15 @@ export class DsDeviceSheet extends DsBase {
     if (changed.has("target") && !this.target) this.loaded = "";
   }
 
+  protected updated(): void {
+    // Gruppe oder Gerät inzwischen weg: Blätter darüber ordentlich schließen (samt Verlaufseintrag)
+    if (!this.timedOpen && !this.pickerOpen) return;
+    const chain = this.chain();
+    if (chain?.member && this.ctx.state.groups[chain.group_id]) return;
+    this.shadowRoot?.querySelector("ds-timed-sheet")?.close();
+    this.shadowRoot?.querySelector("ds-device-picker")?.close();
+  }
+
   private async load(): Promise<void> {
     const tgt = this.target;
     if (!tgt) return;
@@ -211,7 +221,7 @@ export class DsDeviceSheet extends DsBase {
               <div class="week">
                 ${days.map((d) => {
                   const soll = sollSpans(this.soll, tgt?.entityId ?? "", d, fmt);
-                  const ist = member ? istSpans(this.history, member.id, d, fmt, st.now, member.state === "on") : [];
+                  const ist = member ? istSpans(this.history, member.id, d, fmt, st.now, isOn(member)) : [];
                   return html`<button class="dayrow" aria-pressed=${d === this.day} @click=${() => (this.day = d)}>
                     <span class="small ${d === today ? "" : "muted"}"><b>${fmtDateLong(`${d}T12:00:00Z`, { ...fmt, tz: "UTC" })}</b></span>
                     <ds-timebar .soll=${soll} .ist=${ist} .now=${d === today ? minutesOfDay(st.now, fmt) : null} label=${d}></ds-timebar>
@@ -226,15 +236,15 @@ export class DsDeviceSheet extends DsBase {
                     )}
                   </ul>`
                 : html`<p class="muted small">${t("device.no_events")}</p>`}
-              ${group && member ? this.actions(group.id, member.id, !!(member.override || member.temporary), member.state === "on", member.exists === false) : nothing}
+              ${group && member ? this.actions(group.id, member.id, !!(member.override || member.temporary), isOn(member), member.exists === false) : nothing}
             </div>`}
-    </ds-sheet>`;
+    </ds-sheet>
+    ${this.subSheets(group?.id ?? "", member)}`;
   }
 
   private actions(groupId: string, memberId: string, overridden: boolean, on: boolean, missing: boolean): unknown {
     const { t } = this.ctx;
     const scope = { group_id: groupId, member_ids: [memberId] };
-    const have = new Set((this.ctx.state.groups[groupId]?.members ?? []).map((m) => m.entity_id));
     return html`<h3>${t("device.actions")}</h3>
       ${missing ? html`<p class="small muted wrap">${t("device.missing_hint")}</p>` : nothing}
       <div class="seg">
@@ -246,8 +256,16 @@ export class DsDeviceSheet extends DsBase {
           this.sheet()?.close();
           setTimeout(() => this.ctx.release({ kind: "remove-member", groupId, memberId, name: this.explainName(), devicesOn: on ? 1 : 0 }), 320);
         }}>${icon("delete", true)}${t("device.remove")}</button>
-      </div>
-      <ds-timed-sheet .ctx=${this.ctx} kind="temporary" ?open=${this.timedOpen} .initialState=${!on} heading=${t("timed.temporary_title", { name: this.explainName() })}
+      </div>`;
+  }
+
+  /** Blätter über dem Geräte-Blatt. Sie bleiben im DOM, damit sie sich auch schließen können, wenn die Gruppe verschwindet. */
+  private subSheets(groupId: string, member?: MemberView): unknown {
+    const { t } = this.ctx;
+    const memberId = member?.id ?? "";
+    const scope = { group_id: groupId, member_ids: [memberId] };
+    const have = new Set((this.ctx.state.groups[groupId]?.members ?? []).map((m) => m.entity_id));
+    return html`<ds-timed-sheet .ctx=${this.ctx} ?open=${this.timedOpen} .initialState=${!member || !isOn(member)} heading=${t("timed.temporary_title", { name: this.explainName() })}
         @timed-closed=${() => (this.timedOpen = false)}
         @timed-confirm=${(e: CustomEvent<TimedConfirm>) => void this.temporary(e, scope)}></ds-timed-sheet>
       <ds-device-picker .ctx=${this.ctx} ?open=${this.pickerOpen} mode="replace" groupId=${groupId} replacing=${this.target?.entityId ?? ""} .have=${have}
@@ -256,11 +274,9 @@ export class DsDeviceSheet extends DsBase {
   }
 
   private async temporary(e: CustomEvent<TimedConfirm>, scope: { group_id: string; member_ids: string[] }): Promise<void> {
-    const sheet = e.target as DsTimedSheet;
     const ok = await this.ctx.run(this.ctx.api.commandTemporary({ ...scope, state: e.detail.state, ...e.detail.params }).then(() => true), this.ctx.t("toast.temporary"));
-    if (!ok) return sheet.failed();
-    sheet.close();
-    void this.load();
+    e.detail.done(!!ok);
+    if (ok) void this.load();
   }
 
   /** Gerät ersetzen (4.1); danach das Blatt des neuen Geräts zeigen. */

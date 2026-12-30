@@ -13,8 +13,9 @@ next year, and the groups know their times again.
   device trackers, motion sensors, helpers. Missing data never changes the plan – the schedule applies.
 - **Never enforced**: if someone switches a device by hand, it stays that way until the next switching point
   (manual operation, at most 48 h).
-- **Temporarily on/off**, pause with end time, master switch, archive, history, configuration history with undo.
-- **Panel** (admins only): overview with today's plan per group and quick switches for its devices, groups,
+- **Temporarily on/off** for a group with an end time, right from the overview; pause with end time (action),
+  master switch, archive, history, configuration history with undo.
+- **Panel** (admins only): overview by occasion with the plan of the day, a switch per group and quick switches for its devices, groups,
   search & diagnosis (why is this device on?), history. Works on phone and desktop, light and dark theme, in 11 languages (en, de, fr, nl, es, zh-Hans, it, pl, pt-BR, pt, sv).
 - **AI / automation access**: the full configuration and all commands are available over the WebSocket API,
   see [docs/automation-api.md](docs/automation-api.md) and [schema/](schema/).
@@ -56,7 +57,7 @@ Archived groups keep their entities disabled. Non-admin users only see these ent
 | Action | Purpose |
 |---|---|
 | `decor_scheduler.switch_temporarily` | *Decoration* switch: Switch a group on/off for a duration or until a time; afterwards back to the plan (or to the previous state if the group is not controlled). |
-| `decor_scheduler.pause` | Group *Automation* switch: Pause a group for a duration or until a time (the panel also offers *until dawn*). |
+| `decor_scheduler.pause` | Group *Automation* switch: Pause a group for a duration or until a time (not part of the panel; there the automation is switched on or off). |
 | `decor_scheduler.clear_override` | *Decoration* switch: End manual operation and temporary commands. Resume the plan or, if not controlled, restore the pre-command state. |
 | `decor_scheduler.get_plan` | *Decoration* switch: Return the switching plan of a group for a day (response data). |
 

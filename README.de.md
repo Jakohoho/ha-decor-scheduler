@@ -10,9 +10,10 @@ nächsten Jahr wieder starten, die Gruppen kennen ihre Zeiten noch.
 - **Anwesenheit:** nur wenn jemand da ist, oder zu einer Uhrzeit früher aus, wenn jemand da ist. Quellen: Personen und
   Geräte-Tracker, Bewegungsmelder, Helfer. Fehlende Daten ändern nie den Plan – dann gilt der Zeitplan.
 - **Nie erzwingen:** Schaltet jemand von Hand, bleibt es so bis zum nächsten Schaltpunkt des Geräts (Handbetrieb, höchstens 48 h).
-- **Vorübergehend an/aus**, Pause mit Ende, Hauptschalter, Archiv, Verlauf, Konfigurationshistorie mit Rückgängig.
-- **Panel** (nur Administratoren): Übersicht mit Tagesplan und schnellen Geräteschaltern je Gruppe, Gruppen, Suche und Diagnose („warum ist das an?“),
-  Verlauf. Handy und PC, hell und dunkel, 11 Sprachen.
+- **Vorübergehend an/aus** je Gruppe mit Endzeit, direkt in der Übersicht; Pause mit Ende (Aktion),
+  Hauptschalter, Archiv, Verlauf, Konfigurationshistorie mit Rückgängig.
+- **Panel** (nur Administratoren): Übersicht nach Anlass mit Tagesplan, Schalter je Gruppe und schnellen
+  Geräteschaltern, Gruppen, Suche und Diagnose („warum ist das an?“), Verlauf. Handy und PC, hell und dunkel, 11 Sprachen.
 - **KI-/Automationszugang:** komplette Konfiguration und alle Befehle über die WebSocket-API,
   siehe [docs/automation-api.md](docs/automation-api.md).
 

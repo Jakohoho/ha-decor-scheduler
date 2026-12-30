@@ -1,12 +1,15 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { live } from "lit/directives/live.js";
 import { DsBase } from "./base";
+import { icon } from "./icon";
+import "./ds-sheet";
 import { DEVIATIONS, historyText, historyTime } from "../history-text";
 import { dayKey, fmtDateLong } from "../format";
 import { shared } from "../styles";
 import type { HistoryEntry } from "../types";
 
-/** Verlauf: chronologisch, Filter „nur Abweichungen“ und je Gruppe. Getrennt vom HA-Logbuch. */
+/** Verlauf: chronologisch, Filter „nur Abweichungen“ und je Gruppe in einem Blatt. Getrennt vom HA-Logbuch. */
 @customElement("ds-history")
 export class DsHistory extends DsBase {
   static styles = [
@@ -56,6 +59,7 @@ export class DsHistory extends DsBase {
   @state() private groupId = "";
   @state() private configOnly = false;
   @state() private loaded = false;
+  @state() private filterOpen = false;
 
   private seenState: unknown = null;
   private liveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -105,6 +109,25 @@ export class DsHistory extends DsBase {
     return m ? m.decor_name || m.name || m.entity_id : g.name;
   }
 
+  private renderFilter(): unknown {
+    const { t, state: st } = this.ctx;
+    return html`<ds-sheet id="filter" ?open=${this.filterOpen} heading=${t("history.filter")} closeLabel=${t("common.close")} @sheet-closed=${() => (this.filterOpen = false)}>
+      ${this.filterOpen
+        ? html`<div class="stack">
+            <label class="cb"><input type="checkbox" .checked=${live(this.onlyDev)} @change=${(e: Event) => { this.onlyDev = (e.target as HTMLInputElement).checked; if (this.onlyDev) this.configOnly = false; void this.load(); }} /><span>${t("history.only_deviations")}</span></label>
+            <label class="cb"><input type="checkbox" .checked=${live(this.configOnly)} @change=${(e: Event) => { this.configOnly = (e.target as HTMLInputElement).checked; if (this.configOnly) this.onlyDev = false; void this.load(); }} /><span>${t("history.config_only")}</span></label>
+            <label class="field">
+              ${t("history.group")}
+              <select @change=${(e: Event) => { this.groupId = (e.target as HTMLSelectElement).value; void this.load(); }}>
+                <option value="">${t("history.all_groups")}</option>
+                ${st.group_order.map((id) => html`<option value=${id} ?selected=${this.groupId === id}>${st.groups[id]?.name}</option>`)}
+              </select>
+            </label>
+          </div>`
+        : nothing}
+    </ds-sheet>`;
+  }
+
   protected render(): unknown {
     const { t, fmt, state: st } = this.ctx;
     const list = this.entries.filter((e) => (this.configOnly ? e.kind === "config" : e.kind !== "config"));
@@ -115,24 +138,15 @@ export class DsHistory extends DsBase {
       if (last?.day === d) last.items.push(e);
       else days.push({ day: d, items: [e] });
     }
+    const active = [st.groups[this.groupId]?.name, this.onlyDev && t("history.only_deviations"), this.configOnly && t("history.config_only")].filter(Boolean).join(" · ");
     return html`<div class="page">
-      <h1>${t("nav.history")}</h1>
-      <details>
-        <summary class="wrap" style="min-height:48px;padding:12px 0;cursor:pointer;color:var(--ds-accent)">
-          ${[t("history.filter"), st.groups[this.groupId]?.name, this.onlyDev && t("history.only_deviations"), this.configOnly && t("history.config_only")].filter(Boolean).join(" · ")}
-        </summary>
-      <div class="seg" role="group" aria-label=${t("history.filter")}>
-        <button class="btn chip" aria-pressed=${this.onlyDev} @click=${() => { this.onlyDev = !this.onlyDev; if (this.onlyDev) this.configOnly = false; void this.load(); }}>${t("history.only_deviations")}</button>
-        <button class="btn chip" aria-pressed=${this.configOnly} @click=${() => { this.configOnly = !this.configOnly; if (this.configOnly) this.onlyDev = false; void this.load(); }}>${t("history.config_only")}</button>
+      <div>
+        <div class="page-head">
+          <h1>${t("nav.history")}</h1>
+          <button class="btn" data-action="filter" aria-haspopup="dialog" @click=${() => (this.filterOpen = true)}>${icon("filter", true)}${t("history.filter")}</button>
+        </div>
+        ${active ? html`<p class="small muted wrap">${active}</p>` : nothing}
       </div>
-      <label class="field">
-        ${t("history.group")}
-        <select @change=${(e: Event) => { this.groupId = (e.target as HTMLSelectElement).value; void this.load(); }}>
-          <option value="">${t("history.all_groups")}</option>
-          ${st.group_order.map((id) => html`<option value=${id} ?selected=${this.groupId === id}>${st.groups[id]?.name}</option>`)}
-        </select>
-      </label>
-      </details>
       ${days.map(
         (d) => html`<section class="card">
           <div class="daylabel">${fmtDateLong(`${d.day}T12:00:00Z`, { ...fmt, tz: "UTC" })}</div>
@@ -149,7 +163,8 @@ export class DsHistory extends DsBase {
         </section>`,
       )}
       ${this.loaded && !days.length ? html`<p class="muted">${t("history.empty")}</p>` : nothing}
-    </div>`;
+    </div>
+    ${this.renderFilter()}`;
   }
 }
 

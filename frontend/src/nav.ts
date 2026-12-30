@@ -2,8 +2,11 @@
 
 /** Wie HA intern: `history.pushState` + `location-changed`. Nicht öffentlich, deshalb gekapselt. */
 export function panelNavigate(path: string, opts: { replace?: boolean } = {}): void {
-  if (opts.replace) history.replaceState(history.state, "", path);
-  else history.pushState(history.state, "", path);
+  // Der Vermerk eines offenen Blatts gehört zum alten Eintrag, eine neue Adresse hat keins
+  const state = history.state ? { ...(history.state as Record<string, unknown>) } : null;
+  if (state) delete state["dsSheet"];
+  if (opts.replace) history.replaceState(state, "", path);
+  else history.pushState(state, "", path);
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: opts.replace ?? false } }));
 }
 

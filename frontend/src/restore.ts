@@ -1,4 +1,5 @@
 /** Wiederherstellen aus dem Archiv (Spezifikation 4.11): Vorprüfung auswerten und Ablauf planen – rein und testbar. */
+import { isOn } from "./overview";
 import type { ArchivedView, ConfigRestoreReport, GroupView } from "./types";
 
 export interface RestoreConflict {
@@ -87,7 +88,7 @@ export function restorePlan(
 export function otherMember(c: RestoreConflict, groups: Readonly<Record<string, GroupView>>): { id: string; name: string; on: boolean } | null {
   const m = groups[c.group_id]?.members.find((x) => x.entity_id === c.other_entity_id);
   if (!m) return null;
-  return { id: m.id, name: m.decor_name || m.name || m.entity_id, on: m.state === "on" };
+  return { id: m.id, name: m.decor_name || m.name || m.entity_id, on: isOn(m) };
 }
 
 /** Trockenlauf von `config/restore` robust normalisieren. */

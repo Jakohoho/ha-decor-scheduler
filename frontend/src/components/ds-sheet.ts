@@ -1,5 +1,5 @@
 import { css, html, LitElement, type PropertyValues } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { customElement, property, query, state } from "lit/decorators.js";
 import { icon } from "./icon";
 import { shared } from "../styles";
 
@@ -74,6 +74,9 @@ export class DsSheet extends LitElement {
         padding: 12px 20px calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
         border-top: 1px solid var(--ds-line);
       }
+      footer[hidden] {
+        display: none;
+      }
     `,
   ];
 
@@ -82,6 +85,7 @@ export class DsSheet extends LitElement {
   @property() closeLabel = "Close";
   @property({ type: Boolean }) full = false;
   @property({ type: Boolean }) wide = false;
+  @state() private hasFooter = false;
   @query("dialog") private dialog!: HTMLDialogElement;
 
   private marker = 0;
@@ -127,8 +131,9 @@ export class DsSheet extends LitElement {
     if (history.state?.dsSheet === this.marker) history.back();
     else this.finish();
     // history.back löst popstate aus → finish
+    const { marker } = this;
     setTimeout(() => {
-      if (this.open) this.finish();
+      if (this.open && this.marker === marker) this.finish(); // nicht ein inzwischen neu geöffnetes Blatt
     }, 300);
   }
 
@@ -156,7 +161,7 @@ export class DsSheet extends LitElement {
           <button class="icon-btn" aria-label=${this.closeLabel} @click=${() => this.close()}>${icon("close")}</button>
         </header>
         <div class="body"><slot></slot></div>
-        <footer part="footer"><slot name="footer"></slot></footer>
+        <footer part="footer" ?hidden=${!this.hasFooter}><slot name="footer" @slotchange=${(e: Event) => (this.hasFooter = (e.target as HTMLSlotElement).assignedElements().length > 0)}></slot></footer>
       </div>
     </dialog>`;
   }

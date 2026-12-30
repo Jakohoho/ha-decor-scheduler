@@ -92,7 +92,6 @@ export class Api {
   commandSwitch = (p: { group_id: string; state: boolean; subgroup_id?: string; member_ids?: string[] }): Promise<unknown> => this.call("command/switch", p);
   commandTemporary = (p: { group_id: string; state: boolean; duration_s?: number; until?: string; subgroup_id?: string; member_ids?: string[] }): Promise<unknown> =>
     this.call("command/temporary", p);
-  commandPause = (p: { group_id: string; duration_s?: number; until?: string; until_dawn?: boolean }): Promise<unknown> => this.call("command/pause", p);
   commandClear = (p: { group_id: string; subgroup_id?: string; member_ids?: string[] }): Promise<unknown> => this.call("command/clear_override", p);
   commandAutomation = (group_id: string, enabled: boolean, subgroup_id?: string): Promise<unknown> =>
     this.call("command/automation", { group_id, enabled, ...(subgroup_id ? { subgroup_id } : {}) });

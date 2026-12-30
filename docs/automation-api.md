@@ -99,7 +99,7 @@ groups deleted later are recreated). Archived groups are skipped (`skipped` in t
 
 | Command | Parameters | Result |
 |---|---|---|
-| `decor_scheduler/state` | – | Full state once: `revision`, `master`, `settings`, `occasions` (with season suggestions), `templates`, `group_order`, `groups` (by id: status, automation, next/last switch, per device decision, override, temporary, execution state, plan today/tomorrow, config), `archived`, `problems`, `conflicts`. |
+| `decor_scheduler/state` | – | Full state once: `revision`, `master`, `settings`, `occasions` (with season suggestions), `templates`, `group_order`, `groups` (by id: status, automation (`hold`: why the automation controls none of the devices right now – `master_off`, `paused`, `paused_until`, `subgroup_paused`, `off_season` – or `null`), next/last switch, per device decision, override, temporary, execution state, plan today/tomorrow, config), `archived`, `problems`, `conflicts`. |
 | `decor_scheduler/subscribe` | – | Result `null`, then an event `{"type": "snapshot", "state": …}` and afterwards `{"type": "delta", …}` with `groups` (changed groups, complete), `removed_groups`, and every changed top-level key. Unsubscribe with the standard `unsubscribe_events`. |
 | `decor_scheduler/device/search` | `query`, `limit` | Devices (switch/light) matching name, entity id, decoration name, area or group; each with assignments (active and archived), `blocked_by_groups` for HA groups and the current decision line. |
 | `decor_scheduler/device/explain` | `entity_id`, `group_id?` | The decision chain now (5.2): decision (`stage`, `code`, `until`, `notes`), chain with `passed`/`applies`/`not_reached`, control state, presence. |

@@ -30,7 +30,7 @@ from .const import DOMAIN, SIGNAL_UPDATE
 from .dates import Season
 from .engine import PreviewChange
 from .model import OCCASION_SEASON_PRESETS, Group, Member, Occasion, with_members
-from .planner import Decision, control_state, validate_group
+from .planner import Control, Decision, control_state, validate_group
 from .runtime import DecorError, DecorRuntime, DeviceConflictError
 from .serialize import GroupMeta, date_to_json
 
@@ -129,6 +129,19 @@ def member_view(rt: DecorRuntime, group: Group, member: Member, now: datetime) -
     }
 
 
+def automation_hold(rt: DecorRuntime, group: Group, now: datetime) -> str | None:
+    """Warum die Automatik gerade kein vorhandenes Gerät der Gruppe steuert (None = sie steuert mindestens eines)."""
+
+    def control(part: str | None) -> Control:
+        return control_state(group, part, now, rt.engine.ctx, master_enabled=rt.engine.master)
+
+    if not (main := control(None)).controlled:
+        return main.reason  # gilt für alle Teile, auch wenn zusätzlich eine Untergruppe pausiert ist
+    devices = rt.engine.devices
+    parts = {m.subgroup_id for m in group.members if (d := devices.get(m.entity_id)) is None or d.exists}
+    return "subgroup_paused" if parts and not any(control(p).controlled for p in parts) else None
+
+
 def group_view(rt: DecorRuntime, group_id: str, now: datetime) -> dict[str, Any]:
     group = rt.engine.groups[group_id]
     meta = rt.meta.get(group_id) or GroupMeta()
@@ -143,6 +156,7 @@ def group_view(rt: DecorRuntime, group_id: str, now: datetime) -> dict[str, Any]
             "enabled": group.automation_enabled,
             "paused_until": _iso(group.paused_until),
             "subgroups": {s.id: s.automation_enabled for s in group.subgroups},
+            "hold": automation_hold(rt, group, now),
         },
         "next_switch": _iso(rt.next_switch(group_id)),
         "last_switch": _iso(rt.last_switch_of(group_id)),

@@ -1,6 +1,7 @@
 /** Statuszeilen und Gründe aus Entscheidungscodes (Spezifikation 5.2/5.4). Texte kommen aus den Übersetzungen. */
 import { fmtDate, fmtWhen, type FormatCtx } from "./format";
 import type { Translate } from "./i18n";
+import { isOffline } from "./overview";
 import type { Decision, GroupStatus, MemberView } from "./types";
 
 export type Tone = "on" | "off" | "warn" | "error" | "muted";
@@ -87,7 +88,7 @@ function decisionCore(dec: Decision, c: LineCtx, member?: MemberView): string {
 /** Zusatz zum Ausführungszustand („nicht erreichbar“, „fehlgeschlagen“, „wartet“). */
 export function executionNote(member: MemberView, t: Translate): string | null {
   if (!member.exists) return null;
-  if (member.state === "unavailable" || member.state === "unknown") return t("exec.unavailable");
+  if (isOffline(member)) return t("exec.unavailable");
   if (member.execution === "failed") return t("exec.failed");
   if (member.execution === "pending") return t("exec.pending");
   return null;

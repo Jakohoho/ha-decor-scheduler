@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { byOccasion, groupCounts, isNoteworthy, istSpans, notices, sollSpans } from "../src/derive";
+import { byOccasion, groupCounts, isNoteworthy, istSpans, notices, sameTemporary, sollSpans, temporaryLines } from "../src/derive";
+import { makeTranslator } from "../src/i18n";
+import { executionNote } from "../src/reasons";
 import type { DecorState, GroupView, HistoryEntry, MemberView, PlanEdge } from "../src/types";
 
 const ctx = { lang: "en", tz: "Europe/Berlin" };
@@ -10,7 +12,7 @@ const member = (over: Partial<MemberView> = {}): MemberView => ({
 });
 
 const group = (id: string, members: MemberView[], occasion = "weihnachten"): GroupView => ({
-  id, name: id, occasion, revision: 1, status: "on_schedule", automation: { enabled: true, paused_until: null, subgroups: {} },
+  id, name: id, occasion, revision: 1, status: "on_schedule", automation: { enabled: true, paused_until: null, subgroups: {}, hold: null },
   next_switch: null, last_switch: null, in_window: true, deko_on: true, members,
   config: { id, name: id, occasion, windows: [], season: null, pattern: { on: { mode: "simultaneous", interval: null, jitter_min: 0 }, off: { mode: "simultaneous", interval: null, jitter_min: 0 } }, presence: { mode: "none", early_off_at: null, sources: [] }, subgroups: [], members: [] },
   plan: { today: [], tomorrow: [] },
@@ -99,4 +101,57 @@ describe("Gruppierung", () => {
   it("Zähler", () => {
     expect(groupCounts(group("g", [member(), member({ id: "x", state: "off" }), member({ id: "y", state: "unavailable" })]))).toEqual({ total: 3, on: 1, unreachable: 1 });
   });
+});
+
+describe("temporaryLines", () => {
+  const temp = (st: boolean, until: string) => ({ temporary: { state: st, until, user_id: null, restore: null } });
+  const at = (m: string): string => `2026-12-11T${m}+00:00`;
+
+  it("fasst gleiche Befehle zusammen und erkennt, wann sie für die ganze Gruppe gelten", () => {
+    const g = group("g", [member({ id: "a", ...temp(true, at("18:00:05")) }), member({ id: "b", ...temp(true, at("18:00:40")) })]);
+    expect(temporaryLines(g)).toEqual([{ state: true, until: at("18:00:05"), memberIds: ["a", "b"], all: true, held: false }]);
+  });
+
+  it("trennt Geräte ab, die die Automatik gerade nicht steuert", () => {
+    const g = group("g", [member({ id: "a", ...temp(true, at("18:00:00")) }), member({ id: "b", subgroup_id: "s", ...temp(true, at("18:00:00")) })]);
+    g.automation.subgroups = { s: false };
+    expect(temporaryLines(g).map((x) => [x.memberIds, x.held, x.all])).toEqual([[["a"], false, false], [["b"], true, false]]);
+    g.automation.hold = "paused";
+    expect(temporaryLines(g).map((x) => [x.memberIds, x.held, x.all])).toEqual([[["a", "b"], true, true]]);
+  });
+
+  it("trennt nach Zustand und Ende, frühestes Ende zuerst", () => {
+    const g = group("g", [member({ id: "a", ...temp(true, at("20:00:00")) }), member({ id: "b", ...temp(false, at("18:00:00")) }), member({ id: "c" })]);
+    expect(temporaryLines(g).map((x) => [x.state, x.memberIds, x.all])).toEqual([[false, ["b"], false], [true, ["a"], false]]);
+  });
+
+  it("zählt Geräte nicht mit, die es in HA nicht mehr gibt", () => {
+    const g = group("g", [member({ id: "a", ...temp(true, at("18:00:00")) }), member({ id: "weg", exists: false, state: null })]);
+    expect(temporaryLines(g)[0]?.all).toBe(true);
+    expect(temporaryLines(group("leer", []))).toEqual([]);
+  });
+});
+
+it("sameTemporary vergleicht das ganze Ende, nicht nur die Uhrzeit", () => {
+  const temp = (until: string) => ({ temporary: { state: true, until, user_id: null, restore: null } });
+  const two = (a: string, b: string) => group("g", [member({ id: "a", ...temp(a) }), member({ id: "b", ...temp(b) }), member({ id: "weg", exists: false })]);
+  expect(sameTemporary(two("2026-12-11T12:52:05Z", "2026-12-11T12:52:40Z"))).toBe(true);
+  expect(sameTemporary(two("2026-12-11T12:52:00Z", "2026-12-12T12:52:00Z"))).toBe(false);
+  expect(sameTemporary(group("g", [member(), member({ id: "b", ...temp("2026-12-11T12:52:00Z") })]))).toBe(false);
+  expect(sameTemporary(group("leer", []))).toBe(false);
+});
+
+it("groupCounts zählt nur schaltbare Geräte als an, alle übrigen als nicht erreichbar", () => {
+  const g = group("g", [member(), member({ id: "x", exists: false }), member({ id: "u", state: "unknown" }), member({ id: "n", state: null }), member({ id: "o", state: "off" })]);
+  expect(groupCounts(g)).toEqual({ on: 1, total: 5, unreachable: 3 });
+});
+
+it("Geräte ohne gültigen Zustand gelten überall gleich als nicht erreichbar", () => {
+  const t = makeTranslator("de");
+  for (const st of [null, "unknown", "unavailable", "standby"]) {
+    const m = member({ state: st });
+    expect(notices(state([group("g", [m])])).map((n) => n.kind), String(st)).toEqual(["offline"]);
+    expect(isNoteworthy(member({ state: st, decision: { ...m.decision, target: null } })), String(st)).toBe(true);
+    expect(executionNote(m, t), String(st)).toBe(t("exec.unavailable"));
+  }
 });

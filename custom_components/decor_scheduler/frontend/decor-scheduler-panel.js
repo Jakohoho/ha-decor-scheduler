@@ -36,11 +36,11 @@ var e = Object.defineProperty, t = (t, n) => {
 	let t = "";
 	for (let n of e.cssRules) t += n.cssText;
 	return s(t);
-})(e) : e, { is: d, defineProperty: f, getOwnPropertyDescriptor: p, getOwnPropertyNames: m, getOwnPropertySymbols: ee, getPrototypeOf: te } = Object, h = globalThis, ne = h.trustedTypes, re = ne ? ne.emptyScript : "", ie = h.reactiveElementPolyfillSupport, ae = (e, t) => e, oe = {
+})(e) : e, { is: d, defineProperty: f, getOwnPropertyDescriptor: p, getOwnPropertyNames: m, getOwnPropertySymbols: ee, getPrototypeOf: te } = Object, ne = globalThis, re = ne.trustedTypes, ie = re ? re.emptyScript : "", ae = ne.reactiveElementPolyfillSupport, oe = (e, t) => e, se = {
 	toAttribute(e, t) {
 		switch (t) {
 			case Boolean:
-				e = e ? re : null;
+				e = e ? ie : null;
 				break;
 			case Object:
 			case Array: e = e == null ? e : JSON.stringify(e);
@@ -65,23 +65,23 @@ var e = Object.defineProperty, t = (t, n) => {
 		}
 		return n;
 	}
-}, se = (e, t) => !d(e, t), ce = {
+}, ce = (e, t) => !d(e, t), le = {
 	attribute: !0,
 	type: String,
-	converter: oe,
+	converter: se,
 	reflect: !1,
 	useDefault: !1,
-	hasChanged: se
+	hasChanged: ce
 };
-Symbol.metadata ??= Symbol("metadata"), h.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-var le = class extends HTMLElement {
+Symbol.metadata ??= Symbol("metadata"), ne.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
+var ue = class extends HTMLElement {
 	static addInitializer(e) {
 		this._$Ei(), (this.l ??= []).push(e);
 	}
 	static get observedAttributes() {
 		return this.finalize(), this._$Eh && [...this._$Eh.keys()];
 	}
-	static createProperty(e, t = ce) {
+	static createProperty(e, t = le) {
 		if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
 			let n = Symbol(), r = this.getPropertyDescriptor(e, n, t);
 			r !== void 0 && f(this.prototype, e, r);
@@ -107,16 +107,16 @@ var le = class extends HTMLElement {
 		};
 	}
 	static getPropertyOptions(e) {
-		return this.elementProperties.get(e) ?? ce;
+		return this.elementProperties.get(e) ?? le;
 	}
 	static _$Ei() {
-		if (this.hasOwnProperty(ae("elementProperties"))) return;
+		if (this.hasOwnProperty(oe("elementProperties"))) return;
 		let e = te(this);
 		e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
 	}
 	static finalize() {
-		if (this.hasOwnProperty(ae("finalized"))) return;
-		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(ae("properties"))) {
+		if (this.hasOwnProperty(oe("finalized"))) return;
+		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(oe("properties"))) {
 			let e = this.properties, t = [...m(e), ...ee(e)];
 			for (let n of t) this.createProperty(n, e[n]);
 		}
@@ -178,14 +178,14 @@ var le = class extends HTMLElement {
 	_$ET(e, t) {
 		let n = this.constructor.elementProperties.get(e), r = this.constructor._$Eu(e, n);
 		if (r !== void 0 && !0 === n.reflect) {
-			let i = (n.converter?.toAttribute === void 0 ? oe : n.converter).toAttribute(t, n.type);
+			let i = (n.converter?.toAttribute === void 0 ? se : n.converter).toAttribute(t, n.type);
 			this._$Em = e, i == null ? this.removeAttribute(r) : this.setAttribute(r, i), this._$Em = null;
 		}
 	}
 	_$AK(e, t) {
 		let n = this.constructor, r = n._$Eh.get(e);
 		if (r !== void 0 && this._$Em !== r) {
-			let e = n.getPropertyOptions(r), i = typeof e.converter == "function" ? { fromAttribute: e.converter } : e.converter?.fromAttribute === void 0 ? oe : e.converter;
+			let e = n.getPropertyOptions(r), i = typeof e.converter == "function" ? { fromAttribute: e.converter } : e.converter?.fromAttribute === void 0 ? se : e.converter;
 			this._$Em = r;
 			let a = i.fromAttribute(t, e.type);
 			this[r] = a ?? this._$Ej?.get(r) ?? a, this._$Em = null;
@@ -194,7 +194,7 @@ var le = class extends HTMLElement {
 	requestUpdate(e, t, n, r = !1, i) {
 		if (e !== void 0) {
 			let a = this.constructor;
-			if (!1 === r && (i = this[e]), n ??= a.getPropertyOptions(e), !((n.hasChanged ?? se)(i, t) || n.useDefault && n.reflect && i === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, n)))) return;
+			if (!1 === r && (i = this[e]), n ??= a.getPropertyOptions(e), !((n.hasChanged ?? ce)(i, t) || n.useDefault && n.reflect && i === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, n)))) return;
 			this.C(e, t, n);
 		}
 		!1 === this.isUpdatePending && (this._$ES = this._$EP());
@@ -258,88 +258,88 @@ var le = class extends HTMLElement {
 	updated(e) {}
 	firstUpdated(e) {}
 };
-le.elementStyles = [], le.shadowRootOptions = { mode: "open" }, le[ae("elementProperties")] = /* @__PURE__ */ new Map(), le[ae("finalized")] = /* @__PURE__ */ new Map(), ie?.({ ReactiveElement: le }), (h.reactiveElementVersions ??= []).push("2.1.2");
+ue.elementStyles = [], ue.shadowRootOptions = { mode: "open" }, ue[oe("elementProperties")] = /* @__PURE__ */ new Map(), ue[oe("finalized")] = /* @__PURE__ */ new Map(), ae?.({ ReactiveElement: ue }), (ne.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var ue = globalThis, de = (e) => e, fe = ue.trustedTypes, pe = fe ? fe.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, me = "$lit$", g = `lit$${Math.random().toFixed(9).slice(2)}$`, he = "?" + g, ge = `<${he}>`, _ = document, _e = () => _.createComment(""), ve = (e) => e === null || typeof e != "object" && typeof e != "function", ye = Array.isArray, be = (e) => ye(e) || typeof e?.[Symbol.iterator] == "function", xe = "[ 	\n\f\r]", Se = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Ce = /-->/g, we = />/g, v = RegExp(`>|${xe}(?:([^\\s"'>=/]+)(${xe}*=${xe}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), Te = /'/g, Ee = /"/g, De = /^(?:script|style|textarea|title)$/i, Oe = (e) => (t, ...n) => ({
+var de = globalThis, fe = (e) => e, pe = de.trustedTypes, me = pe ? pe.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, he = "$lit$", h = `lit$${Math.random().toFixed(9).slice(2)}$`, ge = "?" + h, _e = `<${ge}>`, g = document, ve = () => g.createComment(""), ye = (e) => e === null || typeof e != "object" && typeof e != "function", be = Array.isArray, xe = (e) => be(e) || typeof e?.[Symbol.iterator] == "function", Se = "[ 	\n\f\r]", Ce = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, we = /-->/g, Te = />/g, _ = RegExp(`>|${Se}(?:([^\\s"'>=/]+)(${Se}*=${Se}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), Ee = /'/g, De = /"/g, Oe = /^(?:script|style|textarea|title)$/i, ke = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
-}), y = Oe(1), ke = Oe(2), b = Symbol.for("lit-noChange"), x = Symbol.for("lit-nothing"), Ae = /* @__PURE__ */ new WeakMap(), S = _.createTreeWalker(_, 129);
-function je(e, t) {
-	if (!ye(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
-	return pe === void 0 ? t : pe.createHTML(t);
+}), v = ke(1), Ae = ke(2), y = Symbol.for("lit-noChange"), b = Symbol.for("lit-nothing"), je = /* @__PURE__ */ new WeakMap(), x = g.createTreeWalker(g, 129);
+function Me(e, t) {
+	if (!be(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
+	return me === void 0 ? t : me.createHTML(t);
 }
-var Me = (e, t) => {
-	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = Se;
+var Ne = (e, t) => {
+	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = Ce;
 	for (let t = 0; t < n; t++) {
 		let n = e[t], s, c, l = -1, u = 0;
-		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === Se ? c[1] === "!--" ? o = Ce : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = v) : (De.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = v) : o = we : o === v ? c[0] === ">" ? (o = i ?? Se, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? v : c[3] === "\"" ? Ee : Te) : o === Ee || o === Te ? o = v : o === Ce || o === we ? o = Se : (o = v, i = void 0);
-		let d = o === v && e[t + 1].startsWith("/>") ? " " : "";
-		a += o === Se ? n + ge : l >= 0 ? (r.push(s), n.slice(0, l) + me + n.slice(l) + g + d) : n + g + (l === -2 ? t : d);
+		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === Ce ? c[1] === "!--" ? o = we : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = _) : (Oe.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = _) : o = Te : o === _ ? c[0] === ">" ? (o = i ?? Ce, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? _ : c[3] === "\"" ? De : Ee) : o === De || o === Ee ? o = _ : o === we || o === Te ? o = Ce : (o = _, i = void 0);
+		let d = o === _ && e[t + 1].startsWith("/>") ? " " : "";
+		a += o === Ce ? n + _e : l >= 0 ? (r.push(s), n.slice(0, l) + he + n.slice(l) + h + d) : n + h + (l === -2 ? t : d);
 	}
-	return [je(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
-}, Ne = class e {
+	return [Me(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
+}, Pe = class e {
 	constructor({ strings: t, _$litType$: n }, r) {
 		let i;
 		this.parts = [];
-		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = Me(t, n);
-		if (this.el = e.createElement(l, r), S.currentNode = this.el.content, n === 2 || n === 3) {
+		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = Ne(t, n);
+		if (this.el = e.createElement(l, r), x.currentNode = this.el.content, n === 2 || n === 3) {
 			let e = this.el.content.firstChild;
 			e.replaceWith(...e.childNodes);
 		}
-		for (; (i = S.nextNode()) !== null && c.length < s;) {
+		for (; (i = x.nextNode()) !== null && c.length < s;) {
 			if (i.nodeType === 1) {
-				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(me)) {
-					let t = u[o++], n = i.getAttribute(e).split(g), r = /([.?@])?(.*)/.exec(t);
+				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(he)) {
+					let t = u[o++], n = i.getAttribute(e).split(h), r = /([.?@])?(.*)/.exec(t);
 					c.push({
 						type: 1,
 						index: a,
 						name: r[2],
 						strings: n,
-						ctor: r[1] === "." ? Le : r[1] === "?" ? Re : r[1] === "@" ? ze : Ie
+						ctor: r[1] === "." ? ze : r[1] === "?" ? Be : r[1] === "@" ? Ve : Re
 					}), i.removeAttribute(e);
-				} else e.startsWith(g) && (c.push({
+				} else e.startsWith(h) && (c.push({
 					type: 6,
 					index: a
 				}), i.removeAttribute(e));
-				if (De.test(i.tagName)) {
-					let e = i.textContent.split(g), t = e.length - 1;
+				if (Oe.test(i.tagName)) {
+					let e = i.textContent.split(h), t = e.length - 1;
 					if (t > 0) {
-						i.textContent = fe ? fe.emptyScript : "";
-						for (let n = 0; n < t; n++) i.append(e[n], _e()), S.nextNode(), c.push({
+						i.textContent = pe ? pe.emptyScript : "";
+						for (let n = 0; n < t; n++) i.append(e[n], ve()), x.nextNode(), c.push({
 							type: 2,
 							index: ++a
 						});
-						i.append(e[t], _e());
+						i.append(e[t], ve());
 					}
 				}
 			} else if (i.nodeType === 8) {
-				if (i.data === he) c.push({
+				if (i.data === ge) c.push({
 					type: 2,
 					index: a
 				});
 				else {
 					let e = -1;
-					for (; (e = i.data.indexOf(g, e + 1)) !== -1;) c.push({
+					for (; (e = i.data.indexOf(h, e + 1)) !== -1;) c.push({
 						type: 7,
 						index: a
-					}), e += g.length - 1;
+					}), e += h.length - 1;
 				}
 			}
 			a++;
 		}
 	}
 	static createElement(e, t) {
-		let n = _.createElement("template");
+		let n = g.createElement("template");
 		return n.innerHTML = e, n;
 	}
 };
-function C(e, t, n = e, r) {
-	if (t === b) return t;
-	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = ve(t) ? void 0 : t._$litDirective$;
-	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = C(e, i._$AS(e, t.values), i, r)), t;
+function Fe(e, t, n = e, r) {
+	if (t === y) return t;
+	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = ye(t) ? void 0 : t._$litDirective$;
+	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = Fe(e, i._$AS(e, t.values), i, r)), t;
 }
-var Pe = class {
+var Ie = class {
 	constructor(e, t) {
 		this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
 	}
@@ -350,28 +350,28 @@ var Pe = class {
 		return this._$AM._$AU;
 	}
 	u(e) {
-		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? _).importNode(t, !0);
-		S.currentNode = r;
-		let i = S.nextNode(), a = 0, o = 0, s = n[0];
+		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? g).importNode(t, !0);
+		x.currentNode = r;
+		let i = x.nextNode(), a = 0, o = 0, s = n[0];
 		for (; s !== void 0;) {
 			if (a === s.index) {
 				let t;
-				s.type === 2 ? t = new Fe(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new Be(i, this, e)), this._$AV.push(t), s = n[++o];
+				s.type === 2 ? t = new Le(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new He(i, this, e)), this._$AV.push(t), s = n[++o];
 			}
-			a !== s?.index && (i = S.nextNode(), a++);
+			a !== s?.index && (i = x.nextNode(), a++);
 		}
-		return S.currentNode = _, r;
+		return x.currentNode = g, r;
 	}
 	p(e) {
 		let t = 0;
 		for (let n of this._$AV) n !== void 0 && (n.strings === void 0 ? n._$AI(e[t]) : (n._$AI(e, n, t), t += n.strings.length - 2)), t++;
 	}
-}, Fe = class e {
+}, Le = class e {
 	get _$AU() {
 		return this._$AM?._$AU ?? this._$Cv;
 	}
 	constructor(e, t, n, r) {
-		this.type = 2, this._$AH = x, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
+		this.type = 2, this._$AH = b, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
 	}
 	get parentNode() {
 		let e = this._$AA.parentNode, t = this._$AM;
@@ -384,7 +384,7 @@ var Pe = class {
 		return this._$AB;
 	}
 	_$AI(e, t = this) {
-		e = C(this, e, t), ve(e) ? e === x || e == null || e === "" ? (this._$AH !== x && this._$AR(), this._$AH = x) : e !== this._$AH && e !== b && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? be(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
+		e = Fe(this, e, t), ye(e) ? e === b || e == null || e === "" ? (this._$AH !== b && this._$AR(), this._$AH = b) : e !== this._$AH && e !== y && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? xe(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
 	}
 	O(e) {
 		return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -393,36 +393,36 @@ var Pe = class {
 		this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
 	}
 	_(e) {
-		this._$AH !== x && ve(this._$AH) ? this._$AA.nextSibling.data = e : this.T(_.createTextNode(e)), this._$AH = e;
+		this._$AH !== b && ye(this._$AH) ? this._$AA.nextSibling.data = e : this.T(g.createTextNode(e)), this._$AH = e;
 	}
 	$(e) {
-		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = Ne.createElement(je(n.h, n.h[0]), this.options)), n);
+		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = Pe.createElement(Me(n.h, n.h[0]), this.options)), n);
 		if (this._$AH?._$AD === r) this._$AH.p(t);
 		else {
-			let e = new Pe(r, this), n = e.u(this.options);
+			let e = new Ie(r, this), n = e.u(this.options);
 			e.p(t), this.T(n), this._$AH = e;
 		}
 	}
 	_$AC(e) {
-		let t = Ae.get(e.strings);
-		return t === void 0 && Ae.set(e.strings, t = new Ne(e)), t;
+		let t = je.get(e.strings);
+		return t === void 0 && je.set(e.strings, t = new Pe(e)), t;
 	}
 	k(t) {
-		ye(this._$AH) || (this._$AH = [], this._$AR());
+		be(this._$AH) || (this._$AH = [], this._$AR());
 		let n = this._$AH, r, i = 0;
-		for (let a of t) i === n.length ? n.push(r = new e(this.O(_e()), this.O(_e()), this, this.options)) : r = n[i], r._$AI(a), i++;
+		for (let a of t) i === n.length ? n.push(r = new e(this.O(ve()), this.O(ve()), this, this.options)) : r = n[i], r._$AI(a), i++;
 		i < n.length && (this._$AR(r && r._$AB.nextSibling, i), n.length = i);
 	}
 	_$AR(e = this._$AA.nextSibling, t) {
 		for (this._$AP?.(!1, !0, t); e !== this._$AB;) {
-			let t = de(e).nextSibling;
-			de(e).remove(), e = t;
+			let t = fe(e).nextSibling;
+			fe(e).remove(), e = t;
 		}
 	}
 	setConnected(e) {
 		this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
 	}
-}, Ie = class {
+}, Re = class {
 	get tagName() {
 		return this.element.tagName;
 	}
@@ -430,47 +430,47 @@ var Pe = class {
 		return this._$AM._$AU;
 	}
 	constructor(e, t, n, r, i) {
-		this.type = 1, this._$AH = x, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = x;
+		this.type = 1, this._$AH = b, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = b;
 	}
 	_$AI(e, t = this, n, r) {
 		let i = this.strings, a = !1;
-		if (i === void 0) e = C(this, e, t, 0), a = !ve(e) || e !== this._$AH && e !== b, a && (this._$AH = e);
+		if (i === void 0) e = Fe(this, e, t, 0), a = !ye(e) || e !== this._$AH && e !== y, a && (this._$AH = e);
 		else {
 			let r = e, o, s;
-			for (e = i[0], o = 0; o < i.length - 1; o++) s = C(this, r[n + o], t, o), s === b && (s = this._$AH[o]), a ||= !ve(s) || s !== this._$AH[o], s === x ? e = x : e !== x && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
+			for (e = i[0], o = 0; o < i.length - 1; o++) s = Fe(this, r[n + o], t, o), s === y && (s = this._$AH[o]), a ||= !ye(s) || s !== this._$AH[o], s === b ? e = b : e !== b && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
 		}
 		a && !r && this.j(e);
 	}
 	j(e) {
-		e === x ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
+		e === b ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 	}
-}, Le = class extends Ie {
+}, ze = class extends Re {
 	constructor() {
 		super(...arguments), this.type = 3;
 	}
 	j(e) {
-		this.element[this.name] = e === x ? void 0 : e;
+		this.element[this.name] = e === b ? void 0 : e;
 	}
-}, Re = class extends Ie {
+}, Be = class extends Re {
 	constructor() {
 		super(...arguments), this.type = 4;
 	}
 	j(e) {
-		this.element.toggleAttribute(this.name, !!e && e !== x);
+		this.element.toggleAttribute(this.name, !!e && e !== b);
 	}
-}, ze = class extends Ie {
+}, Ve = class extends Re {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i), this.type = 5;
 	}
 	_$AI(e, t = this) {
-		if ((e = C(this, e, t, 0) ?? x) === b) return;
-		let n = this._$AH, r = e === x && n !== x || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== x && (n === x || r);
+		if ((e = Fe(this, e, t, 0) ?? b) === y) return;
+		let n = this._$AH, r = e === b && n !== b || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== b && (n === b || r);
 		r && this.element.removeEventListener(this.name, this, n), i && this.element.addEventListener(this.name, this, e), this._$AH = e;
 	}
 	handleEvent(e) {
 		typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 	}
-}, Be = class {
+}, He = class {
 	constructor(e, t, n) {
 		this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 	}
@@ -478,33 +478,33 @@ var Pe = class {
 		return this._$AM._$AU;
 	}
 	_$AI(e) {
-		C(this, e);
+		Fe(this, e);
 	}
-}, Ve = {
-	M: me,
-	P: g,
-	A: he,
+}, Ue = {
+	M: he,
+	P: h,
+	A: ge,
 	C: 1,
-	L: Me,
-	R: Pe,
-	D: be,
-	V: C,
-	I: Fe,
-	H: Ie,
-	N: Re,
-	U: ze,
-	B: Le,
-	F: Be
+	L: Ne,
+	R: Ie,
+	D: xe,
+	V: Fe,
+	I: Le,
+	H: Re,
+	N: Be,
+	U: Ve,
+	B: ze,
+	F: He
 };
-(0, ue.litHtmlPolyfillSupport)?.(Ne, Fe), (ue.litHtmlVersions ??= []).push("3.3.3");
-var He = (e, t, n) => {
+(0, de.litHtmlPolyfillSupport)?.(Pe, Le), (de.litHtmlVersions ??= []).push("3.3.3");
+var We = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
 		let e = n?.renderBefore ?? null;
-		r._$litPart$ = i = new Fe(t.insertBefore(_e(), e), e, void 0, n ?? {});
+		r._$litPart$ = i = new Le(t.insertBefore(ve(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, Ue = globalThis, w = class extends le {
+}, Ge = globalThis, S = class extends ue {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -514,7 +514,7 @@ var He = (e, t, n) => {
 	}
 	update(e) {
 		let t = this.render();
-		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = He(t, this.renderRoot, this.renderOptions);
+		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = We(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -523,22 +523,22 @@ var He = (e, t, n) => {
 		super.disconnectedCallback(), this._$Do?.setConnected(!1);
 	}
 	render() {
-		return b;
+		return y;
 	}
 };
-w._$litElement$ = !0, w.finalized = !0, Ue.litElementHydrateSupport?.({ LitElement: w }), (0, Ue.litElementPolyfillSupport)?.({ LitElement: w }), (Ue.litElementVersions ??= []).push("4.2.2");
+S._$litElement$ = !0, S.finalized = !0, Ge.litElementHydrateSupport?.({ LitElement: S }), (0, Ge.litElementPolyfillSupport)?.({ LitElement: S }), (Ge.litElementVersions ??= []).push("4.2.2");
 // node_modules/@lit/reactive-element/decorators/custom-element.js
-var T = (e) => (t, n) => {
+var C = (e) => (t, n) => {
 	n === void 0 ? customElements.define(e, t) : n.addInitializer(() => {
 		customElements.define(e, t);
 	});
-}, We = {
+}, Ke = {
 	attribute: !0,
 	type: String,
-	converter: oe,
+	converter: se,
 	reflect: !1,
-	hasChanged: se
-}, Ge = (e = We, t, n) => {
+	hasChanged: ce
+}, qe = (e = Ke, t, n) => {
 	let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 	if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
 		let { name: r } = n;
@@ -561,24 +561,24 @@ var T = (e) => (t, n) => {
 	}
 	throw Error("Unsupported decorator location: " + r);
 };
-function E(e) {
-	return (t, n) => typeof n == "object" ? Ge(e, t, n) : ((e, t, n) => {
+function w(e) {
+	return (t, n) => typeof n == "object" ? qe(e, t, n) : ((e, t, n) => {
 		let r = t.hasOwnProperty(n);
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
 // node_modules/@lit/reactive-element/decorators/state.js
-function D(e) {
-	return E({
+function T(e) {
+	return w({
 		...e,
 		state: !0,
 		attribute: !1
 	});
 }
 // node_modules/@lit/reactive-element/decorators/base.js
-var Ke = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
+var Je = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 // node_modules/@lit/reactive-element/decorators/query.js
-function qe(e, t) {
+function Ye(e, t) {
 	return (n, r, i) => {
 		let a = (t) => t.renderRoot?.querySelector(e) ?? null;
 		if (t) {
@@ -593,86 +593,87 @@ function qe(e, t) {
 					}
 				};
 			})();
-			return Ke(n, r, { get() {
+			return Je(n, r, { get() {
 				let n = e.call(this);
 				return n === void 0 && (n = a(this), (n !== null || this.hasUpdated) && t.call(this, n)), n;
 			} });
 		}
-		return Ke(n, r, { get() {
+		return Je(n, r, { get() {
 			return a(this);
 		} });
 	};
 }
 // \0@oxc-project+runtime@0.161.0/helpers/esm/decorate.js
-function O(e, t, n, r) {
+function E(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
 // src/components/base.ts
-var k = class extends w {};
-O([E({ attribute: !1 })], k.prototype, "ctx", void 0);
+var D = class extends S {};
+E([w({ attribute: !1 })], D.prototype, "ctx", void 0);
 // node_modules/@mdi/js/mdi.js
-var Je = "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16", Ye = "M20 21H4V10H6V19H18V10H20V21M3 3H21V9H3V3M9.5 11H14.5C14.78 11 15 11.22 15 11.5V13H9V11.5C9 11.22 9.22 11 9.5 11M5 5V7H19V5H5Z", Xe = "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z", Ze = "M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z", Qe = "M12 12H17V17H12V12M19 3H18V1H16V3H8V1H6V3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M19 5V7H5V5H19M5 19V9H19V19H5Z", $e = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z", et = "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", tt = "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z", nt = "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z", rt = "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z", it = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", at = "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22C17.53,22 22,17.53 22,12C22,6.47 17.53,2 12,2M14.59,8L12,10.59L9.41,8L8,9.41L10.59,12L8,14.59L9.41,16L12,13.41L14.59,16L16,14.59L13.41,12L16,9.41L14.59,8Z", ot = "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z", st = "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z", ct = "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z", lt = "M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4M12,10.5A1.5,1.5 0 0,1 13.5,12A1.5,1.5 0 0,1 12,13.5A1.5,1.5 0 0,1 10.5,12A1.5,1.5 0 0,1 12,10.5M7.5,10.5A1.5,1.5 0 0,1 9,12A1.5,1.5 0 0,1 7.5,13.5A1.5,1.5 0 0,1 6,12A1.5,1.5 0 0,1 7.5,10.5M16.5,10.5A1.5,1.5 0 0,1 18,12A1.5,1.5 0 0,1 16.5,13.5A1.5,1.5 0 0,1 15,12A1.5,1.5 0 0,1 16.5,10.5Z", ut = "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z", dt = "M19.5,14.5A7.5,7.5 0 0,1 12,22A7.5,7.5 0 0,1 4.5,14.5C4.5,10.36 7.86,2 12,2C16.14,2 19.5,10.36 19.5,14.5Z", ft = "M8.66,13.07C6.92,13.07 5.5,11.66 5.5,9.93C5.5,9.22 5.76,8.54 6.19,8C5.77,7.46 5.5,6.78 5.5,6.07C5.5,4.34 6.93,2.93 8.66,2.93L9.09,2.96C9.56,1.81 10.69,1 12,1C13.31,1 14.44,1.81 14.91,2.96L15.34,2.93C17.07,2.93 18.5,4.34 18.5,6.07C18.5,6.78 18.24,7.46 17.81,8C18.23,8.54 18.5,9.22 18.5,9.93C18.5,11.66 17.07,13.07 15.34,13.07L14.91,13.04C14.44,14.19 13.31,15 12,15C10.69,15 9.56,14.19 9.09,13.04L8.66,13.07M12,13C12.62,13 13.12,12.5 13.14,11.9L13.03,10.81C12.71,10.93 12.36,11 12,11C11.64,11 11.3,10.93 11,10.81L10.86,11.9C10.88,12.5 11.38,13 12,13M15.34,11.07C15.97,11.07 16.5,10.56 16.5,9.92C16.5,9.5 16.23,9.08 15.83,8.89L14.95,8.47C14.83,9.21 14.44,9.85 13.89,10.3L14.7,10.87C14.88,11 15.1,11.07 15.34,11.07M14.69,5.13L13.87,5.69C14.43,6.14 14.82,6.78 14.94,7.5L15.82,7.1C16.23,6.9 16.5,6.5 16.5,6.07C16.5,5.44 15.97,4.93 15.34,4.93C15.11,4.93 14.89,5 14.69,5.13M12,3C11.38,3 10.88,3.5 10.86,4.1L11,5.19C11.3,5.07 11.64,5 12,5C12.36,5 12.71,5.07 13.03,5.19L13.14,4.1C13.12,3.5 12.62,3 12,3M8.66,4.93C8.03,4.93 7.5,5.44 7.5,6.07C7.5,6.5 7.77,6.9 8.17,7.1L9.05,7.5C9.17,6.78 9.56,6.14 10.11,5.69L9.3,5.13C9.12,5 8.9,4.93 8.66,4.93M8.17,8.9C7.77,9.1 7.5,9.5 7.5,9.92C7.5,10.55 8.03,11.06 8.66,11.06C8.89,11.06 9.11,11 9.31,10.86L10.12,10.31C9.56,9.86 9.17,9.22 9.05,8.5L8.17,8.9M12,22A9,9 0 0,1 3,13A9,9 0 0,1 12,22A9,9 0 0,1 21,13A9,9 0 0,1 12,22M14.44,19.56C16.34,18.85 17.85,17.34 18.56,15.44C16.66,16.14 15.15,17.66 14.44,19.56M5.44,15.44C6.15,17.34 7.66,18.85 9.56,19.56C8.86,17.66 7.34,16.15 5.44,15.44Z", pt = "M20,18H4V8H20M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6Z", mt = "M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z", ht = "M12 2C7.03 2 3 6.03 3 11V22L6 19L9 22L12 19L15 22L18 19L21 22V11C21 6.03 16.97 2 12 2M19 17.17L18 16.17L16.59 17.59L15 19.17L13.41 17.59L12 16.17L10.59 17.59L9 19.17L7.41 17.59L6 16.17L5 17.17V11C5 7.14 8.14 4 12 4S19 7.14 19 11V17.17M11 10C11 11.11 10.11 12 9 12S7 11.11 7 10 7.9 8 9 8 11 8.9 11 10M17 10C17 11.11 16.11 12 15 12S13 11.11 13 10 13.9 8 15 8 17 8.9 17 10Z", gt = "M7.5,7L5.5,5H18.5L16.5,7M11,13V19H6V21H18V19H13V13L21,5V3H3V5L11,13Z", _t = "M13 24C9.74 24 6.81 22 5.6 19L2.57 11.37C2.26 10.58 3 9.79 3.81 10.05L4.6 10.31C5.16 10.5 5.62 10.92 5.84 11.47L7.25 15H8V3.25C8 2.56 8.56 2 9.25 2S10.5 2.56 10.5 3.25V12H11.5V1.25C11.5 .56 12.06 0 12.75 0S14 .56 14 1.25V12H15V2.75C15 2.06 15.56 1.5 16.25 1.5C16.94 1.5 17.5 2.06 17.5 2.75V12H18.5V5.75C18.5 5.06 19.06 4.5 19.75 4.5S21 5.06 21 5.75V16C21 20.42 17.42 24 13 24Z", vt = "M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z", yt = "M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3", bt = "M18.6,6.62C21.58,6.62 24,9 24,12C24,14.96 21.58,17.37 18.6,17.37C17.15,17.37 15.8,16.81 14.78,15.8L12,13.34L9.17,15.85C8.2,16.82 6.84,17.38 5.4,17.38C2.42,17.38 0,14.96 0,12C0,9.04 2.42,6.62 5.4,6.62C6.84,6.62 8.2,7.18 9.22,8.2L12,10.66L14.83,8.15C15.8,7.18 17.16,6.62 18.6,6.62M7.8,14.39L10.5,12L7.84,9.65C7.16,8.97 6.31,8.62 5.4,8.62C3.53,8.62 2,10.13 2,12C2,13.87 3.53,15.38 5.4,15.38C6.31,15.38 7.16,15.03 7.8,14.39M16.2,9.61L13.5,12L16.16,14.35C16.84,15.03 17.7,15.38 18.6,15.38C20.47,15.38 22,13.87 22,12C22,10.13 20.47,8.62 18.6,8.62C17.69,8.62 16.84,8.97 16.2,9.61Z", xt = "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", St = "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z", Ct = "M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z", wt = "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", Tt = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z", Et = "M14.53 1.45L13.45 2.53L15.05 4.13C15.27 4.38 15.38 4.67 15.38 5S15.27 5.64 15.05 5.86L11.5 9.47L12.5 10.55L16.13 6.94C16.66 6.35 16.92 5.7 16.92 5C16.92 4.3 16.66 3.64 16.13 3.05L14.53 1.45M10.55 3.47L9.47 4.55L10.08 5.11C10.3 5.33 10.41 5.63 10.41 6S10.3 6.67 10.08 6.89L9.47 7.45L10.55 8.53L11.11 7.92C11.64 7.33 11.91 6.69 11.91 6C11.91 5.28 11.64 4.63 11.11 4.03L10.55 3.47M21 5.06C20.31 5.06 19.67 5.33 19.08 5.86L13.45 11.5L14.53 12.5L20.11 6.94C20.36 6.69 20.66 6.56 21 6.56S21.64 6.69 21.89 6.94L22.5 7.55L23.53 6.47L22.97 5.86C22.38 5.33 21.72 5.06 21 5.06M7 8L2 22L16 17L7 8M19 11.06C18.3 11.06 17.66 11.33 17.06 11.86L15.47 13.45L16.55 14.53L18.14 12.94C18.39 12.69 18.67 12.56 19 12.56C19.33 12.56 19.63 12.69 19.88 12.94L21.5 14.53L22.55 13.5L20.95 11.86C20.36 11.33 19.7 11.06 19 11.06Z", Dt = "M14,19H18V5H14M6,19H10V5H6V19Z", Ot = "M14.06,9L15,9.94L5.92,19H5V18.08L14.06,9M17.66,3C17.41,3 17.15,3.1 16.96,3.29L15.13,5.12L18.88,8.87L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18.17,3.09 17.92,3 17.66,3M14.06,6.19L3,17.25V21H6.75L17.81,9.94L14.06,6.19Z", kt = "M8,5.14V19.14L19,12.14L8,5.14Z", At = "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", jt = "M16,7V3H14V7H10V3H8V7H8C7,7 6,8 6,9V14.5L9.5,18V21H14.5V18L18,14.5V9C18,8 17,7 16,7Z", Mt = "M13,3A9,9 0 0,0 4,12H1L4.89,15.89L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3Z", Nt = "M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z", Pt = "M12,15.39L8.24,17.66L9.23,13.38L5.91,10.5L10.29,10.13L12,6.09L13.71,10.13L18.09,10.5L14.77,13.38L15.76,17.66M22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.45,13.97L5.82,21L12,17.27L18.18,21L16.54,13.97L22,9.24Z", Ft = "M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z", It = "M11,21V16.74C10.53,16.91 10.03,17 9.5,17C7,17 5,15 5,12.5C5,11.23 5.5,10.09 6.36,9.27C6.13,8.73 6,8.13 6,7.5C6,5 8,3 10.5,3C12.06,3 13.44,3.8 14.25,5C14.33,5 14.41,5 14.5,5A5.5,5.5 0 0,1 20,10.5A5.5,5.5 0 0,1 14.5,16C14,16 13.5,15.93 13,15.79V21H11Z", Lt = "M19,5V7H15V5H19M9,5V11H5V5H9M19,13V19H15V13H19M9,17V19H5V17H9M21,3H13V9H21V3M11,3H3V13H11V3M21,11H13V21H21V11M11,15H3V21H11V15Z", Rt = "M14.12,10H19V8.2H15.38L13.38,4.87C13.08,4.37 12.54,4.03 11.92,4.03C11.74,4.03 11.58,4.06 11.42,4.11L6,5.8V11H7.8V7.33L9.91,6.67L6,22H7.8L10.67,13.89L13,17V22H14.8V15.59L12.31,11.05L13.04,8.18M14,3.8C15,3.8 15.8,3 15.8,2C15.8,1 15,0.2 14,0.2C13,0.2 12.2,1 12.2,2C12.2,3 13,3.8 14,3.8Z", zt = "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", Bt = "M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M3.36,17L5.12,13.23C5.26,14 5.53,14.78 5.95,15.5C6.37,16.24 6.91,16.86 7.5,17.37L3.36,17M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M20.64,17L16.5,17.36C17.09,16.85 17.62,16.22 18.04,15.5C18.46,14.77 18.73,14 18.87,13.21L20.64,17M12,22L9.59,18.56C10.33,18.83 11.14,19 12,19C12.82,19 13.63,18.83 14.37,18.56L12,22Z", Vt = {
-	alert: Je,
-	archive: Ye,
-	down: Xe,
-	up: Ze,
-	calendar: Qe,
-	check: $e,
-	chevronDown: et,
-	back: tt,
-	chevronRight: nt,
-	clock: rt,
-	cancel: at,
-	close: it,
-	cog: ot,
-	copy: st,
-	delete: ct,
-	more: ut,
-	group: pt,
-	list: mt,
-	hand: _t,
-	help: vt,
-	history: yt,
-	info: xt,
-	bulb: Ct,
-	search: wt,
-	menu: Tt,
-	pause: Dt,
-	play: kt,
-	plus: At,
-	plug: jt,
-	star: Pt,
-	overview: Lt,
-	night: zt,
-	sunrise: Bt,
+var Xe = "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16", Ze = "M20 21H4V10H6V19H18V10H20V21M3 3H21V9H3V3M9.5 11H14.5C14.78 11 15 11.22 15 11.5V13H9V11.5C9 11.22 9.22 11 9.5 11M5 5V7H19V5H5Z", Qe = "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z", $e = "M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z", et = "M12 12H17V17H12V12M19 3H18V1H16V3H8V1H6V3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M19 5V7H5V5H19M5 19V9H19V19H5Z", tt = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z", nt = "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", rt = "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z", it = "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z", at = "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z", ot = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", st = "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22C17.53,22 22,17.53 22,12C22,6.47 17.53,2 12,2M14.59,8L12,10.59L9.41,8L8,9.41L10.59,12L8,14.59L9.41,16L12,13.41L14.59,16L16,14.59L13.41,12L16,9.41L14.59,8Z", ct = "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z", lt = "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z", ut = "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z", dt = "M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4M12,10.5A1.5,1.5 0 0,1 13.5,12A1.5,1.5 0 0,1 12,13.5A1.5,1.5 0 0,1 10.5,12A1.5,1.5 0 0,1 12,10.5M7.5,10.5A1.5,1.5 0 0,1 9,12A1.5,1.5 0 0,1 7.5,13.5A1.5,1.5 0 0,1 6,12A1.5,1.5 0 0,1 7.5,10.5M16.5,10.5A1.5,1.5 0 0,1 18,12A1.5,1.5 0 0,1 16.5,13.5A1.5,1.5 0 0,1 15,12A1.5,1.5 0 0,1 16.5,10.5Z", ft = "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z", pt = "M19.5,14.5A7.5,7.5 0 0,1 12,22A7.5,7.5 0 0,1 4.5,14.5C4.5,10.36 7.86,2 12,2C16.14,2 19.5,10.36 19.5,14.5Z", mt = "M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z", ht = "M8.66,13.07C6.92,13.07 5.5,11.66 5.5,9.93C5.5,9.22 5.76,8.54 6.19,8C5.77,7.46 5.5,6.78 5.5,6.07C5.5,4.34 6.93,2.93 8.66,2.93L9.09,2.96C9.56,1.81 10.69,1 12,1C13.31,1 14.44,1.81 14.91,2.96L15.34,2.93C17.07,2.93 18.5,4.34 18.5,6.07C18.5,6.78 18.24,7.46 17.81,8C18.23,8.54 18.5,9.22 18.5,9.93C18.5,11.66 17.07,13.07 15.34,13.07L14.91,13.04C14.44,14.19 13.31,15 12,15C10.69,15 9.56,14.19 9.09,13.04L8.66,13.07M12,13C12.62,13 13.12,12.5 13.14,11.9L13.03,10.81C12.71,10.93 12.36,11 12,11C11.64,11 11.3,10.93 11,10.81L10.86,11.9C10.88,12.5 11.38,13 12,13M15.34,11.07C15.97,11.07 16.5,10.56 16.5,9.92C16.5,9.5 16.23,9.08 15.83,8.89L14.95,8.47C14.83,9.21 14.44,9.85 13.89,10.3L14.7,10.87C14.88,11 15.1,11.07 15.34,11.07M14.69,5.13L13.87,5.69C14.43,6.14 14.82,6.78 14.94,7.5L15.82,7.1C16.23,6.9 16.5,6.5 16.5,6.07C16.5,5.44 15.97,4.93 15.34,4.93C15.11,4.93 14.89,5 14.69,5.13M12,3C11.38,3 10.88,3.5 10.86,4.1L11,5.19C11.3,5.07 11.64,5 12,5C12.36,5 12.71,5.07 13.03,5.19L13.14,4.1C13.12,3.5 12.62,3 12,3M8.66,4.93C8.03,4.93 7.5,5.44 7.5,6.07C7.5,6.5 7.77,6.9 8.17,7.1L9.05,7.5C9.17,6.78 9.56,6.14 10.11,5.69L9.3,5.13C9.12,5 8.9,4.93 8.66,4.93M8.17,8.9C7.77,9.1 7.5,9.5 7.5,9.92C7.5,10.55 8.03,11.06 8.66,11.06C8.89,11.06 9.11,11 9.31,10.86L10.12,10.31C9.56,9.86 9.17,9.22 9.05,8.5L8.17,8.9M12,22A9,9 0 0,1 3,13A9,9 0 0,1 12,22A9,9 0 0,1 21,13A9,9 0 0,1 12,22M14.44,19.56C16.34,18.85 17.85,17.34 18.56,15.44C16.66,16.14 15.15,17.66 14.44,19.56M5.44,15.44C6.15,17.34 7.66,18.85 9.56,19.56C8.86,17.66 7.34,16.15 5.44,15.44Z", gt = "M20,18H4V8H20M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6Z", _t = "M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z", vt = "M12 2C7.03 2 3 6.03 3 11V22L6 19L9 22L12 19L15 22L18 19L21 22V11C21 6.03 16.97 2 12 2M19 17.17L18 16.17L16.59 17.59L15 19.17L13.41 17.59L12 16.17L10.59 17.59L9 19.17L7.41 17.59L6 16.17L5 17.17V11C5 7.14 8.14 4 12 4S19 7.14 19 11V17.17M11 10C11 11.11 10.11 12 9 12S7 11.11 7 10 7.9 8 9 8 11 8.9 11 10M17 10C17 11.11 16.11 12 15 12S13 11.11 13 10 13.9 8 15 8 17 8.9 17 10Z", yt = "M7.5,7L5.5,5H18.5L16.5,7M11,13V19H6V21H18V19H13V13L21,5V3H3V5L11,13Z", bt = "M13 24C9.74 24 6.81 22 5.6 19L2.57 11.37C2.26 10.58 3 9.79 3.81 10.05L4.6 10.31C5.16 10.5 5.62 10.92 5.84 11.47L7.25 15H8V3.25C8 2.56 8.56 2 9.25 2S10.5 2.56 10.5 3.25V12H11.5V1.25C11.5 .56 12.06 0 12.75 0S14 .56 14 1.25V12H15V2.75C15 2.06 15.56 1.5 16.25 1.5C16.94 1.5 17.5 2.06 17.5 2.75V12H18.5V5.75C18.5 5.06 19.06 4.5 19.75 4.5S21 5.06 21 5.75V16C21 20.42 17.42 24 13 24Z", xt = "M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z", St = "M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3", Ct = "M18.6,6.62C21.58,6.62 24,9 24,12C24,14.96 21.58,17.37 18.6,17.37C17.15,17.37 15.8,16.81 14.78,15.8L12,13.34L9.17,15.85C8.2,16.82 6.84,17.38 5.4,17.38C2.42,17.38 0,14.96 0,12C0,9.04 2.42,6.62 5.4,6.62C6.84,6.62 8.2,7.18 9.22,8.2L12,10.66L14.83,8.15C15.8,7.18 17.16,6.62 18.6,6.62M7.8,14.39L10.5,12L7.84,9.65C7.16,8.97 6.31,8.62 5.4,8.62C3.53,8.62 2,10.13 2,12C2,13.87 3.53,15.38 5.4,15.38C6.31,15.38 7.16,15.03 7.8,14.39M16.2,9.61L13.5,12L16.16,14.35C16.84,15.03 17.7,15.38 18.6,15.38C20.47,15.38 22,13.87 22,12C22,10.13 20.47,8.62 18.6,8.62C17.69,8.62 16.84,8.97 16.2,9.61Z", wt = "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", Tt = "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z", Et = "M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z", Dt = "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", Ot = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z", kt = "M14.53 1.45L13.45 2.53L15.05 4.13C15.27 4.38 15.38 4.67 15.38 5S15.27 5.64 15.05 5.86L11.5 9.47L12.5 10.55L16.13 6.94C16.66 6.35 16.92 5.7 16.92 5C16.92 4.3 16.66 3.64 16.13 3.05L14.53 1.45M10.55 3.47L9.47 4.55L10.08 5.11C10.3 5.33 10.41 5.63 10.41 6S10.3 6.67 10.08 6.89L9.47 7.45L10.55 8.53L11.11 7.92C11.64 7.33 11.91 6.69 11.91 6C11.91 5.28 11.64 4.63 11.11 4.03L10.55 3.47M21 5.06C20.31 5.06 19.67 5.33 19.08 5.86L13.45 11.5L14.53 12.5L20.11 6.94C20.36 6.69 20.66 6.56 21 6.56S21.64 6.69 21.89 6.94L22.5 7.55L23.53 6.47L22.97 5.86C22.38 5.33 21.72 5.06 21 5.06M7 8L2 22L16 17L7 8M19 11.06C18.3 11.06 17.66 11.33 17.06 11.86L15.47 13.45L16.55 14.53L18.14 12.94C18.39 12.69 18.67 12.56 19 12.56C19.33 12.56 19.63 12.69 19.88 12.94L21.5 14.53L22.55 13.5L20.95 11.86C20.36 11.33 19.7 11.06 19 11.06Z", At = "M14,19H18V5H14M6,19H10V5H6V19Z", jt = "M14.06,9L15,9.94L5.92,19H5V18.08L14.06,9M17.66,3C17.41,3 17.15,3.1 16.96,3.29L15.13,5.12L18.88,8.87L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18.17,3.09 17.92,3 17.66,3M14.06,6.19L3,17.25V21H6.75L17.81,9.94L14.06,6.19Z", Mt = "M8,5.14V19.14L19,12.14L8,5.14Z", Nt = "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", Pt = "M16,7V3H14V7H10V3H8V7H8C7,7 6,8 6,9V14.5L9.5,18V21H14.5V18L18,14.5V9C18,8 17,7 16,7Z", Ft = "M13,3A9,9 0 0,0 4,12H1L4.89,15.89L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3Z", It = "M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z", Lt = "M12,15.39L8.24,17.66L9.23,13.38L5.91,10.5L10.29,10.13L12,6.09L13.71,10.13L18.09,10.5L14.77,13.38L15.76,17.66M22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.45,13.97L5.82,21L12,17.27L18.18,21L16.54,13.97L22,9.24Z", Rt = "M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z", zt = "M11,21V16.74C10.53,16.91 10.03,17 9.5,17C7,17 5,15 5,12.5C5,11.23 5.5,10.09 6.36,9.27C6.13,8.73 6,8.13 6,7.5C6,5 8,3 10.5,3C12.06,3 13.44,3.8 14.25,5C14.33,5 14.41,5 14.5,5A5.5,5.5 0 0,1 20,10.5A5.5,5.5 0 0,1 14.5,16C14,16 13.5,15.93 13,15.79V21H11Z", Bt = "M19,5V7H15V5H19M9,5V11H5V5H9M19,13V19H15V13H19M9,17V19H5V17H9M21,3H13V9H21V3M11,3H3V13H11V3M21,11H13V21H21V11M11,15H3V21H11V15Z", Vt = "M14.12,10H19V8.2H15.38L13.38,4.87C13.08,4.37 12.54,4.03 11.92,4.03C11.74,4.03 11.58,4.06 11.42,4.11L6,5.8V11H7.8V7.33L9.91,6.67L6,22H7.8L10.67,13.89L13,17V22H14.8V15.59L12.31,11.05L13.04,8.18M14,3.8C15,3.8 15.8,3 15.8,2C15.8,1 15,0.2 14,0.2C13,0.2 12.2,1 12.2,2C12.2,3 13,3.8 14,3.8Z", Ht = "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z", Ut = "M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M3.36,17L5.12,13.23C5.26,14 5.53,14.78 5.95,15.5C6.37,16.24 6.91,16.86 7.5,17.37L3.36,17M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M20.64,17L16.5,17.36C17.09,16.85 17.62,16.22 18.04,15.5C18.46,14.77 18.73,14 18.87,13.21L20.64,17M12,22L9.59,18.56C10.33,18.83 11.14,19 12,19C12.82,19 13.63,18.83 14.37,18.56L12,22Z", Wt = {
+	alert: Xe,
+	archive: Ze,
+	down: Qe,
+	up: $e,
+	calendar: et,
+	check: tt,
+	chevronDown: nt,
+	back: rt,
+	chevronRight: it,
+	clock: at,
+	cancel: st,
+	close: ot,
+	cog: ct,
+	copy: lt,
+	delete: ut,
+	filter: mt,
+	more: ft,
+	group: gt,
+	list: _t,
+	hand: bt,
+	help: xt,
+	history: St,
+	info: wt,
+	bulb: Et,
+	search: Dt,
+	menu: Ot,
+	pause: At,
+	play: Mt,
+	plus: Nt,
+	plug: Pt,
+	star: Lt,
+	overview: Bt,
+	night: Ht,
+	sunrise: Ut,
 	sun: "M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13",
-	walk: Rt,
-	restore: Mt,
-	swap: Ft,
-	other: lt
-}, Ht = {
-	weihnachten: It,
-	winter: Nt,
-	fasching: Et,
-	ostern: dt,
-	fruehling: ft,
-	sommer: Bt,
-	herbst: St,
-	halloween: ht,
-	feier: gt,
-	ganzjaehrig: bt,
-	sonstiges: Ct
-}, Ut = Object.keys(Ht);
+	walk: Vt,
+	restore: Ft,
+	swap: Rt,
+	other: dt
+}, Gt = {
+	weihnachten: zt,
+	winter: It,
+	fasching: kt,
+	ostern: pt,
+	fruehling: ht,
+	sommer: Ut,
+	herbst: Tt,
+	halloween: vt,
+	feier: yt,
+	ganzjaehrig: Ct,
+	sonstiges: Et
+}, Kt = Object.keys(Gt);
 // src/components/icon.ts
-function A(e, t = !1) {
-	let n = e in Vt ? Vt[e] : e;
-	return ke`<svg class="icon ${t ? "sm" : ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d=${n}></path></svg>`;
+function O(e, t = !1) {
+	let n = e in Wt ? Wt[e] : e;
+	return Ae`<svg class="icon ${t ? "sm" : ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d=${n}></path></svg>`;
 }
 // src/styles.ts
-var j = c`
+var k = c`
   :host {
     --ds-accent: var(--primary-color, #3f51b5);
     --ds-accent-soft: color-mix(in srgb, var(--ds-accent) 12%, var(--card-background-color, #fff));
@@ -711,6 +712,12 @@ var j = c`
     font-size: 1.75rem;
     line-height: 1.15;
     font-weight: 700;
+  }
+  /* Schmales Handy: Platz für den Knopf neben der Überschrift */
+  @container (max-width: 380px) {
+    h1 {
+      font-size: 1.5rem;
+    }
   }
   h2 {
     font-size: 1.15rem;
@@ -980,6 +987,80 @@ var j = c`
   .switch input:disabled {
     opacity: 0.5;
   }
+  /* Seitenkopf: Überschrift links, rechts am Rand der Knopf für das zugehörige Blatt */
+  .page-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-head h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .page-head .btn {
+    flex: 0 1 auto;
+    padding: 4px 12px;
+    gap: 6px;
+    color: var(--ds-accent);
+  }
+  .occ {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding-top: 6px;
+  }
+  .occ .grow {
+    flex-basis: 6.5rem;
+    min-width: min-content;
+  }
+  .occ .ic {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .group-switch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: none;
+    max-width: 5.5rem; /* lange Beschriftungen umbrechen, statt den Gruppennamen zu quetschen */
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--ds-text2);
+    text-align: center;
+  }
+  .group-switch .switch {
+    width: 68px;
+  }
+  .group-switch .switch input {
+    width: 64px;
+    height: 44px;
+    border-radius: 22px;
+  }
+  .group-switch .switch input::after {
+    top: 6px;
+    left: 6px;
+    width: 32px;
+    height: 32px;
+  }
+  /* Zeile mit Haken oder Auswahlpunkt; nur das direkte Kind, damit Schalter in der Zeile ihre Form behalten */
+  .cb {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 48px;
+  }
+  .cb > input {
+    width: 24px;
+    height: 24px;
+    flex: none;
+  }
   .seg {
     display: flex;
     flex-wrap: wrap;
@@ -992,12 +1073,12 @@ var j = c`
     overflow: hidden;
     clip-path: inset(50%);
   }
-`, M = class extends w {
+`, A = class extends S {
 	constructor(...e) {
 		super(...e), this.value = 0, this.min = 0, this.max = 1440, this.step = 5, this.unit = "", this.decLabel = "−", this.incLabel = "+";
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: inline-flex;
       }
@@ -1034,20 +1115,20 @@ var j = c`
 		}));
 	}
 	render() {
-		return y`<div class="st" role="group">
+		return v`<div class="st" role="group">
       <button type="button" aria-label=${this.decLabel} @click=${() => this.set(this.value - this.step)}>−</button>
       <span class="v">${this.display ? this.display(this.value) : `${this.value}\u00a0${this.unit}`}</span>
       <button type="button" aria-label=${this.incLabel} @click=${() => this.set(this.value + this.step)}>+</button>
     </div>`;
 	}
 };
-O([E({ type: Number })], M.prototype, "value", void 0), O([E({ type: Number })], M.prototype, "min", void 0), O([E({ type: Number })], M.prototype, "max", void 0), O([E({ type: Number })], M.prototype, "step", void 0), O([E()], M.prototype, "unit", void 0), O([E({ attribute: !1 })], M.prototype, "display", void 0), O([E()], M.prototype, "decLabel", void 0), O([E()], M.prototype, "incLabel", void 0), M = O([T("ds-stepper")], M);
-var N = class extends w {
+E([w({ type: Number })], A.prototype, "value", void 0), E([w({ type: Number })], A.prototype, "min", void 0), E([w({ type: Number })], A.prototype, "max", void 0), E([w({ type: Number })], A.prototype, "step", void 0), E([w()], A.prototype, "unit", void 0), E([w({ attribute: !1 })], A.prototype, "display", void 0), E([w()], A.prototype, "decLabel", void 0), E([w()], A.prototype, "incLabel", void 0), A = E([C("ds-stepper")], A);
+var qt = class extends S {
 	constructor(...e) {
 		super(...e), this.advanced = !1, this.label = "";
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
       }
@@ -1094,16 +1175,16 @@ var N = class extends w {
 	}
 	render() {
 		let e = this.t, t = this.edge;
-		return y`<div class="grid" role="group" aria-label=${this.label}>
+		return v`<div class="grid" role="group" aria-label=${this.label}>
         <select aria-label=${this.label} .value=${this.kind()} @change=${(e) => this.setKind(e.target.value)}>
           <option value="time" ?selected=${this.kind() === "time"}>${e("edge.time")}</option>
           <option value="sunrise" ?selected=${this.kind() === "sunrise"}>${e("edge.sunrise")}</option>
           <option value="sunset" ?selected=${this.kind() === "sunset"}>${e("edge.sunset")}</option>
         </select>
-        ${t.type === "time" ? y`<input type="time" aria-label=${e("edge.clock")} .value=${(t.time ?? "00:00").slice(0, 5)} @change=${(e) => this.emit({
+        ${t.type === "time" ? v`<input type="time" aria-label=${e("edge.clock")} .value=${(t.time ?? "00:00").slice(0, 5)} @change=${(e) => this.emit({
 			...t,
 			time: e.target.value
-		})} />` : y`<ds-stepper
+		})} />` : v`<ds-stepper
               .value=${t.offset_min ?? 0}
               .min=${-240}
               .max=${240}
@@ -1117,7 +1198,7 @@ var N = class extends w {
 		})}
             ></ds-stepper>`}
       </div>
-      ${this.advanced && t.type === "sun" ? y`<div class="grid" style="margin-top:8px">
+      ${this.advanced && t.type === "sun" ? v`<div class="grid" style="margin-top:8px">
             <label class="field">${e("edge.not_before")}<input type="time" .value=${t.not_before?.slice(0, 5) ?? ""} @change=${(e) => this.emit({
 			...t,
 			not_before: e.target.value || null
@@ -1126,19 +1207,19 @@ var N = class extends w {
 			...t,
 			not_after: e.target.value || null
 		})} /></label>
-          </div>` : x}`;
+          </div>` : b}`;
 	}
 };
-O([E({ attribute: !1 })], N.prototype, "edge", void 0), O([E({ attribute: !1 })], N.prototype, "t", void 0), O([E({ type: Boolean })], N.prototype, "advanced", void 0), O([E()], N.prototype, "label", void 0), N = O([T("ds-edge")], N);
+E([w({ attribute: !1 })], qt.prototype, "edge", void 0), E([w({ attribute: !1 })], qt.prototype, "t", void 0), E([w({ type: Boolean })], qt.prototype, "advanced", void 0), E([w()], qt.prototype, "label", void 0), qt = E([C("ds-edge")], qt);
 // src/components/ds-sheet.ts
-var Wt = 0, P = class extends w {
+var Jt = 0, j = class extends S {
 	constructor(...e) {
-		super(...e), this.open = !1, this.heading = "", this.closeLabel = "Close", this.full = !1, this.wide = !1, this.marker = 0, this.closing = !1, this.onPop = () => {
+		super(...e), this.open = !1, this.heading = "", this.closeLabel = "Close", this.full = !1, this.wide = !1, this.hasFooter = !1, this.marker = 0, this.closing = !1, this.onPop = () => {
 			this.open && history.state?.dsSheet !== this.marker && !this.stillOnStack() && this.finish();
 		};
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       dialog {
         padding: 0;
         border: 0;
@@ -1198,6 +1279,9 @@ var Wt = 0, P = class extends w {
         padding: 12px 20px calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
         border-top: 1px solid var(--ds-line);
       }
+      footer[hidden] {
+        display: none;
+      }
     `];
 	}
 	stillOnStack() {
@@ -1211,15 +1295,18 @@ var Wt = 0, P = class extends w {
 		window.removeEventListener("popstate", this.onPop), super.disconnectedCallback();
 	}
 	updated(e) {
-		e.has("open") && (this.open && !this.dialog.open ? (this.marker = ++Wt, this.closing = !1, history.pushState({
+		e.has("open") && (this.open && !this.dialog.open ? (this.marker = ++Jt, this.closing = !1, history.pushState({
 			...history.state,
 			dsSheet: this.marker
 		}, ""), this.dialog.showModal()) : !this.open && this.dialog.open && this.dialog.close());
 	}
 	close() {
-		this.open && !this.closing && (this.closing = !0, history.state?.dsSheet === this.marker ? history.back() : this.finish(), setTimeout(() => {
-			this.open && this.finish();
-		}, 300));
+		if (!this.open || this.closing) return;
+		this.closing = !0, history.state?.dsSheet === this.marker ? history.back() : this.finish();
+		let { marker: e } = this;
+		setTimeout(() => {
+			this.open && this.marker === e && this.finish();
+		}, 300);
 	}
 	finish() {
 		this.closing = !1, this.open = !1, this.dispatchEvent(new CustomEvent("sheet-closed", {
@@ -1228,7 +1315,7 @@ var Wt = 0, P = class extends w {
 		}));
 	}
 	render() {
-		return y`<dialog
+		return v`<dialog
       class="${this.full ? "full" : ""} ${this.wide ? "wide" : ""}"
       aria-label=${this.heading}
       @cancel=${(e) => {
@@ -1241,78 +1328,78 @@ var Wt = 0, P = class extends w {
       <div class="box">
         <header>
           <h2 class="wrap">${this.heading}</h2>
-          <button class="icon-btn" aria-label=${this.closeLabel} @click=${() => this.close()}>${A("close")}</button>
+          <button class="icon-btn" aria-label=${this.closeLabel} @click=${() => this.close()}>${O("close")}</button>
         </header>
         <div class="body"><slot></slot></div>
-        <footer part="footer"><slot name="footer"></slot></footer>
+        <footer part="footer" ?hidden=${!this.hasFooter}><slot name="footer" @slotchange=${(e) => this.hasFooter = e.target.assignedElements().length > 0}></slot></footer>
       </div>
     </dialog>`;
 	}
 };
-O([E({
+E([w({
 	type: Boolean,
 	reflect: !0
-})], P.prototype, "open", void 0), O([E()], P.prototype, "heading", void 0), O([E()], P.prototype, "closeLabel", void 0), O([E({ type: Boolean })], P.prototype, "full", void 0), O([E({ type: Boolean })], P.prototype, "wide", void 0), O([qe("dialog")], P.prototype, "dialog", void 0), P = O([T("ds-sheet")], P);
+})], j.prototype, "open", void 0), E([w()], j.prototype, "heading", void 0), E([w()], j.prototype, "closeLabel", void 0), E([w({ type: Boolean })], j.prototype, "full", void 0), E([w({ type: Boolean })], j.prototype, "wide", void 0), E([T()], j.prototype, "hasFooter", void 0), E([Ye("dialog")], j.prototype, "dialog", void 0), j = E([C("ds-sheet")], j);
 // src/codes.ts
-function Gt(e, t, n) {
+function Yt(e, t, n) {
 	let r = `${t}.${n}`, i = e(r);
 	return i === r ? null : i;
 }
-function Kt(e, t) {
-	let n = Gt(e, "check", t);
+function Xt(e, t) {
+	let n = Yt(e, "check", t);
 	if (n !== null) return n;
 	let r = t.indexOf(":");
 	if (r > 0) {
-		let n = t.slice(0, r), i = t.slice(r + 1), a = Gt(e, "check", n === "start" || n === "end" ? i : n);
+		let n = t.slice(0, r), i = t.slice(r + 1), a = Yt(e, "check", n === "start" || n === "end" ? i : n);
 		if (a !== null) return a;
 	}
 	return e("check.other");
 }
-function qt(e, t) {
-	return Gt(e, "winskip", t) ?? e("winskip.other");
+function Zt(e, t) {
+	return Yt(e, "winskip", t) ?? e("winskip.other");
 }
 // src/format.ts
-var Jt = /* @__PURE__ */ new Map();
-function Yt(e, t) {
+var Qt = /* @__PURE__ */ new Map();
+function $t(e, t) {
 	let n = JSON.stringify([
 		e.lang,
 		e.tz,
 		t
-	]), r = Jt.get(n);
+	]), r = Qt.get(n);
 	return r || (r = new Intl.DateTimeFormat(e.lang === "pseudo" ? "en" : e.lang, {
 		timeZone: e.tz,
 		...t
-	}), Jt.set(n, r)), r;
+	}), Qt.set(n, r)), r;
 }
-function F(e, t) {
+function M(e, t) {
 	let n = typeof e == "string" ? new Date(e) : e;
-	return Yt(t, {
+	return $t(t, {
 		hour: "2-digit",
 		minute: "2-digit",
 		hour12: t.hour12 ?? !1
 	}).format(n);
 }
-function Xt(e) {
+function en(e) {
 	return e.replace(/ /g, "\xA0").replace(/-/g, "‑").replace(/\//g, "/⁠");
 }
-function Zt(e, t) {
+function N(e, t) {
 	let n = typeof e == "string" ? new Date(e) : e;
-	return Xt(Yt(t, {
+	return en($t(t, {
 		weekday: "short",
 		day: "2-digit",
 		month: "2-digit"
 	}).format(n));
 }
-function Qt(e, t) {
+function tn(e, t) {
 	let n = typeof e == "string" ? new Date(e) : e;
-	return Xt(Yt(t, {
+	return en($t(t, {
 		weekday: "short",
 		day: "numeric",
 		month: "numeric"
 	}).format(n));
 }
-function I(e, t) {
-	let n = typeof e == "string" ? new Date(e) : e, r = Yt({
+function P(e, t) {
+	let n = typeof e == "string" ? new Date(e) : e, r = $t({
 		...t,
 		lang: "en-CA"
 	}, {
@@ -1322,12 +1409,12 @@ function I(e, t) {
 	}).formatToParts(n), i = (e) => r.find((t) => t.type === e)?.value ?? "";
 	return `${i("year")}-${i("month")}-${i("day")}`;
 }
-function $t(e, t) {
+function nn(e, t) {
 	let [n, r, i] = e.split("-").map(Number);
 	return new Date(Date.UTC(n, r - 1, i + t)).toISOString().slice(0, 10);
 }
-function L(e, t) {
-	let n = Yt({
+function F(e, t) {
+	let n = $t({
 		...t,
 		lang: "en-GB"
 	}, {
@@ -1337,21 +1424,70 @@ function L(e, t) {
 	}).formatToParts(typeof e == "string" ? new Date(e) : e), r = (e) => Number(n.find((t) => t.type === e)?.value ?? 0);
 	return r("hour") * 60 + r("minute");
 }
-function en(e, t, n) {
-	let r = I(e, n);
+function rn(e, t, n) {
+	let r = P(e, n);
 	return {
-		time: F(e, n),
-		date: r === t ? null : Zt(e, n)
+		time: M(e, n),
+		date: r === t ? null : N(e, n)
 	};
 }
-function tn(e) {
+function an(e) {
 	return `${e < 0 ? "−" : "+"}${Math.abs(e)}\u00a0min`;
 }
+// src/overview.ts
+function on(e) {
+	return {
+		date: nn(e, -2),
+		days: 4
+	};
+}
+function sn(e, t, n) {
+	let r = (e) => {
+		let r = P(e, n);
+		return r < t ? 0 : r > t ? 1440 : F(e, n);
+	}, i = e.flatMap(({ windows: e }) => e.flatMap((e) => !e.skipped && e.start && e.end ? [{
+		from: r(e.start),
+		to: r(e.end)
+	}] : [])).filter(({ from: e, to: t }) => t > e).sort((e, t) => e.from - t.from), a = [];
+	for (let e of i) {
+		let t = a.at(-1);
+		t && t.to >= e.from ? t.to = Math.max(t.to, e.to) : a.push(e);
+	}
+	return a;
+}
+function I(e) {
+	return e.exists && e.state !== "on" && e.state !== "off";
+}
+function L(e) {
+	return e.state === "on" && e.exists !== !1;
+}
+function cn(e) {
+	return e.config.presence.mode !== "none" || e.config.subgroups.some((e) => e.presence === "own" && e.presence_config != null && e.presence_config.mode !== "none");
+}
+function ln(e) {
+	return e === "away" || e === "early_off_present";
+}
+function un(e, t, n, r) {
+	let i = [];
+	for (let a of e) {
+		if (a.group_id !== t || a.kind !== "command" && a.kind !== "skipped") continue;
+		let [e, o] = a.detail.split(":"), s;
+		if (a.kind === "skipped" && ln(e ?? "")) s = "skipped";
+		else if (a.kind === "command" && (e === "on" || e === "off") && (o === "presence" || o === "early_off_time")) s = e;
+		else continue;
+		P(a.time, r) === n && i.push({
+			memberId: a.member_id,
+			time: a.time,
+			kind: s
+		});
+	}
+	return i.sort((e, t) => Date.parse(t.time) - Date.parse(e.time));
+}
 // src/derive.ts
-function nn(e, t, n, r) {
+function dn(e, t, n, r) {
 	let i = e.filter((e) => e.entity_id === t).sort((e, t) => e.time.localeCompare(t.time) || (e.time < t.time ? -1 : 0)), a = [], o = null;
 	for (let e of i) {
-		let t = I(e.time, r) === n ? L(e.time, r) : I(e.time, r) > n ? 1440 : 0;
+		let t = P(e.time, r) === n ? F(e.time, r) : P(e.time, r) > n ? 1440 : 0;
 		e.state === "on" ? o === null && (o = t) : (a.push({
 			from: o ?? 0,
 			to: t
@@ -1362,31 +1498,31 @@ function nn(e, t, n, r) {
 		to: 1440
 	}), a.filter((e) => e.to > e.from);
 }
-function rn(e, t, n, r, i, a) {
+function fn(e, t, n, r, i, a) {
 	let o = e.filter((e) => e.member_id === t && (e.kind === "command" || e.kind === "manual_detected")).map((e) => ({
 		at: e.time,
-		on: an(e)
-	})).filter((e) => e.on !== null && I(e.at, r) === n).sort((e, t) => e.at.localeCompare(t.at)), s = [], c = null;
+		on: pn(e)
+	})).filter((e) => e.on !== null && P(e.at, r) === n).sort((e, t) => e.at.localeCompare(t.at)), s = [], c = null;
 	o[0] && !o[0].on && (c = 0);
 	for (let e of o) {
-		let t = L(e.at, r);
+		let t = F(e.at, r);
 		e.on ? c === null && (c = t) : c !== null && (s.push({
 			from: c,
 			to: t
 		}), c = null);
 	}
-	return c === null ? i !== null && I(i, r) === n && a && o.length === 0 && s.push({
+	return c === null ? i !== null && P(i, r) === n && a && o.length === 0 && s.push({
 		from: 0,
-		to: L(i, r)
-	}) : i === null || I(i, r) !== n ? s.push({
+		to: F(i, r)
+	}) : i === null || P(i, r) !== n ? s.push({
 		from: c,
 		to: 1440
 	}) : a && s.push({
 		from: c,
-		to: L(i, r)
+		to: F(i, r)
 	}), s.filter((e) => e.to > e.from);
 }
-function an(e) {
+function pn(e) {
 	let t = e.detail.split(":");
 	if (e.kind === "command") return t[0] === "on" || t[0] !== "off" && null;
 	let n = t[0] === "user" ? t[2] : t[1];
@@ -1395,7 +1531,7 @@ function an(e) {
 function R(e) {
 	return e.decor_name || e.name || e.entity_id;
 }
-function on(e) {
+function mn(e) {
 	let t = [];
 	for (let n of e.group_order) {
 		let r = e.groups[n];
@@ -1411,7 +1547,7 @@ function on(e) {
 				id: `failed:${e.id}`,
 				kind: "failed",
 				severity: "warn"
-			}) : e.state === "unavailable" && e.decision.target === !0 && t.push({
+			}) : I(e) && e.decision.target === !0 && t.push({
 				...n,
 				id: `offline:${e.id}`,
 				kind: "offline",
@@ -1449,11 +1585,11 @@ function on(e) {
 	};
 	return t.sort((e, t) => n[e.severity] - n[t.severity]);
 }
-function sn(e) {
+function hn(e) {
 	let t = e.decision.target, n = e.state === "on";
-	return !e.exists || e.execution === "failed" || e.state === "unavailable" || e.override || e.temporary || e.decision.code === "away" || e.decision.code === "early_off_present" ? !0 : t !== null && t !== n;
+	return !e.exists || e.execution === "failed" || I(e) || e.override || e.temporary || e.decision.code === "away" || e.decision.code === "early_off_present" ? !0 : t !== null && t !== n;
 }
-function cn(e) {
+function gn(e) {
 	let t = [], n = /* @__PURE__ */ new Map();
 	for (let r of e.group_order) {
 		let i = e.groups[r];
@@ -1464,20 +1600,40 @@ function cn(e) {
 		groups: n.get(e) ?? []
 	}));
 }
-function ln(e) {
+var _n = (e) => `${e.state}:${Math.floor(Date.parse(e.until) / 6e4)}`;
+function vn(e) {
+	let t = new Set(e.members.filter((e) => e.exists).map((e) => e.temporary && _n(e.temporary)));
+	return t.size === 1 && !t.has(null);
+}
+function yn(e) {
+	let t = /* @__PURE__ */ new Map(), n = e.members.filter((e) => e.exists);
+	for (let { id: r, subgroup_id: i, temporary: a } of n) {
+		if (!a) continue;
+		let o = e.automation.hold !== null || i !== null && e.automation.subgroups[i] === !1, s = `${_n(a)}:${o}`, c = t.get(s) ?? {
+			state: a.state,
+			until: a.until,
+			memberIds: [],
+			all: !1,
+			held: o
+		};
+		c.memberIds.push(r), c.all = c.memberIds.length === n.length, t.set(s, c);
+	}
+	return [...t.values()].sort((e, t) => Date.parse(e.until) - Date.parse(t.until));
+}
+function bn(e) {
 	return {
 		total: e.members.length,
-		on: e.members.filter((e) => e.state === "on").length,
-		unreachable: e.members.filter((e) => e.state === "unavailable" || !e.exists).length
+		on: e.members.filter(L).length,
+		unreachable: e.members.filter((e) => !e.exists || I(e)).length
 	};
 }
-function un(e, t) {
+function xn(e, t) {
 	if (!e.enabled) return !1;
 	if (!e.paused_until) return !0;
 	let n = Date.parse(e.paused_until), r = Date.parse(t);
 	return !(Number.isFinite(n) && Number.isFinite(r) && n > r);
 }
-var dn = /* @__PURE__ */ new Set([
+var Sn = /* @__PURE__ */ new Set([
 	"command",
 	"offline",
 	"waiting_stagger",
@@ -1502,7 +1658,7 @@ var dn = /* @__PURE__ */ new Set([
 	"ha_start",
 	"ha_stop",
 	"history_gap"
-]), fn = /* @__PURE__ */ new Set([
+]), Cn = /* @__PURE__ */ new Set([
 	"plan",
 	"reconcile",
 	"back_online",
@@ -1524,7 +1680,7 @@ var dn = /* @__PURE__ */ new Set([
 	"config_saved",
 	"restored",
 	"retry_dropped"
-]), pn = /* @__PURE__ */ new Set([
+]), wn = /* @__PURE__ */ new Set([
 	"missing",
 	"temporary",
 	"not_controlled",
@@ -1538,13 +1694,13 @@ var dn = /* @__PURE__ */ new Set([
 	"on_schedule",
 	"send_obsolete",
 	"retry_obsolete"
-]), mn = /* @__PURE__ */ new Set([
+]), Tn = /* @__PURE__ */ new Set([
 	"switch_point",
 	"dawn",
 	"max_48h",
 	"early_off_time",
 	"absence_began"
-]), hn = /* @__PURE__ */ new Set([
+]), En = /* @__PURE__ */ new Set([
 	"group_create",
 	"group_update",
 	"group_delete",
@@ -1564,11 +1720,11 @@ var dn = /* @__PURE__ */ new Set([
 	"config_apply",
 	"restore",
 	"entity_renamed"
-]), gn = /* @__PURE__ */ new Set([
+]), Dn = /* @__PURE__ */ new Set([
 	"present",
 	"absent",
 	"unknown"
-]), _n = /* @__PURE__ */ new Set([
+]), On = /* @__PURE__ */ new Set([
 	"manual_detected",
 	"unavailable",
 	"offline",
@@ -1579,20 +1735,20 @@ var dn = /* @__PURE__ */ new Set([
 	"skipped",
 	"back_online",
 	"history_gap"
-]), vn = (e, t) => e(fn.has(t) ? `hist.reason.${t}` : "hist.reason.other"), yn = (e) => e === "on" || e === "off" ? e : "other", bn = (e) => e === "user" || e?.startsWith("user:") ? "user" : e === "automation" ? "automation" : "other";
-function xn(e, t) {
+]), kn = (e, t) => e(Cn.has(t) ? `hist.reason.${t}` : "hist.reason.other"), An = (e) => e === "on" || e === "off" ? e : "other", jn = (e) => e === "user" || e?.startsWith("user:") ? "user" : e === "automation" ? "automation" : "other";
+function Mn(e, t) {
 	let n = e.detail.split(":");
-	if (!dn.has(e.kind)) return e.kind;
+	if (!Sn.has(e.kind)) return e.kind;
 	switch (e.kind) {
 		case "command": return t("hist.command", {
 			state: n[0] ?? "",
-			reason: vn(t, n[1] ?? "")
+			reason: kn(t, n[1] ?? "")
 		});
 		case "offline": {
 			let e = n[0] === "on" || n[0] === "off";
 			return t("hist.offline", {
 				state: e ? n[0] ?? "" : "other",
-				reason: vn(t, (e ? n[1] : n[0]) ?? "")
+				reason: kn(t, (e ? n[1] : n[0]) ?? "")
 			});
 		}
 		case "manual_detected": {
@@ -1603,7 +1759,7 @@ function xn(e, t) {
 			});
 		}
 		case "presence_changed": {
-			let [n, r] = e.detail.split("->"), i = (e) => t(`hist.presence.${gn.has(e ?? "") ? e : "unknown"}`);
+			let [n, r] = e.detail.split("->"), i = (e) => t(`hist.presence.${Dn.has(e ?? "") ? e : "unknown"}`);
 			return t("hist.presence_changed", {
 				from: i(n),
 				to: i(r)
@@ -1612,29 +1768,29 @@ function xn(e, t) {
 		case "skipped": {
 			let e = n[0] ?? "", r = (n[1] ?? "").split("~")[0] ?? "";
 			return t("hist.skipped", {
-				reason: t(pn.has(e) ? `hist.skip.${e}` : "hist.skip.other"),
+				reason: t(wn.has(e) ? `hist.skip.${e}` : "hist.skip.other"),
 				what: r
 			});
 		}
 		case "config": {
 			let e = (n[0] ?? "").startsWith("restore") ? "restore" : n[0] ?? "";
-			return t("hist.config", { action: t(hn.has(e) ? `hist.action.${e}` : "hist.action.other") });
+			return t("hist.config", { action: t(En.has(e) ? `hist.action.${e}` : "hist.action.other") });
 		}
-		case "debounce": return t("hist.debounce", { state: yn(n[0]) });
-		case "external_ignored": return t("hist.external_ignored", { source: bn(e.detail) });
-		case "failed": return t("hist.failed", { state: yn(n[0]) });
-		case "not_reached": return t("hist.not_reached", { reason: vn(t, n[0] ?? "") });
-		case "override_ended": return mn.has(n[0] ?? "") ? t("hist.override_ended", { reason: t(`hist.ov.${n[0]}`) }) : t("hist.override_ended_plain");
+		case "debounce": return t("hist.debounce", { state: An(n[0]) });
+		case "external_ignored": return t("hist.external_ignored", { source: jn(e.detail) });
+		case "failed": return t("hist.failed", { state: An(n[0]) });
+		case "not_reached": return t("hist.not_reached", { reason: kn(t, n[0] ?? "") });
+		case "override_ended": return Tn.has(n[0] ?? "") ? t("hist.override_ended", { reason: t(`hist.ov.${n[0]}`) }) : t("hist.override_ended_plain");
 		case "history_gap": return t(n[0] === "offline" ? "hist.history_gap_offline" : "hist.history_gap_unknown");
 		default: return t(`hist.${e.kind}`);
 	}
 }
-function Sn(e, t) {
+function Nn(e, t) {
 	if (t === "baseline") return e("hist.action.baseline");
 	let n = t.startsWith("restore") ? "restore" : t;
-	return e(hn.has(n) ? `hist.action.${n}` : "hist.action.other");
+	return e(En.has(n) ? `hist.action.${n}` : "hist.action.other");
 }
-function Cn(e, t, n) {
+function Pn(e, t, n) {
 	let r = Array.isArray(t) ? t : t ? [t] : [], i = /* @__PURE__ */ new Set(), a = !1;
 	for (let e of r) {
 		let t = e.split(":").slice(1).join(":"), n = /^groups\.([^.]+)/.exec(t);
@@ -1645,12 +1801,12 @@ function Cn(e, t, n) {
 	let s = [...new Set(o)];
 	return r.length ? `${s.join(", ")} (${e("settings.changes", { n: r.length })})` : e("settings.no_changes");
 }
-function wn(e, t) {
-	return F(e.time, t);
+function Fn(e, t) {
+	return M(e.time, t);
 }
 // src/restore.ts
-var Tn = (e) => `${e.member_id}|${e.group_id}|${e.other_entity_id}`;
-function En(e) {
+var In = (e) => `${e.member_id}|${e.group_id}|${e.other_entity_id}`;
+function Ln(e) {
 	let t = e ?? {};
 	return {
 		blocked: !!t.blocked,
@@ -1659,9 +1815,9 @@ function En(e) {
 		would_switch: Array.isArray(t.would_switch) ? t.would_switch : []
 	};
 }
-function Dn(e, t, n, r, i) {
+function Rn(e, t, n, r, i) {
 	let a = [], o = /* @__PURE__ */ new Set();
-	for (let e of t.conflicts) n.has(Tn(e)) ? o.add(e.member_id) : a.push(e);
+	for (let e of t.conflicts) n.has(In(e)) ? o.add(e.member_id) : a.push(e);
 	let s = [], c = [];
 	for (let n of t.missing) {
 		let t = e.members.find((e) => e.entity_id === n), i = t ? r[t.id] : void 0;
@@ -1681,15 +1837,15 @@ function Dn(e, t, n, r, i) {
 		steps: [l, ...c]
 	};
 }
-function On(e, t) {
+function zn(e, t) {
 	let n = t[e.group_id]?.members.find((t) => t.entity_id === e.other_entity_id);
 	return n ? {
 		id: n.id,
 		name: n.decor_name || n.name || n.entity_id,
-		on: n.state === "on"
+		on: L(n)
 	} : null;
 }
-function kn(e) {
+function Bn(e) {
 	let t = e ?? {}, n = Array.isArray(t.errors) ? t.errors : [];
 	return {
 		valid: t.valid === void 0 ? n.length === 0 : !!t.valid,
@@ -1702,24 +1858,24 @@ function kn(e) {
 	};
 }
 // src/season.ts
-function An(e) {
+function Vn(e) {
 	let t = e % 19, n = Math.floor(e / 100), r = e % 100, i = Math.floor(n / 4), a = n % 4, o = Math.floor((n + 8) / 25), s = Math.floor((n - o + 1) / 3), c = (19 * t + n - i - s + 15) % 30, l = Math.floor(r / 4), u = r % 4, d = (32 + 2 * a + 2 * l - c - u) % 7, f = Math.floor((t + 11 * c + 22 * d) / 451), p = Math.floor((c + d - 7 * f + 114) / 31), m = (c + d - 7 * f + 114) % 31 + 1;
-	return Mn(Date.UTC(e, p - 1, m));
+	return Un(Date.UTC(e, p - 1, m));
 }
-function jn(e) {
+function Hn(e) {
 	let t = Date.UTC(e, 11, 3);
-	return Mn(t - new Date(t).getUTCDay() * 864e5);
+	return Un(t - new Date(t).getUTCDay() * 864e5);
 }
-var Mn = (e) => new Date(e).toISOString().slice(0, 10);
-function Nn(e, t) {
+var Un = (e) => new Date(e).toISOString().slice(0, 10);
+function Wn(e, t) {
 	if (e.type === "fixed") {
 		let n = new Date(Date.UTC(t, e.month, 0)).getUTCDate();
-		return Mn(Date.UTC(t, e.month - 1, Math.min(e.day, n)));
+		return Un(Date.UTC(t, e.month - 1, Math.min(e.day, n)));
 	}
-	let n = e.anchor === "advent_1" ? jn(t) : An(t);
-	return Mn(Date.parse(`${n}T00:00:00Z`) + e.offset_days * 864e5);
+	let n = e.anchor === "advent_1" ? Hn(t) : Vn(t);
+	return Un(Date.parse(`${n}T00:00:00Z`) + e.offset_days * 864e5);
 }
-function Pn(e) {
+function Gn(e) {
 	return e === 2 ? 28 : [
 		4,
 		6,
@@ -1727,47 +1883,32 @@ function Pn(e) {
 		11
 	].includes(e) ? 30 : 31;
 }
-function Fn(e, t) {
+function Kn(e, t) {
 	return {
 		...e,
 		month: t,
-		day: Math.min(e.day, Pn(t))
+		day: Math.min(e.day, Gn(t))
 	};
 }
-function In(e, t) {
+function qn(e, t) {
 	let n = Number(t.slice(0, 4));
 	for (let r of [
 		n - 1,
 		n,
 		n + 1
 	]) {
-		let n = Nn(e, r);
+		let n = Wn(e, r);
 		if (n >= t) return n;
 	}
-	return Nn(e, n + 1);
+	return Wn(e, n + 1);
 }
 // src/components/ds-dialogs.ts
-var z = class extends k {
+var z = class extends D {
 	constructor(...e) {
-		super(...e), this.sheet = "", this.newName = "", this.newOccasion = "weihnachten", this.newTemplate = "morning_evening", this.season = null, this.release = null, this.withDevices = !0, this.turnOff = !0, this.results = null, this.configHistory = [], this.userNames = {}, this.restoreInfo = null, this.restoring = !1, this.namesAll = null, this.discardNext = null, this.releaseResolve = null, this.afterClose = null, this.closed = () => {
-			this.sheet = "", this.restoreInfo = null, this.restoring = !1, this.cancelRelease();
-			let e = this.afterClose;
-			this.afterClose = null, e?.();
-		};
+		super(...e), this.sheet = "", this.newName = "", this.newOccasion = "weihnachten", this.newTemplate = "morning_evening", this.season = null, this.release = null, this.withDevices = !0, this.turnOff = !0, this.results = null, this.configHistory = [], this.userNames = {}, this.restoreInfo = null, this.restoring = !1, this.discardNext = null, this.releaseResolve = null, this.opening = 0, this.afterClose = null;
 	}
 	static {
-		this.styles = [j, c`
-      .cb {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        min-height: 48px;
-      }
-      .cb input {
-        width: 24px;
-        height: 24px;
-        flex: none;
-      }
+		this.styles = [k, c`
       .set {
         display: flex;
         align-items: center;
@@ -1775,6 +1916,9 @@ var z = class extends k {
         flex-wrap: wrap;
         justify-content: space-between;
         min-height: 48px;
+      }
+      .set > span {
+        flex: 1 1 14rem;
       }
       ul.plain {
         margin: 0;
@@ -1790,7 +1934,7 @@ var z = class extends k {
 		this.releaseResolve = null, this.release = null, e?.(!1);
 	}
 	open(e) {
-		e === "create" && (this.newName = "", this.newOccasion = "weihnachten", this.newTemplate = "morning_evening"), this.sheet = e;
+		this.opening += 1, e === "create" && (this.newName = "", this.newOccasion = "weihnachten", this.newTemplate = "morning_evening"), this.sheet = e;
 	}
 	async openSeason(e, t) {
 		let n = await this.ctx.run(this.ctx.api.seasonDryRun(e, t));
@@ -1815,92 +1959,85 @@ var z = class extends k {
 	close() {
 		this.shadowRoot?.querySelector(`#${this.sheet}`)?.close();
 	}
+	closed(e = this.sheet) {
+		if (this.sheet && this.sheet !== e) return;
+		this.sheet = "", this.restoreInfo = null, this.restoring = !1, this.cancelRelease();
+		let t = this.afterClose;
+		this.afterClose = null, t?.();
+	}
 	render() {
-		return y`${this.master()} ${this.settings()} ${this.create()} ${this.noticesSheet()} ${this.seasonSheet()} ${this.releaseSheet()} ${this.discardSheet()} ${this.historySheet()} ${this.namesSheet()}`;
+		return v`${this.master()} ${this.settings()} ${this.create()} ${this.noticesSheet()} ${this.seasonSheet()} ${this.releaseSheet()} ${this.discardSheet()} ${this.historySheet()}`;
 	}
 	wrap(e, t, n, r, i = {}) {
-		return y`<ds-sheet id=${e} ?open=${this.sheet === e} heading=${t} closeLabel=${this.ctx.t("common.close")} ?full=${i.full} @sheet-closed=${this.closed}>
-      ${this.sheet === e ? y`${n}${r ? y`<div slot="footer">${r}</div>` : x}` : x}
+		return v`<ds-sheet id=${e} ?open=${this.sheet === e} heading=${t} closeLabel=${this.ctx.t("common.close")} ?full=${i.full} @sheet-closed=${() => this.closed(e)}>
+      ${this.sheet === e ? v`${n}${r ? v`<div slot="footer">${r}</div>` : b}` : b}
     </ds-sheet>`;
 	}
 	master() {
 		let { t: e, state: t } = this.ctx, n = !t.master;
-		return this.wrap("master", e("master.title"), y`<p class="wrap">${e(n ? "master.resume_text" : "master.pause_text")}</p>`, y`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
+		return this.wrap("master", e("master.title"), v`<p class="wrap">${e(n ? "master.resume_text" : "master.pause_text")}</p>`, v`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
         <button class="btn primary" @click=${async () => {
 			await this.ctx.run(this.ctx.api.commandMaster(n), e(n ? "toast.master_on" : "toast.master_off")), this.close();
 		}}>${e(n ? "master.resume" : "master.pause")}</button>`);
 	}
 	settings() {
 		let { t: e, state: t, api: n } = this.ctx, r = t.settings, i = (e) => void this.ctx.run(n.settingsSet(e));
-		return this.wrap("settings", e("settings.title"), y`<div class="stack">
+		return this.wrap("settings", e("settings.title"), v`<div class="stack">
         <label class="cb"><input type="checkbox" .checked=${r.dawn_rule} @change=${(e) => i({ dawn_rule: e.target.checked })} /><span><b>${e("settings.dawn")}</b><br /><span class="small muted">${e("settings.dawn_hint")}</span></span></label>
-        <div class="set"><span>${e("settings.history_days")}</span><ds-stepper .value=${r.history_days} .min=${1} .max=${90} .step=${1} unit=${e("date.days")} @value-changed=${(e) => i({ history_days: e.detail })}></ds-stepper></div>
-        <div class="set"><span>${e("settings.echo")}</span><ds-stepper .value=${r.echo_s} .min=${5} .max=${300} .step=${5} unit="s" @value-changed=${(e) => i({ echo_s: e.detail })}></ds-stepper></div>
-        <div class="set"><span>${e("settings.settle")}</span><ds-stepper .value=${r.settle_s} .min=${0} .max=${600} .step=${10} unit="s" @value-changed=${(e) => i({ settle_s: e.detail })}></ds-stepper></div>
+        <div class="set"><span><b>${e("settings.history_days")}</b><br /><span class="small muted">${e("settings.history_days_hint")}</span></span><ds-stepper .value=${r.history_days} .min=${1} .max=${90} .step=${1} unit=${e("date.days")} @value-changed=${(e) => i({ history_days: e.detail })}></ds-stepper></div>
+        <div class="set"><span><b>${e("settings.echo")}</b><br /><span class="small muted">${e("settings.echo_hint")}</span></span><ds-stepper .value=${r.echo_s} .min=${5} .max=${300} .step=${5} unit="s" @value-changed=${(e) => i({ echo_s: e.detail })}></ds-stepper></div>
+        <div class="set"><span><b>${e("settings.settle")}</b><br /><span class="small muted">${e("settings.settle_hint")}</span></span><ds-stepper .value=${r.settle_s} .min=${0} .max=${600} .step=${10} unit="s" @value-changed=${(e) => i({ settle_s: e.detail })}></ds-stepper></div>
         <hr style="border:0;border-top:1px solid var(--ds-line);width:100%" />
-        <button class="btn" @click=${() => void this.openNamesAll()}>${e("settings.names_all")}</button>
-        <button class="btn" @click=${() => void this.openHistory()}>${A("history")}${e("settings.undo")}</button>
+        <button class="btn" @click=${() => void this.openHistory()}>${O("history")}${e("settings.undo")}</button>
         <button class="btn" @click=${() => {
 			this.close(), setTimeout(() => this.ctx.openSheet("tour"), 320);
-		}}>${A("help")}${e("settings.tour")}</button>
+		}}>${O("help")}${e("settings.tour")}</button>
         <a class="btn" href="https://github.com/Jakohoho/ha-decor-scheduler#readme" target="_blank" rel="noopener noreferrer">${e("settings.docs")}</a>
       </div>`);
 	}
-	async openNamesAll() {
-		let e = await this.ctx.run(this.ctx.api.namesReset({ dry_run: !0 }));
-		e && (this.namesAll = e.names, this.sheet = "names");
-	}
-	namesSheet() {
-		let { t: e } = this.ctx;
-		return this.wrap("names", e("settings.names_all"), y`<p>${e("editor.names_reset_text", { n: this.namesAll?.length ?? 0 })}</p>
-        <ul class="plain">${(this.namesAll ?? []).map((e) => y`<li class="wrap">${e.decor_name} <span class="muted small">(${e.entity_id})</span></li>`)}</ul>`, y`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
-        <button class="btn danger" ?disabled=${!this.namesAll?.length} @click=${async () => {
-			await this.ctx.run(this.ctx.api.namesReset({}), e("toast.names_reset")), this.close();
-		}}>${e("editor.names_reset_do")}</button>`);
-	}
 	async openHistory() {
-		let e = await this.ctx.run(this.ctx.api.configHistory());
-		e && (this.ctx.hass.callWS({ type: "config/auth/list" }).then((e) => this.userNames = Object.fromEntries(e.map((e) => [e.id, e.name]))).catch(() => void 0), this.configHistory = e.entries, this.restoreInfo = null, this.sheet = "history");
+		let { opening: e } = this, t = await this.ctx.run(this.ctx.api.configHistory());
+		t && this.sheet === "settings" && e === this.opening && (this.ctx.hass.callWS({ type: "config/auth/list" }).then((e) => this.userNames = Object.fromEntries(e.map((e) => [e.id, e.name]))).catch(() => void 0), this.configHistory = t.entries, this.restoreInfo = null, this.afterClose = () => this.sheet = "history", this.close());
 	}
 	historySheet() {
-		let { t: e, fmt: t, hass: n } = this.ctx, r = (t) => t ? this.userNames[t] ?? e("history.unknown_user") : e("history.unknown_user"), i = (e) => `${Zt(e, t)}\u00a0${F(e, t)}`, a = this.restoreInfo, o = a?.report, s = o ? o.valid && o.errors.length === 0 : !1, c = () => {
+		let { t: e, fmt: t, hass: n } = this.ctx, r = (t) => t ? this.userNames[t] ?? e("history.unknown_user") : e("history.unknown_user"), i = (e) => `${N(e, t)}\u00a0${M(e, t)}`, a = this.restoreInfo, o = a?.report, s = o ? o.valid && o.errors.length === 0 : !1, c = () => {
 			let t = o?.affected ?? [];
 			if (!t.length) return e("settings.restore_affects_none");
 			let r = (e) => n.states[e]?.attributes?.friendly_name ?? e;
 			return e("settings.restore_affects", { devices: t.map((t) => `${r(t.entity_id)} ${t.state === "on" ? e("settings.state_on") : e("settings.state_off")}`).join(", ") });
-		}, l = (e) => this.ctx.state.groups[e]?.name ?? this.ctx.state.archived?.[e]?.name, u = (t) => Cn(e, t.summary, l), d = o ? [...new Set(o.errors.map((t) => Kt(e, t.code)))] : [];
-		return this.wrap("history", e("settings.undo"), a && o ? y`<div class="stack">
-            ${a.stale ? y`<div class="banner" data-restore="stale">${A("alert")}<span class="wrap">${e("settings.restore_stale")}</span></div>` : x}
+		}, l = (e) => this.ctx.state.groups[e]?.name ?? this.ctx.state.archived?.[e]?.name, u = (t) => Pn(e, t.summary, l), d = o ? [...new Set(o.errors.map((t) => Xt(e, t.code)))] : [];
+		return this.wrap("history", e("settings.undo"), a && o ? v`<div class="stack">
+            ${a.stale ? v`<div class="banner" data-restore="stale">${O("alert")}<span class="wrap">${e("settings.restore_stale")}</span></div>` : b}
             <p class="wrap">${e("settings.restore_text", {
 			time: i(a.item.time),
-			summary: `${Sn(e, a.item.action)} – ${u(a.item)}`
+			summary: `${Nn(e, a.item.action)} – ${u(a.item)}`
 		})}</p>
-            ${s ? x : y`<div class="banner error" style="flex-direction:column;align-items:stretch" data-restore="errors">
+            ${s ? b : v`<div class="banner error" style="flex-direction:column;align-items:stretch" data-restore="errors">
                   <b class="wrap">${e("settings.restore_errors")}</b>
-                  ${d.length ? y`<ul class="plain">${d.map((e) => y`<li class="wrap">${e}</li>`)}</ul>` : x}
+                  ${d.length ? v`<ul class="plain">${d.map((e) => v`<li class="wrap">${e}</li>`)}</ul>` : b}
                 </div>`}
-            ${o.removed_groups.length ? y`<div class="banner error" style="flex-direction:column;align-items:stretch" data-restore="removed">
+            ${o.removed_groups.length ? v`<div class="banner error" style="flex-direction:column;align-items:stretch" data-restore="removed">
                   <b class="wrap">${e("settings.restore_removes")}</b>
-                  <ul class="plain">${o.removed_groups.map((e) => y`<li class="wrap">${l(e) ?? e}</li>`)}</ul>
-                </div>` : x}
-            ${o.skipped.length ? y`<div class="banner" style="flex-direction:column;align-items:stretch" data-restore="skipped">
+                  <ul class="plain">${o.removed_groups.map((e) => v`<li class="wrap">${l(e) ?? e}</li>`)}</ul>
+                </div>` : b}
+            ${o.skipped.length ? v`<div class="banner" style="flex-direction:column;align-items:stretch" data-restore="skipped">
                   <b class="wrap">${e("settings.restore_skipped")}</b>
-                  <ul class="plain">${o.skipped.map((t) => y`<li class="wrap">${l(t.group_id) ?? t.group_id}${t.reason && t.reason !== "group_archived" ? ` (${Kt(e, t.reason)})` : ""}</li>`)}</ul>
-                </div>` : x}
-            ${s ? y`<p class="wrap">${c()}</p>` : x}
+                  <ul class="plain">${o.skipped.map((t) => v`<li class="wrap">${l(t.group_id) ?? t.group_id}${t.reason && t.reason !== "group_archived" ? ` (${Xt(e, t.reason)})` : ""}</li>`)}</ul>
+                </div>` : b}
+            ${s ? v`<p class="wrap">${c()}</p>` : b}
             <p class="small muted wrap">${e("settings.restore_runtime")}</p>
-          </div>` : y`<div class="stack">
-            ${this.configHistory.length ? x : y`<p class="muted">${e("settings.undo_empty")}</p>`}
-            ${this.configHistory.map((t) => y`<div class="card" style="padding:10px 14px"><div class="small muted">${i(t.time)} · ${r(t.user_id)}</div>
-                <div class="wrap"><b>${Sn(e, t.action)}</b> · ${u(t)}</div>
+          </div>` : v`<div class="stack">
+            ${this.configHistory.length ? b : v`<p class="muted">${e("settings.undo_empty")}</p>`}
+            ${this.configHistory.map((t) => v`<div class="card" style="padding:10px 14px"><div class="small muted">${i(t.time)} · ${r(t.user_id)}</div>
+                <div class="wrap"><b>${Nn(e, t.action)}</b> · ${u(t)}</div>
                 <button class="btn" style="margin-top:8px" @click=${() => void this.prepareRestore(t)}>${e("settings.restore")}</button></div>`)}
-          </div>`, a ? y`<button class="btn" @click=${() => this.restoreInfo = null}>${e("common.back")}</button>
+          </div>`, a ? v`<button class="btn" @click=${() => this.restoreInfo = null}>${e("common.back")}</button>
             <button class="btn primary" ?disabled=${!s || this.restoring} @click=${() => void this.doRestore()}>${e("settings.restore")}</button>` : void 0, { full: !0 });
 	}
 	async prepareRestore(e, t = !1) {
 		let n = await this.ctx.run(this.ctx.api.configRestore(e.id, this.ctx.state.revision, !0));
 		if (!n) return;
-		let r = kn(n), i = r.revision ?? this.ctx.state.revision;
+		let r = Bn(n), i = r.revision ?? this.ctx.state.revision;
 		this.restoreInfo = {
 			item: e,
 			report: r,
@@ -1928,17 +2065,17 @@ var z = class extends k {
 	}
 	create() {
 		let { t: e, state: t } = this.ctx;
-		return this.wrap("create", e("groups.new"), y`<div class="stack">
+		return this.wrap("create", e("groups.new"), v`<div class="stack">
         <label class="field">${e("editor.name")}<input type="text" .value=${this.newName} @input=${(e) => this.newName = e.target.value} /></label>
         <label class="field">${e("editor.occasion")}
           <select @change=${(e) => this.newOccasion = e.target.value}>
-            ${Ut.map((t) => y`<option value=${t} ?selected=${this.newOccasion === t}>${e(`occasion.${t}`)}</option>`)}
+            ${Kt.map((t) => v`<option value=${t} ?selected=${this.newOccasion === t}>${e(`occasion.${t}`)}</option>`)}
           </select></label>
         <label class="field">${e("create.template")}
           <select @change=${(e) => this.newTemplate = e.target.value}>
-            ${t.templates.map((t) => y`<option value=${t.id} ?selected=${this.newTemplate === t.id}>${t.builtin ? e(`template.${t.id}`) : t.name}</option>`)}
+            ${t.templates.map((t) => v`<option value=${t.id} ?selected=${this.newTemplate === t.id}>${t.builtin ? e(`template.${t.id}`) : t.name}</option>`)}
           </select></label>
-      </div>`, y`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
+      </div>`, v`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
         <button class="btn primary" ?disabled=${!this.newName.trim()} @click=${() => void this.doCreate()}>${e("create.do")}</button>`);
 	}
 	async doCreate() {
@@ -1953,9 +2090,9 @@ var z = class extends k {
 		}), 320);
 	}
 	noticesSheet() {
-		let { t: e, state: t } = this.ctx, n = on(t);
-		return this.wrap("notices", e("notice.title"), y`<div class="stack">
-        ${n.map((t) => y`<button class="banner ${t.severity === "error" ? "error" : t.severity === "info" ? "info" : ""}" style="text-align:start;border:0;min-height:48px" @click=${() => {
+		let { t: e, state: t } = this.ctx, n = mn(t);
+		return this.wrap("notices", e("notice.title"), v`<div class="stack">
+        ${n.map((t) => v`<button class="banner ${t.severity === "error" ? "error" : t.severity === "info" ? "info" : ""}" style="text-align:start;border:0;min-height:48px" @click=${() => {
 			this.close(), setTimeout(() => {
 				t.entityId ? this.ctx.openDevice(t.entityId, t.groupId) : t.groupId && this.ctx.go({
 					view: "group",
@@ -1963,39 +2100,39 @@ var z = class extends k {
 				});
 			}, 320);
 		}}>
-            ${A(t.severity === "info" ? "info" : "alert")}<span class="grow wrap">${e(`notice.${t.kind}`, {
+            ${O(t.severity === "info" ? "info" : "alert")}<span class="grow wrap">${e(`notice.${t.kind}`, {
 			device: t.memberName ?? t.entityId ?? "",
 			group: t.groupName ?? ""
-		})}</span>${A("chevronRight")}
+		})}</span>${O("chevronRight")}
           </button>`)}
-        ${n.length ? x : y`<p class="muted">${e("notice.none")}</p>`}
+        ${n.length ? b : v`<p class="muted">${e("notice.none")}</p>`}
       </div>`, void 0, { full: !0 });
 	}
 	seasonSheet() {
 		let { t: e } = this.ctx, t = this.season;
-		return this.wrap("season", t ? e(t.kind === "end" ? "season.end_title" : "season.start_title", { occasion: e(`occasion.${t.occasion}`) }) : "", t ? y`<div class="stack">
-            ${t.groups.length ? x : y`<p class="muted">${e("season.none")}</p>`}
-            ${t.groups.map((n) => y`<label class="cb"><input type="checkbox" .checked=${t.picked.has(n.group_id)} @change=${(e) => {
+		return this.wrap("season", t ? e(t.kind === "end" ? "season.end_title" : "season.start_title", { occasion: e(`occasion.${t.occasion}`) }) : "", t ? v`<div class="stack">
+            ${t.groups.length ? b : v`<p class="muted">${e("season.none")}</p>`}
+            ${t.groups.map((n) => v`<label class="cb"><input type="checkbox" .checked=${t.picked.has(n.group_id)} @change=${(e) => {
 			let r = new Set(t.picked);
 			e.target.checked ? r.add(n.group_id) : r.delete(n.group_id), this.season = {
 				...t,
 				picked: r
 			};
 		}} />
-                <span class="wrap"><b>${n.name}</b>${t.kind === "end" && n.has_season ? y`<br /><span class="small muted">${e("season.has_own_season", { date: this.restDate(n.group_id) })}</span>` : x}${Number(n.devices_on ?? 0) > 0 ? y`<br /><span class="small muted">${e("season.devices_on", { n: Number(n.devices_on) })}</span>` : x}</span></label>`)}
-            ${t.kind === "end" ? y`<p class="small muted">${e("season.end_effect")}</p>
+                <span class="wrap"><b>${n.name}</b>${t.kind === "end" && n.has_season ? v`<br /><span class="small muted">${e("season.has_own_season", { date: this.restDate(n.group_id) })}</span>` : b}${Number(n.devices_on ?? 0) > 0 ? v`<br /><span class="small muted">${e("season.devices_on", { n: Number(n.devices_on) })}</span>` : b}</span></label>`)}
+            ${t.kind === "end" ? v`<p class="small muted">${e("season.end_effect")}</p>
                   <label class="cb"><input type="checkbox" .checked=${t.turnOff} @change=${(e) => this.season = {
 			...t,
 			turnOff: e.target.checked
 		}} /><span>${e("release.turn_off")}</span></label>
-                  <p class="small muted">${e("season.paused_hold")}</p>` : y`<p class="small muted">${e("season.start_effect")}</p>`}
-          </div>` : x, t ? y`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
+                  <p class="small muted">${e("season.paused_hold")}</p>` : v`<p class="small muted">${e("season.start_effect")}</p>`}
+          </div>` : b, t ? v`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
             <button class="btn primary" ?disabled=${!t.picked.size} @click=${() => void this.doSeason()}>${e(t.kind === "end" ? "season.end" : "season.start")}</button>` : void 0);
 	}
 	restDate(e) {
 		let t = this.ctx.state.groups[e]?.config.season;
 		if (!t) return "";
-		let n = In(t.end, this.ctx.today), r = this.ctx.fmt.lang === "pseudo" ? "en" : this.ctx.fmt.lang;
+		let n = qn(t.end, this.ctx.today), r = this.ctx.fmt.lang === "pseudo" ? "en" : this.ctx.fmt.lang;
 		return new Intl.DateTimeFormat(r, {
 			day: "2-digit",
 			month: "2-digit",
@@ -2010,15 +2147,15 @@ var z = class extends k {
 	}
 	releaseSheet() {
 		let { t: e } = this.ctx, t = this.release, n = t ? e(`release.title_${t.kind}`, { name: t.name }) : "";
-		return this.wrap("release", n, t ? this.results ? y`<div class="stack"><p>${e("release.result")}</p>
-              <ul class="plain">${this.results.map((t) => y`<li class="wrap">${t.entity_id}: ${e(`release.res_${t.result}`)}</li>`)}</ul></div>` : y`<div class="stack">
+		return this.wrap("release", n, t ? this.results ? v`<div class="stack"><p>${e("release.result")}</p>
+              <ul class="plain">${this.results.map((t) => v`<li class="wrap">${t.entity_id}: ${e(`release.res_${t.result}`)}</li>`)}</ul></div>` : v`<div class="stack">
               <p class="wrap">${e(`release.text_${t.kind}`, { name: t.name })}</p>
-              ${t.kind === "archive" ? y`<div class="stack" role="radiogroup" aria-label=${e("release.archive_mode")}>
+              ${t.kind === "archive" ? v`<div class="stack" role="radiogroup" aria-label=${e("release.archive_mode")}>
                     <label class="cb"><input type="radio" name="wd" .checked=${this.withDevices} @change=${() => this.withDevices = !0} /><span><b>${e("release.with_devices")}</b><br /><span class="small muted">${e("release.with_devices_hint")}</span></span></label>
                     <label class="cb"><input type="radio" name="wd" .checked=${!this.withDevices} @change=${() => this.withDevices = !1} /><span><b>${e("release.without_devices")}</b><br /><span class="small muted">${e("release.without_devices_hint")}</span></span></label>
-                  </div>` : x}
+                  </div>` : b}
               <label class="cb"><input type="checkbox" .checked=${this.turnOff} @change=${(e) => this.turnOff = e.target.checked} /><span><b>${e("release.turn_off")}</b><br /><span class="small muted">${e("release.turn_off_hint")}</span></span></label>
-            </div>` : x, t ? this.results ? y`<button class="btn primary" @click=${() => this.close()}>${e("common.close")}</button>` : y`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
+            </div>` : b, t ? this.results ? v`<button class="btn primary" @click=${() => this.close()}>${e("common.close")}</button>` : v`<button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
               <button class="btn ${t.kind === "archive" ? "primary" : "danger"}" @click=${() => void this.doRelease()}>${e(`release.do_${t.kind}`)}</button>` : void 0);
 	}
 	async doRelease() {
@@ -2028,23 +2165,23 @@ var z = class extends k {
 		let { api: n, t: r } = this.ctx, i;
 		i = e.kind === "archive" ? await this.ctx.run(n.archive(e.groupId, this.withDevices, this.turnOff), r("toast.archived")) : e.kind === "delete" ? await this.ctx.run(n.remove(e.groupId, this.turnOff), r("toast.deleted")) : await this.ctx.run(n.memberRemove(e.groupId, e.memberId ?? "", this.turnOff), r("toast.removed")), this.release !== e || this.sheet !== "release" ? t(!!i) : i ? (t(!0), e.kind !== "remove-member" && (this.afterClose = () => this.ctx.go({ view: "groups" })), this.turnOff && i.results.length ? this.results = i.results : this.close()) : this.releaseResolve = t;
 	}
+	doDiscard() {
+		this.discardNext && (this.afterClose = this.discardNext, this.discardNext = null, this.ctx.dirty.set(!1), this.close());
+	}
 	discardSheet() {
 		let { t: e } = this.ctx;
-		return this.wrap("discard", e("discard.title"), y`<p class="wrap">${e("discard.text")}</p>`, y`<button class="btn" @click=${() => this.close()}>${e("discard.stay")}</button>
-        <button class="btn danger" @click=${() => {
-			let e = this.discardNext;
-			this.discardNext = null, this.ctx.dirty.set(!1), this.close(), setTimeout(() => e?.(), 320);
-		}}>${e("discard.leave")}</button>`);
+		return this.wrap("discard", e("discard.title"), v`<p class="wrap">${e("discard.text")}</p>`, v`<button class="btn" @click=${() => this.close()}>${e("discard.stay")}</button>
+        <button class="btn danger" @click=${() => this.doDiscard()}>${e("discard.leave")}</button>`);
 	}
 };
-O([D()], z.prototype, "sheet", void 0), O([D()], z.prototype, "newName", void 0), O([D()], z.prototype, "newOccasion", void 0), O([D()], z.prototype, "newTemplate", void 0), O([D()], z.prototype, "season", void 0), O([D()], z.prototype, "release", void 0), O([D()], z.prototype, "withDevices", void 0), O([D()], z.prototype, "turnOff", void 0), O([D()], z.prototype, "results", void 0), O([D()], z.prototype, "configHistory", void 0), O([D()], z.prototype, "userNames", void 0), O([D()], z.prototype, "restoreInfo", void 0), O([D()], z.prototype, "restoring", void 0), O([D()], z.prototype, "namesAll", void 0), z = O([T("ds-dialogs")], z);
+E([T()], z.prototype, "sheet", void 0), E([T()], z.prototype, "newName", void 0), E([T()], z.prototype, "newOccasion", void 0), E([T()], z.prototype, "newTemplate", void 0), E([T()], z.prototype, "season", void 0), E([T()], z.prototype, "release", void 0), E([T()], z.prototype, "withDevices", void 0), E([T()], z.prototype, "turnOff", void 0), E([T()], z.prototype, "results", void 0), E([T()], z.prototype, "configHistory", void 0), E([T()], z.prototype, "userNames", void 0), E([T()], z.prototype, "restoreInfo", void 0), E([T()], z.prototype, "restoring", void 0), z = E([C("ds-dialogs")], z);
 // src/components/ds-timebar.ts
-var B = class extends w {
+var B = class extends S {
 	constructor(...e) {
 		super(...e), this.soll = [], this.ist = [], this.gaps = [], this.now = null, this.label = "";
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
       }
@@ -2090,25 +2227,25 @@ var B = class extends w {
     `];
 	}
 	render() {
-		let e = (e) => Math.max(0, Math.min(1440, e)) / 1440 * 1e3, t = (t, n, r, i) => ke`<rect class=${n} x=${e(t.from)} y=${r} width=${Math.max(4, e(t.to) - e(t.from))} height=${i} rx="5"></rect>`;
-		return y`<svg class="bar" viewBox="0 0 1000 34" preserveAspectRatio="none" role="img" aria-label=${this.label}>
+		let e = (e) => Math.max(0, Math.min(1440, e)) / 1440 * 1e3, t = (t, n, r, i) => Ae`<rect class=${n} x=${e(t.from)} y=${r} width=${Math.max(4, e(t.to) - e(t.from))} height=${i} rx="5"></rect>`;
+		return v`<svg class="bar" viewBox="0 0 1000 34" preserveAspectRatio="none" role="img" aria-label=${this.label}>
         <rect class="track" x="0" y="8" width="1000" height="18" rx="6"></rect>
         ${[
 			250,
 			500,
 			750
-		].map((e) => ke`<line class="tick" x1=${e} x2=${e} y1="8" y2="26"></line>`)}
+		].map((e) => Ae`<line class="tick" x1=${e} x2=${e} y1="8" y2="26"></line>`)}
         ${this.soll.map((e) => t(e, "soll", 7, 20))}
         ${this.ist.map((e) => t(e, "ist", 10, 14))}
-        ${this.gaps.map((t) => ke`<line class="gap" x1=${e(t.from)} x2=${e(t.to)} y1="17" y2="17"></line>`)}
-        ${this.now === null ? "" : ke`<line class="now" x1=${e(this.now)} x2=${e(this.now)} y1="2" y2="32"></line>`}
+        ${this.gaps.map((t) => Ae`<line class="gap" x1=${e(t.from)} x2=${e(t.to)} y1="17" y2="17"></line>`)}
+        ${this.now === null ? "" : Ae`<line class="now" x1=${e(this.now)} x2=${e(this.now)} y1="2" y2="32"></line>`}
       </svg>
       <div class="axis" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
 	}
 };
-O([E({ attribute: !1 })], B.prototype, "soll", void 0), O([E({ attribute: !1 })], B.prototype, "ist", void 0), O([E({ attribute: !1 })], B.prototype, "gaps", void 0), O([E({ type: Number })], B.prototype, "now", void 0), O([E()], B.prototype, "label", void 0), B = O([T("ds-timebar")], B);
+E([w({ attribute: !1 })], B.prototype, "soll", void 0), E([w({ attribute: !1 })], B.prototype, "ist", void 0), E([w({ attribute: !1 })], B.prototype, "gaps", void 0), E([w({ type: Number })], B.prototype, "now", void 0), E([w()], B.prototype, "label", void 0), B = E([C("ds-timebar")], B);
 // src/timed.ts
-var Ln = [
+var Jn = [
 	5,
 	15,
 	30,
@@ -2116,12 +2253,8 @@ var Ln = [
 	120,
 	180,
 	360
-], Rn = [
-	1,
-	3,
-	7
-], zn = 20160, Bn = 527040;
-function Vn(e, t) {
+], Yn = 20160;
+function Xn(e, t) {
 	let n = new Intl.DateTimeFormat("en-US", {
 		timeZone: t,
 		hourCycle: "h23",
@@ -2141,17 +2274,17 @@ function Vn(e, t) {
 		r("second")
 	];
 }
-function Hn(e, t) {
-	let [n, r, i, a, o, s] = Vn(e, t);
+function Zn(e, t) {
+	let [n, r, i, a, o, s] = Xn(e, t);
 	return Date.UTC(n, r - 1, i, a, o, s) - Math.floor(e / 1e3) * 1e3;
 }
-function Un(e, t, n) {
+function Qn(e, t, n) {
 	let [r, i, a] = e.split("-").map(Number), [o, s] = t.split(":").map(Number);
 	if (!n) return new Date(r, i - 1, a, o, s).toISOString();
-	let c = Date.UTC(r, i - 1, a, o, s), l = c - Hn(c, n);
-	return l = c - Hn(l, n), new Date(l).toISOString();
+	let c = Date.UTC(r, i - 1, a, o, s), l = c - Zn(c, n);
+	return l = c - Zn(l, n), new Date(l).toISOString();
 }
-function Wn(e, t) {
+function $n(e, t) {
 	let n = typeof e == "number" ? e : Date.parse(e), r = (e) => String(e).padStart(2, "0");
 	if (!t) {
 		let e = new Date(n);
@@ -2160,60 +2293,45 @@ function Wn(e, t) {
 			time: `${r(e.getHours())}:${r(e.getMinutes())}`
 		};
 	}
-	let [i, a, o, s, c] = Vn(n, t);
+	let [i, a, o, s, c] = Xn(n, t);
 	return {
 		date: `${i}-${r(a)}-${r(o)}`,
 		time: `${r(s)}:${r(c)}`
 	};
 }
-function Gn(e, t) {
-	let n = Wn(Date.parse(e) + 108e5, t);
+function er(e, t) {
+	let n = $n(Date.parse(e) + 108e5, t);
 	return {
 		date: n.date,
 		time: `${n.time.slice(0, 2)}:00`
 	};
 }
-function Kn(e, t, n) {
-	let r = Date.parse(t);
-	switch (e.kind) {
-		case "for": return new Date(r + e.minutes * 6e4).toISOString();
-		case "days": return new Date(r + e.days * 864e5).toISOString();
-		case "until": return e.date && e.time ? Un(e.date, e.time, n) : null;
-		default: return null;
-	}
+function tr(e, t, n) {
+	return e.kind === "for" ? new Date(Date.parse(t) + e.minutes * 6e4).toISOString() : e.date && e.time ? Qn(e.date, e.time, n) : null;
 }
-function qn(e, t, n, r) {
+function nr(e, t, n, r) {
 	if (e.kind === "for") return !Number.isFinite(e.minutes) || e.minutes < 1 ? "duration_invalid" : e.minutes > r ? "too_far" : null;
-	if (e.kind === "days") return e.days * 1440 > r ? "too_far" : null;
-	if (e.kind === "until") {
-		if (!e.date || !e.time) return "until_missing";
-		let i = Date.parse(Un(e.date, e.time, n)), a = Date.parse(t);
-		return i <= a ? "until_in_past" : (i - a) / 6e4 > r ? "too_far" : null;
-	}
-	return null;
+	if (!e.date || !e.time) return "until_missing";
+	let i = Date.parse(Qn(e.date, e.time, n)), a = Date.parse(t);
+	return i <= a ? "until_in_past" : (i - a) / 6e4 > r ? "too_far" : null;
 }
-function Jn(e, t) {
-	switch (e.kind) {
-		case "for": return { duration_s: Math.round(e.minutes * 60) };
-		case "days": return { duration_s: e.days * 86400 };
-		case "until": return { until: Un(e.date, e.time, t) };
-		default: return { until_dawn: !0 };
-	}
+function rr(e, t) {
+	return e.kind === "for" ? { duration_s: Math.round(e.minutes * 60) } : { until: Qn(e.date, e.time, t) };
 }
-function Yn(e) {
+function ir(e) {
 	let t = Math.max(0, Math.round(e)), n = Math.floor(t / 60), r = t % 60, i = [];
 	return n && i.push(`${n}\u00a0h`), (r || !i.length) && i.push(`${r}\u00a0min`), i.join(" ");
 }
 // src/components/ds-timed.ts
-var V = class extends k {
+var V = class extends D {
 	constructor(...e) {
-		super(...e), this.open = !1, this.kind = "temporary", this.heading = "", this.initialState = !0, this.startUntil = !1, this.on = !0, this.choice = {
+		super(...e), this.open = !1, this.heading = "", this.initialState = !0, this.on = !0, this.choice = {
 			kind: "for",
 			minutes: 60
-		}, this.custom = !1, this.busy = !1;
+		}, this.custom = !1, this.busy = !1, this.opening = 0;
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       .grid {
         display: flex;
         flex-wrap: wrap;
@@ -2229,16 +2347,13 @@ var V = class extends k {
     `];
 	}
 	willUpdate(e) {
-		e.has("open") && this.open && (this.on = this.initialState, this.custom = !1, this.busy = !1, this.choice = this.startUntil ? this.untilChoice() : this.kind === "pause" ? { kind: "dawn" } : {
+		e.has("open") && this.open && (this.opening += 1, this.on = this.initialState, this.custom = !1, this.busy = !1, this.choice = {
 			kind: "for",
 			minutes: 60
 		});
 	}
 	close() {
-		this.busy = !1, this.shadowRoot?.querySelector("ds-sheet")?.close();
-	}
-	failed() {
-		this.busy = !1;
+		this.shadowRoot?.querySelector("ds-sheet")?.close();
 	}
 	tz() {
 		return this.ctx.fmt.tz;
@@ -2246,64 +2361,62 @@ var V = class extends k {
 	untilChoice() {
 		return {
 			kind: "until",
-			...Gn(this.ctx.state.now, this.tz())
+			...er(this.ctx.state.now, this.tz())
 		};
 	}
 	endText() {
-		let { t: e, fmt: t, state: n } = this.ctx;
-		if (this.choice.kind === "dawn") return e("timed.ends_dawn");
-		let r = Kn(this.choice, n.now, this.tz());
-		return !r || Number.isNaN(Date.parse(r)) ? "" : e("timed.ends_at", { when: `${Zt(r, t)}\u00a0${F(r, t)}` });
+		let { t: e, fmt: t, state: n } = this.ctx, r = tr(this.choice, n.now, this.tz());
+		return !r || Number.isNaN(Date.parse(r)) ? "" : e("timed.ends_at", { when: `${N(r, t)}\u00a0${M(r, t)}` });
 	}
 	confirm() {
-		this.busy || (this.busy = !0, this.dispatchEvent(new CustomEvent("timed-confirm", { detail: {
+		if (this.busy) return;
+		this.busy = !0;
+		let e = this.opening;
+		this.dispatchEvent(new CustomEvent("timed-confirm", { detail: {
 			state: this.on,
-			params: Jn(this.choice, this.tz())
-		} })));
+			params: rr(this.choice, this.tz()),
+			done: (t) => {
+				e === this.opening && (this.busy = !1, t && this.close());
+			}
+		} }));
 	}
 	render() {
-		let { t: e } = this.ctx, t = this.choice, n = this.kind === "pause" ? Bn : zn, r = qn(t, this.ctx.state.now, this.tz(), n), i = (e) => !this.custom && t.kind === "for" && t.minutes === e;
-		return y`<ds-sheet ?open=${this.open} heading=${this.heading} closeLabel=${e("common.close")} @sheet-closed=${(e) => {
+		let { t: e } = this.ctx, t = this.choice, n = nr(t, this.ctx.state.now, this.tz(), Yn), r = (e) => !this.custom && t.kind === "for" && t.minutes === e;
+		return v`<ds-sheet ?open=${this.open} heading=${this.heading} closeLabel=${e("common.close")} @sheet-closed=${(e) => {
 			e.stopPropagation(), this.dispatchEvent(new CustomEvent("timed-closed"));
 		}}>
-      ${this.open ? y`<div class="stack">
-              ${this.kind === "temporary" ? y`<div class="seg" role="group" aria-label=${e("timed.state")}>
-                    <button class="btn chip" aria-pressed=${this.on} @click=${() => this.on = !0}>${e("timed.on")}</button>
-                    <button class="btn chip" aria-pressed=${!this.on} @click=${() => this.on = !1}>${e("timed.off")}</button>
-                  </div>` : x}
-              ${this.kind === "temporary" ? y`<div class="small muted">${e("timed.for")}</div>
-                    <div class="seg" role="group" aria-label=${e("timed.for")}>
-                      ${Ln.map((e) => y`<button class="btn chip" aria-pressed=${i(e)} @click=${() => {
+      ${this.open ? v`<div class="stack">
+              <div class="seg" role="group" aria-label=${e("timed.state")}>
+                <button class="btn chip" aria-pressed=${this.on} @click=${() => this.on = !0}>${e("timed.on")}</button>
+                <button class="btn chip" aria-pressed=${!this.on} @click=${() => this.on = !1}>${e("timed.off")}</button>
+              </div>
+              <div class="small muted">${e("timed.for")}</div>
+              <div class="seg" role="group" aria-label=${e("timed.for")}>
+                ${Jn.map((e) => v`<button class="btn chip" aria-pressed=${r(e)} @click=${() => {
 			this.custom = !1, this.choice = {
 				kind: "for",
 				minutes: e
 			};
-		}}>${Yn(e)}</button>`)}
-                      <button class="btn chip" aria-pressed=${this.custom && t.kind === "for"} @click=${() => {
+		}}>${ir(e)}</button>`)}
+                <button class="btn chip" aria-pressed=${this.custom && t.kind === "for"} @click=${() => {
 			this.custom = !0, this.choice = {
 				kind: "for",
 				minutes: t.kind === "for" ? t.minutes : 90
 			};
 		}}>${e("timed.custom")}</button>
-                    </div>
-                    ${this.custom && t.kind === "for" ? y`<ds-stepper .value=${t.minutes} .min=${5} .max=${n} .step=${5} .display=${Yn} decLabel=${e("common.minus5")} incLabel=${e("common.plus5")}
-                          @value-changed=${(e) => this.choice = {
+              </div>
+              ${this.custom && t.kind === "for" ? v`<ds-stepper .value=${t.minutes} .min=${5} .max=${Yn} .step=${5} .display=${ir} decLabel=${e("common.minus5")} incLabel=${e("common.plus5")}
+                    @value-changed=${(e) => this.choice = {
 			kind: "for",
 			minutes: e.detail
-		}}></ds-stepper>` : x}` : y`<div class="seg" role="group" aria-label=${e("group.pause")}>
-                    <button class="btn chip" aria-pressed=${t.kind === "dawn"} @click=${() => this.choice = { kind: "dawn" }}>${e("pause.dawn")}</button>
-                    ${Rn.map((n) => y`<button class="btn chip" aria-pressed=${t.kind === "days" && t.days === n} @click=${() => this.choice = {
-			kind: "days",
-			days: n
-		}}>${e("pause.days", { n })}</button>`)}
-                  </div>`}
+		}}></ds-stepper>` : b}
               <div class="small muted">${e("timed.until")}</div>
               <div class="seg">
                 <button class="btn chip" data-until aria-pressed=${t.kind === "until"} @click=${() => {
 			this.custom = !1, this.choice = t.kind === "until" ? t : this.untilChoice();
 		}}>${e("timed.until_pick")}</button>
               </div>
-              ${t.kind === "until" ? y`<div class="grid">
+              ${t.kind === "until" ? v`<div class="grid">
                     <label class="field">${e("timed.date")}<input type="date" .value=${t.date} @change=${(e) => this.choice = {
 			...t,
 			date: e.target.value
@@ -2312,20 +2425,20 @@ var V = class extends k {
 			...t,
 			time: e.target.value
 		}} /></label>
-                  </div>` : x}
-              <p class="end wrap" data-timed-end>${r ? y`<span class="tone-error">${e(`timed.problem_${r}`)}</span>` : this.endText()}</p>
-              ${this.kind === "temporary" ? y`<p class="small muted wrap">${e("timed.temporary_note")}</p>` : y`<p class="small muted wrap">${e("timed.pause_note")}</p>`}
+                  </div>` : b}
+              <p class="end wrap" data-timed-end>${n ? v`<span class="tone-error">${e(`timed.problem_${n}`)}</span>` : this.endText()}</p>
+              <p class="small muted wrap">${e("timed.temporary_note")}</p>
             </div>
             <div slot="footer">
               <button class="btn" @click=${() => this.close()}>${e("common.cancel")}</button>
-              <button class="btn primary" data-timed-confirm ?disabled=${!!r || this.busy} @click=${() => this.confirm()}>${e(this.kind === "pause" ? "timed.do_pause" : "timed.do_temporary")}</button>
-            </div>` : x}
+              <button class="btn primary" data-timed-confirm ?disabled=${!!n || this.busy} @click=${() => this.confirm()}>${e("timed.do_temporary")}</button>
+            </div>` : b}
     </ds-sheet>`;
 	}
 };
-O([E({ type: Boolean })], V.prototype, "open", void 0), O([E()], V.prototype, "kind", void 0), O([E()], V.prototype, "heading", void 0), O([E({ type: Boolean })], V.prototype, "initialState", void 0), O([E({ type: Boolean })], V.prototype, "startUntil", void 0), O([D()], V.prototype, "on", void 0), O([D()], V.prototype, "choice", void 0), O([D()], V.prototype, "custom", void 0), O([D()], V.prototype, "busy", void 0), V = O([T("ds-timed-sheet")], V);
+E([w({ type: Boolean })], V.prototype, "open", void 0), E([w()], V.prototype, "heading", void 0), E([w({ type: Boolean })], V.prototype, "initialState", void 0), E([T()], V.prototype, "on", void 0), E([T()], V.prototype, "choice", void 0), E([T()], V.prototype, "custom", void 0), E([T()], V.prototype, "busy", void 0), V = E([C("ds-timed-sheet")], V);
 // src/components/ds-device-picker.ts
-function Xn(e, t, n, r, i) {
+function ar(e, t, n, r, i) {
 	let a = e.assignments.find((e) => !e.archived);
 	return t === "replace" ? e.entity_id === i ? { kind: "self" } : e.blocked_by_groups.length ? { kind: "locked" } : a || r.has(e.entity_id) ? {
 		kind: "busy",
@@ -2335,12 +2448,12 @@ function Xn(e, t, n, r, i) {
 		group: a.group_name
 	} : { kind: "add" };
 }
-var H = class extends k {
+var H = class extends D {
 	constructor(...e) {
 		super(...e), this.open = !1, this.mode = "add", this.groupId = "", this.heading = "", this.have = /* @__PURE__ */ new Set(), this.replacing = "", this.query = "", this.results = [], this.seq = 0;
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       .lock {
         opacity: 0.6;
       }
@@ -2374,56 +2487,56 @@ var H = class extends k {
 	}
 	render() {
 		let { t: e } = this.ctx;
-		return y`<ds-sheet id="picker" ?open=${this.open} heading=${this.heading} closeLabel=${e("common.close")} full @sheet-closed=${(e) => {
+		return v`<ds-sheet id="picker" ?open=${this.open} heading=${this.heading} closeLabel=${e("common.close")} full @sheet-closed=${(e) => {
 			e.stopPropagation(), this.dispatchEvent(new CustomEvent("picker-closed"));
 		}}>
-      ${this.open ? y`${this.mode === "replace" ? y`<p class="small muted wrap" style="margin-bottom:10px">${e("replace.hint")}</p>` : x}
+      ${this.open ? v`${this.mode === "replace" ? v`<p class="small muted wrap" style="margin-bottom:10px">${e("replace.hint")}</p>` : b}
             <label class="field"><span class="sr">${e("search.placeholder")}</span>
               <input type="search" .value=${this.query} placeholder=${e("search.placeholder")} @input=${(e) => {
 			this.query = e.target.value, clearTimeout(this.timer), this.timer = setTimeout(() => void this.search(), 200);
 		}} /></label>
-            ${this.results.map((e) => this.row(e))}` : x}
+            ${this.results.map((e) => this.row(e))}` : b}
     </ds-sheet>`;
 	}
 	row(e) {
-		let { t } = this.ctx, n = Xn(e, this.mode, this.groupId, this.have, this.replacing), r = e.assignments.find((e) => !e.archived);
-		return y`<div class="picker-res ${n.kind === "locked" || n.kind === "busy" || n.kind === "self" ? "lock" : ""}" data-entity=${e.entity_id}>
+		let { t } = this.ctx, n = ar(e, this.mode, this.groupId, this.have, this.replacing), r = e.assignments.find((e) => !e.archived);
+		return v`<div class="picker-res ${n.kind === "locked" || n.kind === "busy" || n.kind === "self" ? "lock" : ""}" data-entity=${e.entity_id}>
       <div class="grow"><b class="wrap">${e.name ?? e.entity_id}</b>
         <div class="small muted wrap">${[e.area ?? "", e.entity_id].filter(Boolean).join(" · ")}</div>
-        ${r ? y`<div class="small wrap" style="color:var(--ds-accent)">${r.group_name}</div>` : x}
-        ${n.kind === "locked" ? y`<div class="small tone-warn wrap">${t("search.blocked_by_groups")}</div>` : x}
-        ${n.kind === "busy" ? y`<div class="small tone-warn wrap">${t("replace.busy")}</div>` : x}</div>
-      ${n.kind === "mine" ? y`<span class="pill">${t("editor.already_here")}</span>` : n.kind === "self" ? y`<span class="pill">${t("replace.self")}</span>` : n.kind === "move" ? y`<button class="btn" @click=${() => this.pick(e, "move")}>${t("editor.move_here")}</button>` : n.kind === "add" ? y`<button class="btn primary" @click=${() => this.pick(e, "add")}>${t("editor.add")}</button>` : n.kind === "replace" ? y`<button class="btn primary" @click=${() => this.pick(e, "replace")}>${t("replace.do")}</button>` : x}
+        ${r ? v`<div class="small wrap" style="color:var(--ds-accent)">${r.group_name}</div>` : b}
+        ${n.kind === "locked" ? v`<div class="small tone-warn wrap">${t("search.blocked_by_groups")}</div>` : b}
+        ${n.kind === "busy" ? v`<div class="small tone-warn wrap">${t("replace.busy")}</div>` : b}</div>
+      ${n.kind === "mine" ? v`<span class="pill">${t("editor.already_here")}</span>` : n.kind === "self" ? v`<span class="pill">${t("replace.self")}</span>` : n.kind === "move" ? v`<button class="btn" @click=${() => this.pick(e, "move")}>${t("editor.move_here")}</button>` : n.kind === "add" ? v`<button class="btn primary" @click=${() => this.pick(e, "add")}>${t("editor.add")}</button>` : n.kind === "replace" ? v`<button class="btn primary" @click=${() => this.pick(e, "replace")}>${t("replace.do")}</button>` : b}
     </div>`;
 	}
 };
-O([E({ type: Boolean })], H.prototype, "open", void 0), O([E()], H.prototype, "mode", void 0), O([E()], H.prototype, "groupId", void 0), O([E()], H.prototype, "heading", void 0), O([E({ attribute: !1 })], H.prototype, "have", void 0), O([E()], H.prototype, "replacing", void 0), O([D()], H.prototype, "query", void 0), O([D()], H.prototype, "results", void 0), H = O([T("ds-device-picker")], H);
+E([w({ type: Boolean })], H.prototype, "open", void 0), E([w()], H.prototype, "mode", void 0), E([w()], H.prototype, "groupId", void 0), E([w()], H.prototype, "heading", void 0), E([w({ attribute: !1 })], H.prototype, "have", void 0), E([w()], H.prototype, "replacing", void 0), E([T()], H.prototype, "query", void 0), E([T()], H.prototype, "results", void 0), H = E([C("ds-device-picker")], H);
 // src/reasons.ts
-function Zn(e) {
+function or(e) {
 	return e.startsWith("user:") ? "user" : e;
 }
-function Qn(e) {
+function sr(e) {
 	return Array.isArray(e.extra) ? Object.fromEntries(e.extra) : { ...e.extra };
 }
-function $n(e, t, n = !1) {
+function cr(e, t, n = !1) {
 	if (!e) return "";
-	let r = en(e, t.today, t.fmt), i = r.date ?? (n ? Zt(e, t.fmt) : null);
+	let r = rn(e, t.today, t.fmt), i = r.date ?? (n ? N(e, t.fmt) : null);
 	return i ? `${i}\u00a0${r.time}` : r.time;
 }
-function er(e, t) {
+function lr(e, t) {
 	return t?.execution === "failed" || e.code === "missing" ? "error" : e.target === null ? "muted" : e.code === "manual" || e.code === "temporary" ? "warn" : e.target ? "on" : "off";
 }
-function tr(e, t, n) {
-	let r = nr(e, t, n);
+function ur(e, t, n) {
+	let r = dr(e, t, n);
 	return e.notes?.includes("presence_unclear") ? `${r} · ${t.t("reason.presence_unclear")}` : r;
 }
-function nr(e, t, n) {
-	let r = Qn(e), i = $n(e.until, t), a = e.target === null ? "none" : e.target ? "on" : "off";
+function dr(e, t, n) {
+	let r = sr(e), i = cr(e.until, t), a = e.target === null ? "none" : e.target ? "on" : "off";
 	switch (e.code) {
 		case "missing": return t.t("reason.missing", { entity: n?.entity_id ?? "" });
 		case "temporary": return t.t("reason.temporary", {
 			state: a,
-			until: $n(e.until, t, !0)
+			until: cr(e.until, t, !0)
 		});
 		case "not_controlled": {
 			let e = r.reason || "paused";
@@ -2439,8 +2552,8 @@ function nr(e, t, n) {
 			let e = n?.override;
 			return t.t("reason.manual", {
 				state: a,
-				source: Zn(r.source || e?.source || "device"),
-				since: $n(e?.since ?? r.since ?? null, t),
+				source: or(r.source || e?.source || "device"),
+				since: cr(e?.since ?? r.since ?? null, t),
 				until: i
 			});
 		}
@@ -2454,10 +2567,10 @@ function nr(e, t, n) {
 		default: return t.t("reason.unknown", { code: e.code });
 	}
 }
-function rr(e, t) {
-	return e.exists ? e.state === "unavailable" || e.state === "unknown" ? t("exec.unavailable") : e.execution === "failed" ? t("exec.failed") : e.execution === "pending" ? t("exec.pending") : null : null;
+function fr(e, t) {
+	return e.exists ? I(e) ? t("exec.unavailable") : e.execution === "failed" ? t("exec.failed") : e.execution === "pending" ? t("exec.pending") : null : null;
 }
-var ir = {
+var pr = {
 	problem: "error",
 	paused: "muted",
 	off_season: "muted",
@@ -2472,12 +2585,12 @@ var ir = {
 	off_schedule: "off",
 	not_today: "muted",
 	no_devices: "muted"
-}, U = class extends k {
+}, U = class extends D {
 	constructor(...e) {
 		super(...e), this.target = null, this.explain = null, this.history = [], this.soll = [], this.day = "", this.chainOpen = !0, this.timedOpen = !1, this.pickerOpen = !1, this.loaded = "", this.seenState = null;
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       .chain {
         list-style: none;
         margin: 0;
@@ -2559,6 +2672,11 @@ var ir = {
 		}
 		e.has("target") && !this.target && (this.loaded = "");
 	}
+	updated() {
+		if (!this.timedOpen && !this.pickerOpen) return;
+		let e = this.chain();
+		e?.member && this.ctx.state.groups[e.group_id] || (this.shadowRoot?.querySelector("ds-timed-sheet")?.close(), this.shadowRoot?.querySelector("ds-device-picker")?.close());
+	}
 	async load() {
 		let e = this.target;
 		if (!e) return;
@@ -2568,7 +2686,7 @@ var ir = {
 		if (r) {
 			let t = await this.ctx.run(this.ctx.api.preview({
 				group_id: r.group_id,
-				date: $t(this.ctx.today, -6),
+				date: nn(this.ctx.today, -6),
 				days: 7
 			}));
 			t && (this.soll = t.days.flatMap((e) => e.commands).filter((t) => t.entity_id === e.entityId));
@@ -2580,8 +2698,8 @@ var ir = {
 	}
 	untilText(e) {
 		if (!e) return "";
-		let t = en(e, this.ctx.today, this.ctx.fmt);
-		return `${t.date ?? Zt(e, this.ctx.fmt)}\u00a0${t.time}`;
+		let t = rn(e, this.ctx.today, this.ctx.fmt);
+		return `${t.date ?? N(e, this.ctx.fmt)}\u00a0${t.time}`;
 	}
 	lineCtx() {
 		return {
@@ -2597,20 +2715,20 @@ var ir = {
 		await this.ctx.run(e, t) !== void 0 && this.load();
 	}
 	render() {
-		let { t: e, fmt: t, today: n, state: r } = this.ctx, i = this.target, a = this.chain(), o = a?.member, s = a ? r.groups[a.group_id] : void 0, c = o ? R(o) : i?.entityId ?? "", l = Array.from({ length: 7 }, (e, t) => $t(n, -t)), u = this.history.filter((e) => e.time && new Date(e.time).toLocaleDateString("sv", { timeZone: t.tz }) === this.day).sort((e, t) => e.time.localeCompare(t.time));
-		return y`<ds-sheet ?open=${!!i} heading=${c} closeLabel=${e("common.close")} full wide @sheet-closed=${() => this.dispatchEvent(new CustomEvent("device-closed"))}>
-      ${this.explain ? a ? y`<div class="stack">
+		let { t: e, fmt: t, today: n, state: r } = this.ctx, i = this.target, a = this.chain(), o = a?.member, s = a ? r.groups[a.group_id] : void 0, c = o ? R(o) : i?.entityId ?? "", l = Array.from({ length: 7 }, (e, t) => nn(n, -t)), u = this.history.filter((e) => e.time && new Date(e.time).toLocaleDateString("sv", { timeZone: t.tz }) === this.day).sort((e, t) => e.time.localeCompare(t.time));
+		return v`<ds-sheet ?open=${!!i} heading=${c} closeLabel=${e("common.close")} full wide @sheet-closed=${() => this.dispatchEvent(new CustomEvent("device-closed"))}>
+      ${this.explain ? a ? v`<div class="stack">
               <div class="small muted wrap">${o?.name ?? ""} · <span class="nb">${i?.entityId}</span></div>
               <div class="small wrap"><b>${a.group_name}</b></div>
-              ${o ? y`<div class="banner ${er(a.decision, o) === "error" ? "error" : er(a.decision, o) === "warn" ? "" : "info"}">
-                    ${A(er(a.decision, o) === "on" || er(a.decision, o) === "off" ? "info" : "alert")}
-                    <span class="wrap">${tr(a.decision, this.lineCtx(), o)}${rr(o, e) ? y` · <b>${rr(o, e)}</b>` : x}</span>
-                  </div>` : x}
+              ${o ? v`<div class="banner ${lr(a.decision, o) === "error" ? "error" : lr(a.decision, o) === "warn" ? "" : "info"}">
+                    ${O(lr(a.decision, o) === "on" || lr(a.decision, o) === "off" ? "info" : "alert")}
+                    <span class="wrap">${ur(a.decision, this.lineCtx(), o)}${fr(o, e) ? v` · <b>${fr(o, e)}</b>` : b}</span>
+                  </div>` : b}
               <details ?open=${this.chainOpen} @toggle=${(e) => this.chainOpen = e.target.open}>
                 <summary style="min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer">${e("device.chain")}</summary>
                 <ol class="chain">
-                  ${a.chain.map((t) => y`<li class=${t.result}>
-                      <span>${t.result === "passed" ? A("check", !0) : t.result === "applies" ? A("chevronRight", !0) : A("other", !0)}</span>
+                  ${a.chain.map((t) => v`<li class=${t.result}>
+                      <span>${t.result === "passed" ? O("check", !0) : t.result === "applies" ? O("chevronRight", !0) : O("other", !0)}</span>
                       <span class="wrap">${e(`chain.${t.name}`)}</span>
                     </li>`)}
                 </ol>
@@ -2619,43 +2737,44 @@ var ir = {
               <h3>${e("device.week")}</h3>
               <div class="week">
                 ${l.map((e) => {
-			let a = nn(this.soll, i?.entityId ?? "", e, t), s = o ? rn(this.history, o.id, e, t, r.now, o.state === "on") : [];
-			return y`<button class="dayrow" aria-pressed=${e === this.day} @click=${() => this.day = e}>
-                    <span class="small ${e === n ? "" : "muted"}"><b>${Qt(`${e}T12:00:00Z`, {
+			let a = dn(this.soll, i?.entityId ?? "", e, t), s = o ? fn(this.history, o.id, e, t, r.now, L(o)) : [];
+			return v`<button class="dayrow" aria-pressed=${e === this.day} @click=${() => this.day = e}>
+                    <span class="small ${e === n ? "" : "muted"}"><b>${tn(`${e}T12:00:00Z`, {
 				...t,
 				tz: "UTC"
 			})}</b></span>
-                    <ds-timebar .soll=${a} .ist=${s} .now=${e === n ? L(r.now, t) : null} label=${e}></ds-timebar>
+                    <ds-timebar .soll=${a} .ist=${s} .now=${e === n ? F(r.now, t) : null} label=${e}></ds-timebar>
                   </button>`;
 		})}
               </div>
-              <h3>${e("device.events", { date: Qt(`${this.day}T12:00:00Z`, {
+              <h3>${e("device.events", { date: tn(`${this.day}T12:00:00Z`, {
 			...t,
 			tz: "UTC"
 		}) })}</h3>
-              ${u.length ? y`<ul class="events">
-                    ${u.map((n) => y`<li><time>${wn(n, t)}</time><span class="wrap ${_n.has(n.kind) ? "dev" : ""}">${xn(n, e)}</span></li>`)}
-                  </ul>` : y`<p class="muted small">${e("device.no_events")}</p>`}
-              ${s && o ? this.actions(s.id, o.id, !!(o.override || o.temporary), o.state === "on", o.exists === !1) : x}
-            </div>` : y`<p class="muted">${e("device.unassigned")}</p>
-              ${this.explain.assignments.map((t) => y`<p class="small">${e("device.in_archive", { group: t.group_name })}</p>`)}` : y`<p class="muted">${e("common.loading")}</p>`}
-    </ds-sheet>`;
+              ${u.length ? v`<ul class="events">
+                    ${u.map((n) => v`<li><time>${Fn(n, t)}</time><span class="wrap ${On.has(n.kind) ? "dev" : ""}">${Mn(n, e)}</span></li>`)}
+                  </ul>` : v`<p class="muted small">${e("device.no_events")}</p>`}
+              ${s && o ? this.actions(s.id, o.id, !!(o.override || o.temporary), L(o), o.exists === !1) : b}
+            </div>` : v`<p class="muted">${e("device.unassigned")}</p>
+              ${this.explain.assignments.map((t) => v`<p class="small">${e("device.in_archive", { group: t.group_name })}</p>`)}` : v`<p class="muted">${e("common.loading")}</p>`}
+    </ds-sheet>
+    ${this.subSheets(s?.id ?? "", o)}`;
 	}
 	actions(e, t, n, r, i) {
 		let { t: a } = this.ctx, o = {
 			group_id: e,
 			member_ids: [t]
-		}, s = new Set((this.ctx.state.groups[e]?.members ?? []).map((e) => e.entity_id));
-		return y`<h3>${a("device.actions")}</h3>
-      ${i ? y`<p class="small muted wrap">${a("device.missing_hint")}</p>` : x}
+		};
+		return v`<h3>${a("device.actions")}</h3>
+      ${i ? v`<p class="small muted wrap">${a("device.missing_hint")}</p>` : b}
       <div class="seg">
-        ${i ? y`<button class="btn primary" data-action="replace" @click=${() => this.pickerOpen = !0}>${A("swap", !0)}${a("replace.btn")}</button>` : x}
+        ${i ? v`<button class="btn primary" data-action="replace" @click=${() => this.pickerOpen = !0}>${O("swap", !0)}${a("replace.btn")}</button>` : b}
         <button class="btn" @click=${() => void this.act(this.ctx.api.commandSwitch({
 			...o,
 			state: !r
 		}), a(r ? "toast.switched_off" : "toast.switched_on"))}>${a(r ? "device.turn_off" : "device.turn_on")}</button>
-        <button class="btn" data-action="temporary" @click=${() => this.timedOpen = !0}>${A("clock", !0)}${a("timed.temporary_btn")}</button>
-        ${n ? y`<button class="btn primary" @click=${() => void this.act(this.ctx.api.commandClear(o), a("toast.cleared"))}>${A("hand", !0)}${a("device.clear")}</button>` : x}
+        <button class="btn" data-action="temporary" @click=${() => this.timedOpen = !0}>${O("clock", !0)}${a("timed.temporary_btn")}</button>
+        ${n ? v`<button class="btn primary" @click=${() => void this.act(this.ctx.api.commandClear(o), a("toast.cleared"))}>${O("hand", !0)}${a("device.clear")}</button>` : b}
         <button class="btn danger" @click=${() => {
 			this.sheet()?.close(), setTimeout(() => this.ctx.release({
 				kind: "remove-member",
@@ -2664,23 +2783,28 @@ var ir = {
 				name: this.explainName(),
 				devicesOn: +!!r
 			}), 320);
-		}}>${A("delete", !0)}${a("device.remove")}</button>
-      </div>
-      <ds-timed-sheet .ctx=${this.ctx} kind="temporary" ?open=${this.timedOpen} .initialState=${!r} heading=${a("timed.temporary_title", { name: this.explainName() })}
+		}}>${O("delete", !0)}${a("device.remove")}</button>
+      </div>`;
+	}
+	subSheets(e, t) {
+		let { t: n } = this.ctx, r = t?.id ?? "", i = {
+			group_id: e,
+			member_ids: [r]
+		}, a = new Set((this.ctx.state.groups[e]?.members ?? []).map((e) => e.entity_id));
+		return v`<ds-timed-sheet .ctx=${this.ctx} ?open=${this.timedOpen} .initialState=${!t || !L(t)} heading=${n("timed.temporary_title", { name: this.explainName() })}
         @timed-closed=${() => this.timedOpen = !1}
-        @timed-confirm=${(e) => void this.temporary(e, o)}></ds-timed-sheet>
-      <ds-device-picker .ctx=${this.ctx} ?open=${this.pickerOpen} mode="replace" groupId=${e} replacing=${this.target?.entityId ?? ""} .have=${s}
-        heading=${a("replace.title", { name: this.explainName() })} @picker-closed=${() => this.pickerOpen = !1}
-        @device-picked=${(n) => void this.replace(n, e, t)}></ds-device-picker>`;
+        @timed-confirm=${(e) => void this.temporary(e, i)}></ds-timed-sheet>
+      <ds-device-picker .ctx=${this.ctx} ?open=${this.pickerOpen} mode="replace" groupId=${e} replacing=${this.target?.entityId ?? ""} .have=${a}
+        heading=${n("replace.title", { name: this.explainName() })} @picker-closed=${() => this.pickerOpen = !1}
+        @device-picked=${(t) => void this.replace(t, e, r)}></ds-device-picker>`;
 	}
 	async temporary(e, t) {
-		let n = e.target;
-		if (!await this.ctx.run(this.ctx.api.commandTemporary({
+		let n = await this.ctx.run(this.ctx.api.commandTemporary({
 			...t,
 			state: e.detail.state,
 			...e.detail.params
-		}).then(() => !0), this.ctx.t("toast.temporary"))) return n.failed();
-		n.close(), this.load();
+		}).then(() => !0), this.ctx.t("toast.temporary"));
+		e.detail.done(!!n), n && this.load();
 	}
 	async replace(e, t, n) {
 		let r = e.target, i = e.detail.result.entity_id;
@@ -2694,7 +2818,7 @@ var ir = {
 		this.sheet()?.close();
 	}
 };
-O([E({ attribute: !1 })], U.prototype, "target", void 0), O([D()], U.prototype, "explain", void 0), O([D()], U.prototype, "history", void 0), O([D()], U.prototype, "soll", void 0), O([D()], U.prototype, "day", void 0), O([D()], U.prototype, "chainOpen", void 0), O([D()], U.prototype, "timedOpen", void 0), O([D()], U.prototype, "pickerOpen", void 0), U = O([T("ds-device-sheet")], U);
+E([w({ attribute: !1 })], U.prototype, "target", void 0), E([T()], U.prototype, "explain", void 0), E([T()], U.prototype, "history", void 0), E([T()], U.prototype, "soll", void 0), E([T()], U.prototype, "day", void 0), E([T()], U.prototype, "chainOpen", void 0), E([T()], U.prototype, "timedOpen", void 0), E([T()], U.prototype, "pickerOpen", void 0), U = E([C("ds-device-sheet")], U);
 // node_modules/lit-html/directive.js
 var W = {
 	ATTRIBUTE: 1,
@@ -2703,10 +2827,10 @@ var W = {
 	BOOLEAN_ATTRIBUTE: 4,
 	EVENT: 5,
 	ELEMENT: 6
-}, ar = (e) => (...t) => ({
+}, mr = (e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}), or = class {
+}), hr = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -2720,9 +2844,9 @@ var W = {
 	update(e, t) {
 		return this.render(...t);
 	}
-}, { I: sr } = Ve, cr = (e) => e, lr = (e) => e.strings === void 0, ur = () => document.createComment(""), dr = (e, t, n) => {
+}, { I: gr } = Ue, _r = (e) => e, vr = (e) => e.strings === void 0, yr = () => document.createComment(""), br = (e, t, n) => {
 	let r = e._$AA.parentNode, i = t === void 0 ? e._$AB : t._$AA;
-	if (n === void 0) n = new sr(r.insertBefore(ur(), i), r.insertBefore(ur(), i), e, e.options);
+	if (n === void 0) n = new gr(r.insertBefore(yr(), i), r.insertBefore(yr(), i), e, e.options);
 	else {
 		let t = n._$AB.nextSibling, a = n._$AM, o = a !== e;
 		if (o) {
@@ -2732,37 +2856,37 @@ var W = {
 		if (t !== i || o) {
 			let e = n._$AA;
 			for (; e !== t;) {
-				let t = cr(e).nextSibling;
-				cr(r).insertBefore(e, i), e = t;
+				let t = _r(e).nextSibling;
+				_r(r).insertBefore(e, i), e = t;
 			}
 		}
 	}
 	return n;
-}, G = (e, t, n = e) => (e._$AI(t, n), e), fr = {}, pr = (e, t = fr) => e._$AH = t, mr = (e) => e._$AH, hr = (e) => {
+}, G = (e, t, n = e) => (e._$AI(t, n), e), xr = {}, Sr = (e, t = xr) => e._$AH = t, Cr = (e) => e._$AH, wr = (e) => {
 	e._$AR(), e._$AA.remove();
-}, K = ar(class extends or {
+}, K = mr(class extends hr {
 	constructor(e) {
 		if (super(e), e.type !== W.PROPERTY && e.type !== W.ATTRIBUTE && e.type !== W.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
-		if (!lr(e)) throw Error("`live` bindings can only contain a single expression");
+		if (!vr(e)) throw Error("`live` bindings can only contain a single expression");
 	}
 	render(e) {
 		return e;
 	}
 	update(e, [t]) {
-		if (t === b || t === x) return t;
+		if (t === y || t === b) return t;
 		let n = e.element, r = e.name;
 		if (e.type === W.PROPERTY) {
-			if (t === n[r]) return b;
+			if (t === n[r]) return y;
 		} else if (e.type === W.BOOLEAN_ATTRIBUTE) {
-			if (!!t === n.hasAttribute(r)) return b;
-		} else if (e.type === W.ATTRIBUTE && n.getAttribute(r) === t + "") return b;
-		return pr(e), t;
+			if (!!t === n.hasAttribute(r)) return y;
+		} else if (e.type === W.ATTRIBUTE && n.getAttribute(r) === t + "") return y;
+		return Sr(e), t;
 	}
-}), gr = (e, t, n) => {
+}), Tr = (e, t, n) => {
 	let r = /* @__PURE__ */ new Map();
 	for (let i = t; i <= n; i++) r.set(e[i], i);
 	return r;
-}, _r = ar(class extends or {
+}, q = mr(class extends hr {
 	constructor(e) {
 		if (super(e), e.type !== W.CHILD) throw Error("repeat() can only be used in text expressions");
 	}
@@ -2780,48 +2904,48 @@ var W = {
 		return this.dt(e, t, n).values;
 	}
 	update(e, [t, n, r]) {
-		let i = mr(e), { values: a, keys: o } = this.dt(t, n, r);
+		let i = Cr(e), { values: a, keys: o } = this.dt(t, n, r);
 		if (!Array.isArray(i)) return this.ut = o, a;
 		let s = this.ut ??= [], c = [], l, u, d = 0, f = i.length - 1, p = 0, m = a.length - 1;
 		for (; d <= f && p <= m;) if (i[d] === null) d++;
 		else if (i[f] === null) f--;
 		else if (s[d] === o[p]) c[p] = G(i[d], a[p]), d++, p++;
 		else if (s[f] === o[m]) c[m] = G(i[f], a[m]), f--, m--;
-		else if (s[d] === o[m]) c[m] = G(i[d], a[m]), dr(e, c[m + 1], i[d]), d++, m--;
-		else if (s[f] === o[p]) c[p] = G(i[f], a[p]), dr(e, i[d], i[f]), f--, p++;
-		else if (l === void 0 && (l = gr(o, p, m), u = gr(s, d, f)), l.has(s[d])) {
+		else if (s[d] === o[m]) c[m] = G(i[d], a[m]), br(e, c[m + 1], i[d]), d++, m--;
+		else if (s[f] === o[p]) c[p] = G(i[f], a[p]), br(e, i[d], i[f]), f--, p++;
+		else if (l === void 0 && (l = Tr(o, p, m), u = Tr(s, d, f)), l.has(s[d])) {
 			if (l.has(s[f])) {
 				let t = u.get(o[p]), n = t === void 0 ? null : i[t];
 				if (n === null) {
-					let t = dr(e, i[d]);
+					let t = br(e, i[d]);
 					G(t, a[p]), c[p] = t;
-				} else c[p] = G(n, a[p]), dr(e, i[d], n), i[t] = null;
+				} else c[p] = G(n, a[p]), br(e, i[d], n), i[t] = null;
 				p++;
-			} else hr(i[f]), f--;
-		} else hr(i[d]), d++;
+			} else wr(i[f]), f--;
+		} else wr(i[d]), d++;
 		for (; p <= m;) {
-			let t = dr(e, c[m + 1]);
+			let t = br(e, c[m + 1]);
 			G(t, a[p]), c[p++] = t;
 		}
 		for (; d <= f;) {
 			let e = i[d++];
-			e !== null && hr(e);
+			e !== null && wr(e);
 		}
-		return this.ut = o, pr(e, c), b;
+		return this.ut = o, Sr(e, c), y;
 	}
-}), vr = [
+}), Er = [
 	"brightness",
 	"rgb",
 	"both"
 ];
-function yr(e) {
+function Dr(e) {
 	let t = new Set(e.members.filter((e) => e.entity_id.startsWith("light.")).map((e) => e.id));
 	for (let n of e.windows) if (n.light_profiles) {
 		for (let e of Object.keys(n.light_profiles)) t.has(e) || delete n.light_profiles[e];
 		Object.keys(n.light_profiles).length || delete n.light_profiles;
 	}
 }
-function br(e, t) {
+function Or(e, t) {
 	return e.map((e) => ({
 		...t === "rgb" ? {} : { brightness: e.brightness ?? 100 },
 		...t === "brightness" ? {} : { rgb: e.rgb ?? [
@@ -2831,26 +2955,26 @@ function br(e, t) {
 		] }
 	}));
 }
-function xr(e, t) {
+function kr(e, t) {
 	let n = Number(e);
 	return e.trim() && Number.isFinite(n) ? Math.min(100, Math.max(1, Math.round(n))) : t;
 }
-function Sr(e) {
+function Ar(e) {
 	return "#" + e.map((e) => e.toString(16).padStart(2, "0")).join("");
 }
-function Cr(e) {
+function jr(e) {
 	return [
 		1,
 		3,
 		5
 	].map((t) => Number.parseInt(e.slice(t, t + 2), 16));
 }
-var wr = class extends w {
+var Mr = class extends S {
 	constructor(...e) {
 		super(...e), this.lights = [], this.profiles = {}, this.pending = "";
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host { display: block; min-width: 0; }
       details { border-top: 1px solid var(--ds-line); padding-top: 6px; }
       summary { cursor: pointer; min-height: 48px; padding: 13px 0; font-weight: 600; }
@@ -2882,76 +3006,76 @@ var wr = class extends w {
 			...e,
 			...n
 		} : e));
-		return y`<div class="point" role="group" aria-label=${a}>
+		return v`<div class="point" role="group" aria-label=${a}>
       <span class="point-name small muted">${a}</span>
-      ${n.brightness === void 0 ? x : y`<label class="label-value">
+      ${n.brightness === void 0 ? b : v`<label class="label-value">
         <span class="small">${i("light_profile.brightness_pct")}</span>
         <input type="number" min="1" max="100" step="1" .value=${K(String(n.brightness))} @change=${(e) => {
-			let t = e.target, r = xr(t.value, n.brightness);
+			let t = e.target, r = kr(t.value, n.brightness);
 			t.value = String(r), o({ brightness: r });
 		}} /></label>`}
-      ${n.rgb === void 0 ? x : y`<input type="color" aria-label=${i("light_profile.rgb")} .value=${K(Sr(n.rgb))}
-        @change=${(e) => o({ rgb: Cr(e.target.value) })} />`}
-      ${t.length < 2 ? x : y`<button type="button" class="icon-btn" aria-label=${i("light_profile.remove_point", { point: a })}
-        @click=${() => this.change(e, t.filter((e, t) => t !== r))}>${A("delete")}</button>`}
+      ${n.rgb === void 0 ? b : v`<input type="color" aria-label=${i("light_profile.rgb")} .value=${K(Ar(n.rgb))}
+        @change=${(e) => o({ rgb: jr(e.target.value) })} />`}
+      ${t.length < 2 ? b : v`<button type="button" class="icon-btn" aria-label=${i("light_profile.remove_point", { point: a })}
+        @click=${() => this.change(e, t.filter((e, t) => t !== r))}>${O("delete")}</button>`}
     </div>`;
 	}
 	profile(e, t, n) {
 		let { t: r } = this, i = n[0].rgb ? n[0].brightness === void 0 ? "rgb" : "both" : "brightness";
-		return y`<section class="profile" aria-label=${t}>
+		return v`<section class="profile" aria-label=${t}>
       <div class="profile-head">
         <strong class="wrap">${t}</strong>
         <select class="mode" aria-label=${r("light_profile.controls")} @change=${(t) => {
 			let r = t.target.value;
-			this.change(e, r ? br(n, r) : []);
+			this.change(e, r ? Or(n, r) : []);
 		}}>
           <option value="">${r("light_profile.none")}</option>
-          ${vr.map((e) => y`<option value=${e} ?selected=${e === i}>${r(e === "rgb" ? "light_profile.color_only" : "light_profile." + e)}</option>`)}
+          ${Er.map((e) => v`<option value=${e} ?selected=${e === i}>${r(e === "rgb" ? "light_profile.color_only" : "light_profile." + e)}</option>`)}
         </select>
-        <button type="button" class="icon-btn" aria-label=${r("light_profile.remove", { name: t })} @click=${() => this.change(e, [])}>${A("delete")}</button>
+        <button type="button" class="icon-btn" aria-label=${r("light_profile.remove", { name: t })} @click=${() => this.change(e, [])}>${O("delete")}</button>
       </div>
       ${n.map((t, r) => this.point(e, n, t, r))}
       <button type="button" class="btn ghost" ?disabled=${n.length >= 12}
-        @click=${() => this.change(e, [...n, structuredClone(n[n.length - 1])])}>${A("plus")}${r("light_profile.add_point")}</button>
+        @click=${() => this.change(e, [...n, structuredClone(n[n.length - 1])])}>${O("plus")}${r("light_profile.add_point")}</button>
     </section>`;
 	}
 	render() {
-		if (!this.lights.length) return x;
+		if (!this.lights.length) return b;
 		let { t: e, profiles: t } = this, n = (e) => Object.hasOwn(t, e) && !!t[e].length, r = this.lights.filter(({ id: e }) => n(e)), i = this.lights.filter(({ id: e }) => !n(e));
-		return y`<details>
-      <summary>${e("light_profile.title")}${r.length ? y` <span class="small muted">(${r.length})</span>` : x}</summary>
+		return v`<details>
+      <summary>${e("light_profile.title")}${r.length ? v` <span class="small muted">(${r.length})</span>` : b}</summary>
       <div class="profiles">
         <p class="small muted wrap">${e("light_profile.help")}</p>
-        ${_r(r, (e) => e.id, ({ id: e, name: n }) => this.profile(e, n, t[e]))}
-        ${i.length ? y`<select aria-label=${e("light_profile.add")} @change=${(e) => {
+        ${q(r, (e) => e.id, ({ id: e, name: n }) => this.profile(e, n, t[e]))}
+        ${i.length ? v`<select aria-label=${e("light_profile.add")} @change=${(e) => {
 			let t = e.target, n = t.value;
 			t.value = "", this.pending = n;
 		}}>
           <option value="" disabled selected>${e("light_profile.add")}</option>
-          ${i.map(({ id: e, name: t }) => y`<option value=${e}>${t}</option>`)}
-        </select>` : x}
-        ${i.filter((e) => e.id === this.pending).map(({ id: t, name: n }) => y`
+          ${i.map(({ id: e, name: t }) => v`<option value=${e}>${t}</option>`)}
+        </select>` : b}
+        ${i.filter((e) => e.id === this.pending).map(({ id: t, name: n }) => v`
           <div class="profile-head">
             <strong class="wrap">${n}</strong>
             <select class="mode" aria-label=${e("light_profile.controls")} @change=${(e) => {
 			let n = e.target.value;
-			this.pending = "", n && this.change(t, br([{}], n));
+			this.pending = "", n && this.change(t, Or([{}], n));
 		}}>
               <option value="">${e("light_profile.none")}</option>
-              ${vr.map((t) => y`<option value=${t}>${e(t === "rgb" ? "light_profile.color_only" : "light_profile." + t)}</option>`)}
+              ${Er.map((t) => v`<option value=${t}>${e(t === "rgb" ? "light_profile.color_only" : "light_profile." + t)}</option>`)}
             </select>
-            <button type="button" class="icon-btn" aria-label=${e("common.close")} @click=${() => this.pending = ""}>${A("close")}</button>
+            <button type="button" class="icon-btn" aria-label=${e("common.close")} @click=${() => this.pending = ""}>${O("close")}</button>
           </div>`)}
       </div>
     </details>`;
 	}
 };
-O([E({ attribute: !1 })], wr.prototype, "t", void 0), O([E({ attribute: !1 })], wr.prototype, "lights", void 0), O([E({ attribute: !1 })], wr.prototype, "profiles", void 0), O([D()], wr.prototype, "pending", void 0), wr = O([T("ds-light-profiles")], wr);
+E([w({ attribute: !1 })], Mr.prototype, "t", void 0), E([w({ attribute: !1 })], Mr.prototype, "lights", void 0), E([w({ attribute: !1 })], Mr.prototype, "profiles", void 0), E([T()], Mr.prototype, "pending", void 0), Mr = E([C("ds-light-profiles")], Mr);
 // src/template.ts
-function Tr(e) {
+function Nr(e) {
 	return e.windows ?? e.config?.windows ?? null;
 }
-function Er(e, t) {
+function Pr(e, t) {
 	let n = new Set(t.map((e) => e.id)), r = [];
 	for (let t of e.subgroups) {
 		for (let e of t.excluded_windows) n.has(e) || r.push({
@@ -2970,21 +3094,21 @@ function Er(e, t) {
 	}
 	return r;
 }
-function Dr(e) {
+function Fr(e) {
 	let t = new Set(e.windows.map((e) => e.id));
 	for (let n of e.subgroups) n.excluded_windows = n.excluded_windows.filter((e) => t.has(e)), n.early_end = Object.fromEntries(Object.entries(n.early_end).filter(([e]) => t.has(e)));
 }
-function Or(e, t) {
-	e.windows = e.windows.filter((e) => e.id !== t), Dr(e);
+function Ir(e, t) {
+	e.windows = e.windows.filter((e) => e.id !== t), Fr(e);
 }
-function kr(e, t, n) {
+function Lr(e, t, n) {
 	e.windows = structuredClone(t).map((e) => ({
 		...e,
 		id: e.id || n()
-	})), Dr(e);
+	})), Fr(e);
 }
 // src/names.ts
-function Ar(e, t) {
+function Rr(e, t) {
 	switch (t.kind) {
 		case "main": return {
 			group_id: e,
@@ -3001,8 +3125,8 @@ function Ar(e, t) {
 		default: return { group_id: e };
 	}
 }
-var jr = (e) => e.kind === "subgroup" || e.kind === "member" ? `${e.kind}:${e.id}` : e.kind;
-function Mr(e) {
+var zr = (e) => e.kind === "subgroup" || e.kind === "member" ? `${e.kind}:${e.id}` : e.kind;
+function Br(e) {
 	let [t, n] = e.split(":");
 	return (t === "subgroup" || t === "member") && n ? {
 		kind: t,
@@ -3010,7 +3134,7 @@ function Mr(e) {
 	} : t === "main" ? { kind: "main" } : { kind: "group" };
 }
 // src/components/ds-group-editor.ts
-var Nr = () => crypto.getRandomValues(/* @__PURE__ */ new Uint32Array(1))[0].toString(16).padStart(8, "0"), Pr = Array.from({ length: 12 }, (e, t) => t + 1), Fr = {
+var Vr = () => crypto.getRandomValues(/* @__PURE__ */ new Uint32Array(1))[0].toString(16).padStart(8, "0"), Hr = Array.from({ length: 12 }, (e, t) => t + 1), Ur = {
 	tracker: ["person", "device_tracker"],
 	motion: ["binary_sensor"],
 	helper: [
@@ -3019,9 +3143,9 @@ var Nr = () => crypto.getRandomValues(/* @__PURE__ */ new Uint32Array(1))[0].toS
 		"schedule"
 	]
 };
-function Ir() {
+function Wr() {
 	return {
-		id: Nr(),
+		id: Vr(),
 		label: "",
 		start: {
 			type: "time",
@@ -3039,12 +3163,12 @@ function Ir() {
 		weekdays: null
 	};
 }
-var q = class extends k {
+var J = class extends D {
 	constructor(...e) {
 		super(...e), this.draft = null, this.base = "", this.baseRevision = 0, this.open = /* @__PURE__ */ new Set(), this.advanced = !1, this.helpOpen = /* @__PURE__ */ new Set(), this.undoWindows = null, this.templateAsk = null, this.preview = [], this.previewIssues = [], this.previewMode = "today", this.report = null, this.saving = !1, this.pickerOpen = !1, this.replacing = null, this.moreOpen = !1, this.namesDialog = null, this.textDialog = "", this.remoteChanged = !1, this.timed = null, this.groupId = "", this.seq = 0, this.savedAt = 0;
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
       }
@@ -3065,8 +3189,6 @@ var q = class extends k {
       @media (max-width: 640px) {
         .top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 4px; }
         .top h1 { font-size: 1.25rem; text-align: center; }
-        .top .auto { grid-row: 2; grid-column: 2 / -1; justify-self: end; }
-        .top > button:last-child { grid-column: 3; grid-row: 1; }
       }
       .summary-text { margin-top: 3px; }
       .cols {
@@ -3226,17 +3348,6 @@ var q = class extends k {
         font-weight: 600;
         font-size: 0.8125rem;
       }
-      .cb {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        min-height: 48px;
-      }
-      .cb input {
-        width: 24px;
-        height: 24px;
-        flex: none;
-      }
       .lock {
         opacity: 0.6;
       }
@@ -3282,7 +3393,7 @@ var q = class extends k {
 	mutate(e) {
 		if (!this.draft) return;
 		let t = structuredClone(this.draft);
-		e(t), yr(t), this.draft = t, this.ctx.dirty.set(this.isDirty()), this.schedule();
+		e(t), Dr(t), this.draft = t, this.ctx.dirty.set(this.isDirty()), this.schedule();
 	}
 	schedule() {
 		clearTimeout(this.timer), this.timer = setTimeout(() => void this.refresh(), 350);
@@ -3322,32 +3433,32 @@ var q = class extends k {
 		this.load();
 	}
 	block(e, t, n, r, i) {
-		return y`<details class="block" ?open=${this.open.has(e)} @toggle=${(t) => this.toggleBlock(e, t.currentTarget.open)} data-block=${e}>
+		return v`<details class="block" ?open=${this.open.has(e)} @toggle=${(t) => this.toggleBlock(e, t.currentTarget.open)} data-block=${e}>
       <summary>
-        <span class="ic">${A(t)}</span>
+        <span class="ic">${O(t)}</span>
         <span class="grow block-summary"><b>${n}</b><span class="small muted summary-text" title=${r}>${r}</span></span>
         ${this.helpButton(e, n)}
-        ${A("chevronDown")}
+        ${O("chevronDown")}
       </summary>
       <div class="inner">${this.helpText(e)}${i()}</div>
     </details>`;
 	}
 	helpButton(e, t) {
 		let { t: n } = this.ctx, r = this.helpOpen.has(e);
-		return y`<button class="icon-btn help" data-help=${e} aria-expanded=${r} aria-label=${n("editor.help_of", { name: t })} @click=${(t) => {
+		return v`<button class="icon-btn help" data-help=${e} aria-expanded=${r} aria-label=${n("editor.help_of", { name: t })} @click=${(t) => {
 			t.preventDefault(), t.stopPropagation();
 			let n = new Set(this.helpOpen);
 			r ? n.delete(e) : n.add(e), this.helpOpen = n, r || this.toggleBlock(e, !0);
-		}}>${A("help")}</button>`;
+		}}>${O("help")}</button>`;
 	}
 	helpText(e) {
-		return this.helpOpen.has(e) ? y`<div class="banner info helptext" data-helptext=${e}><span class="wrap">${this.ctx.t(`editor.help_${e}`)}</span></div>` : x;
+		return this.helpOpen.has(e) ? v`<div class="banner info helptext" data-helptext=${e}><span class="wrap">${this.ctx.t(`editor.help_${e}`)}</span></div>` : b;
 	}
 	edgeText(e) {
 		let { t } = this.ctx;
 		if (e.type === "time") return (e.time ?? "").slice(0, 5);
 		let n = t(e.event === "sunrise" ? "edge.sunrise" : "edge.sunset");
-		return e.offset_min ? `${n} ${tn(e.offset_min)}` : n;
+		return e.offset_min ? `${n} ${an(e.offset_min)}` : n;
 	}
 	shortList(e, t) {
 		return e.slice(0, 2).map(t).join(" · ") + (e.length > 2 ? ` +${e.length - 2}` : "");
@@ -3358,43 +3469,43 @@ var q = class extends k {
 	}
 	computed(e) {
 		let t = this.preview[0]?.windows.find((t) => t.window_id === e.id);
-		return t ? t.skipped ? this.ctx.t("editor.window_skipped", { reason: qt(this.ctx.t, t.skipped) }) : !t.start || !t.end ? "" : this.ctx.t("editor.computed", {
-			start: F(t.start, this.ctx.fmt),
-			end: F(t.end, this.ctx.fmt)
+		return t ? t.skipped ? this.ctx.t("editor.window_skipped", { reason: Zt(this.ctx.t, t.skipped) }) : !t.start || !t.end ? "" : this.ctx.t("editor.computed", {
+			start: M(t.start, this.ctx.fmt),
+			end: M(t.end, this.ctx.fmt)
 		}) : "";
 	}
 	devicesBlock(e) {
 		let { t } = this.ctx, n = [...e.members].sort((e, t) => e.order - t.order), r = this.view(), i = n.length ? this.shortList(n, (e) => String(e.decor_name || this.ctx.hass.states[e.entity_id]?.attributes?.friendly_name || e.entity_id)) : t("editor.no_devices");
-		return this.block("devices", "bulb", t("editor.devices", { n: n.length }), i, () => y`
+		return this.block("devices", "bulb", t("editor.devices", { n: n.length }), i, () => v`
       ${n.map((t, i) => this.memberRow(e, t, i, n.length, r))}
-      <button class="btn" @click=${() => this.openPicker()}>${A("plus")}${t("editor.add_devices")}</button>
+      <button class="btn" @click=${() => this.openPicker()}>${O("plus")}${t("editor.add_devices")}</button>
       <div class="row" style="flex-wrap:wrap">
         <button class="btn ghost" data-action="names" @click=${() => void this.resetNames({ kind: "group" })}>${t("editor.names_reset")}</button>
       </div>`);
 	}
 	memberRow(e, t, n, r, i) {
 		let { t: a } = this.ctx, o = this.ctx.hass.states[t.entity_id], s = i?.members.find((e) => e.id === t.id), c = o?.attributes?.friendly_name ?? s?.name ?? t.entity_id;
-		return y`<div class="item" data-member=${t.id}>
+		return v`<div class="item" data-member=${t.id}>
       <label class="field">${a("editor.decor_name")}
         <input type="text" .value=${t.decor_name} placeholder=${c} @change=${(e) => this.mutate((n) => {
 			let r = n.members.find((e) => e.id === t.id);
 			r && (r.decor_name = e.target.value.trim());
 		})} />
       </label>
-      <div class="small muted wrap">${c} · <span class="nb">${t.entity_id}</span>${o ? x : y` · <b class="tone-error">${a("editor.device_missing")}</b>`}</div>
+      <div class="small muted wrap">${c} · <span class="nb">${t.entity_id}</span>${o ? b : v` · <b class="tone-error">${a("editor.device_missing")}</b>`}</div>
       <div class="row" style="flex-wrap:wrap">
-        ${e.subgroups.length ? y`<label class="field grow" style="min-width:150px">${a("editor.subgroup")}
+        ${e.subgroups.length ? v`<label class="field grow" style="min-width:150px">${a("editor.subgroup")}
               <select @change=${(e) => this.mutate((n) => {
 			let r = n.members.find((e) => e.id === t.id);
 			r && (r.subgroup_id = e.target.value || null);
 		})}>
                 <option value="" ?selected=${!t.subgroup_id}>${a("editor.main_part")}</option>
-                ${e.subgroups.map((e) => y`<option value=${e.id} ?selected=${t.subgroup_id === e.id}>${e.name || a("editor.subgroup_unnamed")}</option>`)}
-              </select></label>` : x}
-        <button class="icon-btn" aria-label=${a("editor.move_up")} ?disabled=${n === 0} @click=${() => this.moveMember(t.id, -1)}>${A("up")}</button>
-        <button class="icon-btn" aria-label=${a("editor.move_down")} ?disabled=${n === r - 1} @click=${() => this.moveMember(t.id, 1)}>${A("down")}</button>
-        ${s ? y`<button class="icon-btn" data-action="replace" aria-label=${a("replace.btn_of", { name: t.decor_name || c })} @click=${() => this.openPicker(t)}>${A("swap")}</button>` : x}
-        <button class="icon-btn" aria-label=${a("editor.remove_device", { name: t.decor_name || c })} @click=${() => void this.removeMember(t)}>${A("delete")}</button>
+                ${e.subgroups.map((e) => v`<option value=${e.id} ?selected=${t.subgroup_id === e.id}>${e.name || a("editor.subgroup_unnamed")}</option>`)}
+              </select></label>` : b}
+        <button class="icon-btn" aria-label=${a("editor.move_up")} ?disabled=${n === 0} @click=${() => this.moveMember(t.id, -1)}>${O("up")}</button>
+        <button class="icon-btn" aria-label=${a("editor.move_down")} ?disabled=${n === r - 1} @click=${() => this.moveMember(t.id, 1)}>${O("down")}</button>
+        ${s ? v`<button class="icon-btn" data-action="replace" aria-label=${a("replace.btn_of", { name: t.decor_name || c })} @click=${() => this.openPicker(t)}>${O("swap")}</button>` : b}
+        <button class="icon-btn" aria-label=${a("editor.remove_device", { name: t.decor_name || c })} @click=${() => void this.removeMember(t)}>${O("delete")}</button>
       </div>
     </div>`;
 	}
@@ -3415,7 +3526,7 @@ var q = class extends k {
 				groupId: this.groupId,
 				memberId: e.id,
 				name: R(t),
-				devicesOn: +(t.state === "on")
+				devicesOn: +!!L(t)
 			})) return;
 			await this.syncSaved((t) => {
 				t.members = t.members.filter((t) => t.id !== e.id);
@@ -3451,14 +3562,14 @@ var q = class extends k {
 			return;
 		}
 		let i = structuredClone(this.draft);
-		e(i), yr(i), this.draft = i;
+		e(i), Dr(i), this.draft = i;
 		let a = JSON.parse(this.base);
-		e(a), yr(a), this.base = JSON.stringify(a), this.remoteChanged = t.remote || r.revision !== t.expected, !this.remoteChanged && n && (this.baseRevision = r.revision, this.savedAt = n.revision), this.ctx.dirty.set(this.isDirty()), this.schedule();
+		e(a), Dr(a), this.base = JSON.stringify(a), this.remoteChanged = t.remote || r.revision !== t.expected, !this.remoteChanged && n && (this.baseRevision = r.revision, this.savedAt = n.revision), this.ctx.dirty.set(this.isDirty()), this.schedule();
 	}
 	addToDraft(e) {
 		this.mutate((t) => {
 			t.members.some((t) => t.entity_id === e.entity_id) || t.members.push({
-				id: Nr(),
+				id: Vr(),
 				entity_id: e.entity_id,
 				decor_name: "",
 				subgroup_id: null,
@@ -3480,30 +3591,30 @@ var q = class extends k {
 	}
 	whenBlock(e) {
 		let { t, state: n } = this.ctx, r = n.occasions.find((t) => t.id === e.occasion)?.season ?? null;
-		return this.block("when", "clock", t("editor.when"), this.windowSummary(e), () => y`
+		return this.block("when", "clock", t("editor.when"), this.windowSummary(e), () => v`
       <div>
         <div class="small muted" style="margin-bottom:6px">${t("editor.templates")}</div>
         <div class="seg">
           ${n.templates.map((e) => ({
 			tpl: e,
-			windows: Tr(e)
-		})).filter((e) => e.windows !== null).map(({ tpl: e, windows: n }) => y`<button class="btn chip" data-template=${e.id} @click=${() => this.applyTemplate(n, e.builtin ? t(`template.${e.id}`) : e.name)}>${e.builtin ? t(`template.${e.id}`) : e.name}</button>`)}
+			windows: Nr(e)
+		})).filter((e) => e.windows !== null).map(({ tpl: e, windows: n }) => v`<button class="btn chip" data-template=${e.id} @click=${() => this.applyTemplate(n, e.builtin ? t(`template.${e.id}`) : e.name)}>${e.builtin ? t(`template.${e.id}`) : e.name}</button>`)}
         </div>
-        ${this.undoWindows ? y`<div class="banner info" style="margin-top:8px"><span class="grow wrap">${t("toast.template_applied")}</span><button class="btn" @click=${() => this.undoTemplate()}>${t("common.undo")}</button></div>` : x}
+        ${this.undoWindows ? v`<div class="banner info" style="margin-top:8px"><span class="grow wrap">${t("toast.template_applied")}</span><button class="btn" @click=${() => this.undoTemplate()}>${t("common.undo")}</button></div>` : b}
       </div>
-      ${_r(e.windows, (e) => e.id, (t) => this.windowItem(e, t))}
-      <button class="btn" @click=${() => this.mutate((e) => e.windows.push(Ir()))}>${A("plus")}${t("editor.add_window")}</button>
+      ${q(e.windows, (e) => e.id, (t) => this.windowItem(e, t))}
+      <button class="btn" @click=${() => this.mutate((e) => e.windows.push(Wr()))}>${O("plus")}${t("editor.add_window")}</button>
       <div class="item">
         <label class="cb"><input type="checkbox" .checked=${!!e.season} @change=${(e) => this.toggleSeason(e.target.checked, r)} /><span><b>${t("editor.season")}</b><br /><span class="small muted">${t("editor.season_hint")}</span></span></label>
-        ${e.season ? y`${this.dateSpec(t("editor.season_from"), e.season.start, (e) => this.mutate((t) => t.season && (t.season.start = e)))}
+        ${e.season ? v`${this.dateSpec(t("editor.season_from"), e.season.start, (e) => this.mutate((t) => t.season && (t.season.start = e)))}
               ${this.dateSpec(t("editor.season_to"), e.season.end, (e) => this.mutate((t) => t.season && (t.season.end = e)))}
-              ${r ? y`<button class="btn ghost" @click=${() => this.mutate((e) => e.season = structuredClone(r))}>${t("editor.season_suggest")}</button>` : x}` : x}
+              ${r ? v`<button class="btn ghost" @click=${() => this.mutate((e) => e.season = structuredClone(r))}>${t("editor.season_suggest")}</button>` : b}` : b}
       </div>
       <label class="cb"><input type="checkbox" .checked=${this.advanced} @change=${(e) => this.advanced = e.target.checked} /><span>${t("editor.advanced")}</span></label>`);
 	}
 	applyTemplate(e, t) {
 		if (!this.draft) return;
-		let n = Er(this.draft, e);
+		let n = Pr(this.draft, e);
 		n.length ? this.templateAsk = {
 			name: t,
 			windows: e,
@@ -3515,7 +3626,7 @@ var q = class extends k {
 			windows: structuredClone(this.draft?.windows ?? []),
 			subgroups: structuredClone(this.draft?.subgroups ?? [])
 		};
-		this.mutate((t) => kr(t, e, Nr)), this.undoWindows = t;
+		this.mutate((t) => Lr(t, e, Vr)), this.undoWindows = t;
 	}
 	undoTemplate() {
 		let e = this.undoWindows;
@@ -3533,19 +3644,19 @@ var q = class extends k {
 		return t("template.loss_early", {
 			subgroup: i,
 			window: r,
-			what: a?.type === "before_end" ? t("template.early_before", { n: a.minutes ?? 0 }) : a?.type === "sun" ? `${t(a.event === "sunrise" ? "edge.sunrise" : "edge.sunset")}${a.offset_min ? ` ${tn(a.offset_min)}` : ""}` : (a?.time ?? "").slice(0, 5)
+			what: a?.type === "before_end" ? t("template.early_before", { n: a.minutes ?? 0 }) : a?.type === "sun" ? `${t(a.event === "sunrise" ? "edge.sunrise" : "edge.sunset")}${a.offset_min ? ` ${an(a.offset_min)}` : ""}` : (a?.time ?? "").slice(0, 5)
 		});
 	}
 	renderTemplateAsk() {
 		let { t: e } = this.ctx, t = this.templateAsk, n = () => this.shadowRoot?.querySelector("#template")?.close();
-		return y`<ds-sheet id="template" ?open=${!!t} heading=${e("template.ask_title", { name: t?.name ?? "" })} closeLabel=${e("common.close")} @sheet-closed=${() => this.templateAsk = null}>
-      ${t ? y`<p class="wrap">${e("template.ask_text", { n: t.loss.length })}</p>
-            <ul data-template-loss>${t.loss.map((e) => y`<li class="wrap">${this.lossText(e)}</li>`)}</ul>
+		return v`<ds-sheet id="template" ?open=${!!t} heading=${e("template.ask_title", { name: t?.name ?? "" })} closeLabel=${e("common.close")} @sheet-closed=${() => this.templateAsk = null}>
+      ${t ? v`<p class="wrap">${e("template.ask_text", { n: t.loss.length })}</p>
+            <ul data-template-loss>${t.loss.map((e) => v`<li class="wrap">${this.lossText(e)}</li>`)}</ul>
             <p class="small muted wrap">${e("template.ask_undo")}</p>
             <div slot="footer"><button class="btn" @click=${n}>${e("common.cancel")}</button>
               <button class="btn primary" data-action="template-apply" @click=${() => {
 			this.doApplyTemplate(t.windows), n();
-		}}>${e("template.apply")}</button></div>` : x}
+		}}>${e("template.apply")}</button></div>` : b}
     </ds-sheet>`;
 	}
 	toggleSeason(e, t) {
@@ -3568,7 +3679,7 @@ var q = class extends k {
 		let { t: n, hass: r } = this.ctx, i = (e) => this.mutate((n) => {
 			let r = n.windows.find((e) => e.id === t.id);
 			r && e(r);
-		}), a = Rr(r.language), o = new Set(t.weekdays ?? [
+		}), a = Kr(r.language), o = new Set(t.weekdays ?? [
 			0,
 			1,
 			2,
@@ -3577,10 +3688,10 @@ var q = class extends k {
 			5,
 			6
 		]);
-		return y`<div class="item" data-window=${t.id}>
+		return v`<div class="item" data-window=${t.id}>
       <div class="row">
         <label class="field grow">${n("editor.window_name")}<input type="text" .value=${t.label} @change=${(e) => i((t) => t.label = e.target.value)} /></label>
-        <button class="icon-btn" aria-label=${n("editor.remove_window")} @click=${() => this.mutate((e) => Or(e, t.id))}>${A("delete")}</button>
+        <button class="icon-btn" aria-label=${n("editor.remove_window")} @click=${() => this.mutate((e) => Ir(e, t.id))}>${O("delete")}</button>
       </div>
       <div><span class="small muted">${n("editor.start")}</span>
         <ds-edge .t=${n} .edge=${t.start} ?advanced=${this.advanced} label=${n("editor.start")} @edge-changed=${(e) => i((t) => t.start = e.detail)}></ds-edge></div>
@@ -3588,7 +3699,7 @@ var q = class extends k {
         <ds-edge .t=${n} .edge=${t.end} ?advanced=${this.advanced} label=${n("editor.end")} @edge-changed=${(e) => i((t) => t.end = e.detail)}></ds-edge></div>
       <label class="cb"><input type="checkbox" .checked=${t.end_next_day} @change=${(e) => i((t) => t.end_next_day = e.target.checked)} /><span>${n("editor.end_next_day")}</span></label>
       <div class="wd" role="group" aria-label=${n("editor.weekdays")}>
-        ${a.map((e, t) => y`<button class="btn chip" aria-pressed=${o.has(t)} @click=${() => i((e) => {
+        ${a.map((e, t) => v`<button class="btn chip" aria-pressed=${o.has(t)} @click=${() => i((e) => {
 			let n = new Set(e.weekdays ?? [
 				0,
 				1,
@@ -3621,7 +3732,7 @@ var q = class extends k {
 			month: "long",
 			timeZone: "UTC"
 		}).format(new Date(Date.UTC(2025, e - 1, 1)));
-		return y`<div class="stack" style="gap:6px" role="group" aria-label=${e}>
+		return v`<div class="stack" style="gap:6px" role="group" aria-label=${e}>
       <span class="small muted">${e}</span>
       <div class="row" style="flex-wrap:wrap">
         <select style="width:auto;min-width:9rem" aria-label=${e} @change=${(e) => {
@@ -3640,15 +3751,15 @@ var q = class extends k {
           <option value="advent_1" ?selected=${a === "advent_1"}>${r("date.advent_1")}</option>
           <option value="easter_sunday" ?selected=${a === "easter_sunday"}>${r("date.easter_sunday")}</option>
         </select>
-        ${t.type === "fixed" ? y`<select style="width:auto" aria-label=${r("date.day")} .value=${K(String(t.day))} @change=${(e) => n({
+        ${t.type === "fixed" ? v`<select style="width:auto" aria-label=${r("date.day")} .value=${K(String(t.day))} @change=${(e) => n({
 			...t,
 			day: Number(e.target.value)
 		})}>
-                ${Array.from({ length: Pn(t.month) }, (e, t) => t + 1).map((e) => y`<option value=${e} ?selected=${t.day === e}>${e}.</option>`)}
+                ${Array.from({ length: Gn(t.month) }, (e, t) => t + 1).map((e) => v`<option value=${e} ?selected=${t.day === e}>${e}.</option>`)}
               </select>
-              <select style="width:auto" aria-label=${r("date.month")} .value=${K(String(t.month))} @change=${(e) => n(Fn(t, Number(e.target.value)))}>
-                ${Pr.map((e) => y`<option value=${e} ?selected=${t.month === e}>${o(e)}</option>`)}
-              </select>` : y`<ds-stepper .value=${t.offset_days} .min=${-200} .max=${200} .step=${1} unit=${r("date.days")} decLabel=${r("common.minus1")} incLabel=${r("common.plus1")}
+              <select style="width:auto" aria-label=${r("date.month")} .value=${K(String(t.month))} @change=${(e) => n(Kn(t, Number(e.target.value)))}>
+                ${Hr.map((e) => v`<option value=${e} ?selected=${t.month === e}>${o(e)}</option>`)}
+              </select>` : v`<ds-stepper .value=${t.offset_days} .min=${-200} .max=${200} .step=${1} unit=${r("date.days")} decLabel=${r("common.minus1")} incLabel=${r("common.plus1")}
               @value-changed=${(e) => n({
 			...t,
 			offset_days: e.detail
@@ -3658,32 +3769,32 @@ var q = class extends k {
 	}
 	howBlock(e) {
 		let { t } = this.ctx, n = (e) => t(`pattern.${e.mode}`), r = `${t("editor.on")}: ${n(e.pattern.on)} · ${t("editor.off")}: ${e.pattern.off.like_on ? t("pattern.like_on") : n(e.pattern.off)}`;
-		return this.block("how", "list", t("editor.how"), r, () => y`
+		return this.block("how", "list", t("editor.how"), r, () => v`
       ${this.stepEditor(t("editor.on"), e.pattern.on, (e) => this.mutate((t) => e(t.pattern.on)), !1)}
       <label class="cb"><input type="checkbox" .checked=${!!e.pattern.off.like_on} @change=${(e) => this.mutate((t) => t.pattern.off.like_on = e.target.checked)} /><span>${t("pattern.off_like_on")}</span></label>
-      ${e.pattern.off.like_on ? x : this.stepEditor(t("editor.off"), e.pattern.off, (e) => this.mutate((t) => e(t.pattern.off)), !0)}
-      ${this.advanced ? y`<label class="cb"><input type="checkbox" .checked=${!!e.pattern.off.reverse} @change=${(e) => this.mutate((t) => t.pattern.off.reverse = e.target.checked)} /><span>${t("pattern.reverse")}</span></label>` : x}`);
+      ${e.pattern.off.like_on ? b : this.stepEditor(t("editor.off"), e.pattern.off, (e) => this.mutate((t) => e(t.pattern.off)), !0)}
+      ${this.advanced ? v`<label class="cb"><input type="checkbox" .checked=${!!e.pattern.off.reverse} @change=${(e) => this.mutate((t) => t.pattern.off.reverse = e.target.checked)} /><span>${t("pattern.reverse")}</span></label>` : b}`);
 	}
 	stepEditor(e, t, n, r) {
 		let { t: i } = this.ctx, a = (e) => e >= 60 && e % 60 == 0 ? `${e / 60}\u00a0min` : `${e}\u00a0s`, o = t.interval ?? {
 			type: "fixed",
 			seconds: 30
 		};
-		return y`<div class="item">
+		return v`<div class="item">
       <b>${e}</b>
       <div class="seg" role="group" aria-label=${e}>
         ${[
 			"simultaneous",
 			"sequential",
 			"random"
-		].map((e) => y`<button class="btn chip" aria-pressed=${t.mode === e} @click=${() => n((t) => {
+		].map((e) => v`<button class="btn chip" aria-pressed=${t.mode === e} @click=${() => n((t) => {
 			t.mode = e, e !== "simultaneous" && !t.interval && (t.interval = {
 				type: "fixed",
 				seconds: 30
 			});
 		})}>${i(`pattern.${e}`)}</button>`)}
       </div>
-      ${t.mode === "simultaneous" ? x : y`<div class="seg" role="group" aria-label=${i("pattern.interval")}>
+      ${t.mode === "simultaneous" ? b : v`<div class="seg" role="group" aria-label=${i("pattern.interval")}>
               <button class="btn chip" aria-pressed=${o.type === "fixed"} @click=${() => n((e) => e.interval = {
 			type: "fixed",
 			seconds: o.seconds ?? 30
@@ -3694,10 +3805,10 @@ var q = class extends k {
 			max_s: 300
 		})}>${i("pattern.random_interval")}</button>
             </div>
-            ${o.type === "fixed" ? y`<ds-stepper .value=${o.seconds ?? 30} .min=${0} .max=${3600} .step=${30} .display=${a} decLabel=${i("common.minus30s")} incLabel=${i("common.plus30s")} @value-changed=${(e) => n((t) => t.interval = {
+            ${o.type === "fixed" ? v`<ds-stepper .value=${o.seconds ?? 30} .min=${0} .max=${3600} .step=${30} .display=${a} decLabel=${i("common.minus30s")} incLabel=${i("common.plus30s")} @value-changed=${(e) => n((t) => t.interval = {
 			type: "fixed",
 			seconds: e.detail
-		})}></ds-stepper>` : y`<div class="row" style="flex-wrap:wrap"><span class="small muted">${i("pattern.between")}</span>
+		})}></ds-stepper>` : v`<div class="row" style="flex-wrap:wrap"><span class="small muted">${i("pattern.between")}</span>
                   <ds-stepper .value=${o.min_s ?? 60} .min=${0} .max=${3600} .step=${30} .display=${a} @value-changed=${(e) => n((t) => t.interval = {
 			type: "random",
 			min_s: e.detail,
@@ -3709,8 +3820,8 @@ var q = class extends k {
 			min_s: Math.min(o.min_s ?? 60, e.detail),
 			max_s: e.detail
 		})}></ds-stepper></div>`}`}
-      ${this.advanced && !r ? y`<div class="row" style="flex-wrap:wrap"><span class="small muted">${i("pattern.jitter")}</span>
-            <ds-stepper .value=${t.jitter_min} .min=${0} .max=${120} .step=${5} unit="min" @value-changed=${(e) => n((t) => t.jitter_min = e.detail)}></ds-stepper></div>` : x}
+      ${this.advanced && !r ? v`<div class="row" style="flex-wrap:wrap"><span class="small muted">${i("pattern.jitter")}</span>
+            <ds-stepper .value=${t.jitter_min} .min=${0} .max=${120} .step=${5} unit="min" @value-changed=${(e) => n((t) => t.jitter_min = e.detail)}></ds-stepper></div>` : b}
     </div>`;
 	}
 	presenceSummary(e) {
@@ -3725,13 +3836,13 @@ var q = class extends k {
 	}
 	presenceEditor(e, t, n) {
 		let { t: r } = this.ctx;
-		return y`
+		return v`
       <div class="stack" role="radiogroup" aria-label=${r("editor.presence")}>
         ${[
 			"none",
 			"only_when_present",
 			"early_off_when_present"
-		].map((i) => y`<label class="cb"><input type="radio" name=${t} .checked=${K(e.mode === i)} @change=${() => n((e) => {
+		].map((i) => v`<label class="cb"><input type="radio" name=${t} .checked=${K(e.mode === i)} @change=${() => n((e) => {
 			e.mode = i, i === "early_off_when_present" && !e.early_off_at && (e.early_off_at = {
 				type: "time",
 				time: "22:30",
@@ -3740,12 +3851,12 @@ var q = class extends k {
 			});
 		})} /><span><b>${r(`presence.${i}`)}</b><br /><span class="small muted">${r(`presence.${i}_hint`)}</span></span></label>`)}
       </div>
-      ${e.mode === "early_off_when_present" ? y`<div><span class="small muted">${r("presence.early_off_at")}</span>
+      ${e.mode === "early_off_when_present" ? v`<div><span class="small muted">${r("presence.early_off_at")}</span>
             <ds-edge .t=${r} .edge=${e.early_off_at ?? {
 			type: "time",
 			time: "22:30"
-		}} label=${r("presence.early_off_at")} @edge-changed=${(e) => n((t) => t.early_off_at = e.detail)}></ds-edge></div>` : x}
-      ${e.mode === "none" ? x : y`<div class="stack">
+		}} label=${r("presence.early_off_at")} @edge-changed=${(e) => n((t) => t.early_off_at = e.detail)}></ds-edge></div>` : b}
+      ${e.mode === "none" ? b : v`<div class="stack">
               <b>${r("presence.sources")}</b>
               ${e.sources.map((e, t) => this.sourceRow(e, t, n))}
               <div class="seg">
@@ -3753,85 +3864,85 @@ var q = class extends k {
 			"tracker",
 			"motion",
 			"helper"
-		].map((e) => y`<button class="btn" @click=${() => n((t) => t.sources.push({
+		].map((e) => v`<button class="btn" @click=${() => n((t) => t.sources.push({
 			entity_id: "",
 			kind: e,
 			...e === "motion" ? { absent_after_min: 90 } : {},
 			...e === "helper" ? { present_when_on: !0 } : {}
-		}))}>${A("plus", !0)}${r(`presence.add_${e}`)}</button>`)}
+		}))}>${O("plus", !0)}${r(`presence.add_${e}`)}</button>`)}
               </div>
-              ${e.sources.length ? x : y`<p class="small tone-warn">${r("presence.need_source")}</p>`}
+              ${e.sources.length ? b : v`<p class="small tone-warn">${r("presence.need_source")}</p>`}
               <p class="small muted">${r("presence.bedroom_hint")}</p>
             </div>`}`;
 	}
 	sourceRow(e, t, n) {
-		let { t: r, hass: i } = this.ctx, a = Fr[e.kind], o = Object.values(i.states).filter((e) => a.includes(e.entity_id.split(".")[0] ?? "")).sort((e, t) => e.entity_id.localeCompare(t.entity_id)), s = (e) => n((n) => {
+		let { t: r, hass: i } = this.ctx, a = Ur[e.kind], o = Object.values(i.states).filter((e) => a.includes(e.entity_id.split(".")[0] ?? "")).sort((e, t) => e.entity_id.localeCompare(t.entity_id)), s = (e) => n((n) => {
 			let r = n.sources[t];
 			r && e(r);
 		});
-		return y`<div class="item">
+		return v`<div class="item">
       <div class="row"><b class="grow">${r(`presence.kind_${e.kind}`)}</b>
-        <button class="icon-btn" aria-label=${r("presence.remove_source")} @click=${() => n((e) => e.sources.splice(t, 1))}>${A("delete")}</button></div>
+        <button class="icon-btn" aria-label=${r("presence.remove_source")} @click=${() => n((e) => e.sources.splice(t, 1))}>${O("delete")}</button></div>
       <label class="field">${r("presence.entity")}
         <select @change=${(e) => s((t) => t.entity_id = e.target.value)}>
           <option value="" ?selected=${!e.entity_id}>${r("presence.choose")}</option>
-          ${o.map((t) => y`<option value=${t.entity_id} ?selected=${t.entity_id === e.entity_id}>${t.attributes.friendly_name ?? t.entity_id}</option>`)}
+          ${o.map((t) => v`<option value=${t.entity_id} ?selected=${t.entity_id === e.entity_id}>${t.attributes.friendly_name ?? t.entity_id}</option>`)}
         </select></label>
-      ${e.kind === "motion" ? y`<div class="row" style="flex-wrap:wrap"><span class="small muted">${r("presence.absent_after")}</span>
-            <ds-stepper .value=${e.absent_after_min ?? 90} .min=${5} .max=${720} .step=${5} unit="min" @value-changed=${(e) => s((t) => t.absent_after_min = e.detail)}></ds-stepper></div>` : x}
-      ${e.kind === "helper" ? y`<label class="field">${r("presence.present_when")}
+      ${e.kind === "motion" ? v`<div class="row" style="flex-wrap:wrap"><span class="small muted">${r("presence.absent_after")}</span>
+            <ds-stepper .value=${e.absent_after_min ?? 90} .min=${5} .max=${720} .step=${5} unit="min" @value-changed=${(e) => s((t) => t.absent_after_min = e.detail)}></ds-stepper></div>` : b}
+      ${e.kind === "helper" ? v`<label class="field">${r("presence.present_when")}
             <select @change=${(e) => s((t) => t.present_when_on = e.target.value === "on")}>
               <option value="on" ?selected=${e.present_when_on !== !1}>${r("presence.when_on")}</option>
               <option value="off" ?selected=${e.present_when_on === !1}>${r("presence.when_off")}</option>
-            </select></label>` : x}
-      ${e.kind === "tracker" ? y`<p class="small muted">${r("presence.tracker_note")}</p>` : x}
+            </select></label>` : b}
+      ${e.kind === "tracker" ? v`<p class="small muted">${r("presence.tracker_note")}</p>` : b}
     </div>`;
 	}
 	subgroupsBlock(e) {
 		let { t } = this.ctx, n = e.subgroups.length ? this.shortList(e.subgroups, (e) => e.name || t("editor.subgroup_unnamed")) : t("editor.subgroups_empty_short");
-		return this.block("subgroups", "group", t("editor.subgroups", { n: e.subgroups.length }), n, () => y`
-      ${e.subgroups.length ? x : y`<p class="muted">${t("editor.subgroups_explain")}</p>`}
+		return this.block("subgroups", "group", t("editor.subgroups", { n: e.subgroups.length }), n, () => v`
+      ${e.subgroups.length ? b : v`<p class="muted">${t("editor.subgroups_explain")}</p>`}
       ${e.subgroups.map((t) => this.subgroupItem(e, t))}
       <button class="btn" @click=${() => this.mutate((e) => e.subgroups.push({
-			id: Nr(),
+			id: Vr(),
 			name: "",
 			excluded_windows: [],
 			early_end: {},
 			presence: "inherit",
 			presence_config: null
-		}))}>${A("plus")}${t("editor.add_subgroup")}</button>`);
+		}))}>${O("plus")}${t("editor.add_subgroup")}</button>`);
 	}
 	subgroupItem(e, t) {
 		let { t: n } = this.ctx, r = this.view(), i = (e) => this.mutate((n) => {
 			let r = n.subgroups.find((e) => e.id === t.id);
 			r && e(r);
 		}), a = !!r?.config.subgroups.some((e) => e.id === t.id), o = r?.automation.subgroups[t.id] ?? !0, s = e.members.filter((e) => e.subgroup_id === t.id).length;
-		return y`<div class="item" data-subgroup=${t.id}>
+		return v`<div class="item" data-subgroup=${t.id}>
       <div class="row">
         <label class="field grow">${n("editor.subgroup_name")}<input type="text" .value=${t.name} @change=${(e) => i((t) => t.name = e.target.value)} /></label>
         <button class="icon-btn" aria-label=${n("editor.remove_subgroup")} @click=${() => this.mutate((e) => {
 			e.subgroups = e.subgroups.filter((e) => e.id !== t.id), e.members.forEach((e) => {
 				e.subgroup_id === t.id && (e.subgroup_id = null);
 			});
-		})}>${A("delete")}</button>
+		})}>${O("delete")}</button>
       </div>
       <p class="small muted">${n("editor.subgroup_devices", { n: s })}</p>
-      ${a && s ? y`<button class="btn ghost" data-action="sub-names" @click=${() => void this.resetNames({
+      ${a && s ? v`<button class="btn ghost" data-action="sub-names" @click=${() => void this.resetNames({
 			kind: "subgroup",
 			id: t.id
-		})}>${n("names.reset_subgroup")}</button>` : x}
-      ${a ? y`<label class="cb"><span class="switch"><input type="checkbox" role="switch" .checked=${K(o)} @change=${async (e) => {
+		})}>${n("names.reset_subgroup")}</button>` : b}
+      ${a ? v`<label class="cb"><span class="switch"><input type="checkbox" role="switch" .checked=${K(o)} @change=${async (e) => {
 			await this.ctx.run(this.ctx.api.commandAutomation(this.groupId, e.target.checked, t.id)), this.requestUpdate();
 		}} /></span><span>${n("editor.subgroup_automation")}</span></label>
-            ${this.subgroupSwitch(t)}` : x}
-      ${e.windows.length ? y`<div class="stack" style="gap:4px"><b class="small">${n("editor.subgroup_windows")}</b>
+            ${this.subgroupSwitch(t)}` : b}
+      ${e.windows.length ? v`<div class="stack" style="gap:4px"><b class="small">${n("editor.subgroup_windows")}</b>
             ${e.windows.map((e) => {
 			let r = t.excluded_windows.includes(e.id), a = t.early_end[e.id];
-			return y`<div class="stack" style="gap:6px">
+			return v`<div class="stack" style="gap:6px">
                 <label class="cb"><input type="checkbox" .checked=${!r} @change=${(t) => i((n) => {
 				n.excluded_windows = t.target.checked ? n.excluded_windows.filter((t) => t !== e.id) : [...n.excluded_windows, e.id];
 			})} /><span class="wrap">${e.label || n("editor.window_unnamed")} (${this.edgeText(e.start)}–${this.edgeText(e.end)})</span></label>
-                ${r ? x : y`<div class="row" style="flex-wrap:wrap;padding-inline-start:36px"><span class="small muted">${n("editor.early_end")}</span>
+                ${r ? b : v`<div class="row" style="flex-wrap:wrap;padding-inline-start:36px"><span class="small muted">${n("editor.early_end")}</span>
                       <select style="width:auto" aria-label=${n("editor.early_end")} data-early=${e.id} @change=${(t) => i((n) => {
 				let r = t.target.value;
 				r === "none" ? delete n.early_end[e.id] : r === "before_end" ? n.early_end[e.id] = {
@@ -3846,14 +3957,14 @@ var q = class extends k {
                         <option value="before_end" ?selected=${a?.type === "before_end"}>${n("editor.early_before_end")}</option>
                         <option value="at" ?selected=${a?.type === "time" || a?.type === "sun"}>${n("editor.early_at")}</option>
                       </select>
-                      ${a?.type === "before_end" ? y`<ds-stepper .value=${a.minutes ?? 0} .min=${0} .max=${600} .step=${15} unit="min" @value-changed=${(t) => i((n) => n.early_end[e.id] = {
+                      ${a?.type === "before_end" ? v`<ds-stepper .value=${a.minutes ?? 0} .min=${0} .max=${600} .step=${15} unit="min" @value-changed=${(t) => i((n) => n.early_end[e.id] = {
 				type: "before_end",
 				minutes: t.detail
-			})}></ds-stepper>` : x}
-                      ${a && a.type !== "before_end" ? y`<ds-edge .t=${n} .edge=${a} label=${n("editor.early_end")} @edge-changed=${(t) => i((n) => n.early_end[e.id] = Lr(t.detail))}></ds-edge>` : x}
+			})}></ds-stepper>` : b}
+                      ${a && a.type !== "before_end" ? v`<ds-edge .t=${n} .edge=${a} label=${n("editor.early_end")} @edge-changed=${(t) => i((n) => n.early_end[e.id] = Gr(t.detail))}></ds-edge>` : b}
                     </div>`}
               </div>`;
-		})}</div>` : x}
+		})}</div>` : b}
       <label class="field">${n("editor.subgroup_presence")}
         <select @change=${(e) => i((t) => {
 			let n = e.target.value;
@@ -3867,17 +3978,17 @@ var q = class extends k {
           <option value="own" ?selected=${t.presence === "own"}>${n("editor.presence_own")}</option>
           <option value="none" ?selected=${t.presence === "none"}>${n("editor.presence_none")}</option>
         </select></label>
-      ${t.presence === "own" && t.presence_config ? this.presenceEditor(t.presence_config, `presence:sub:${t.id}`, (e) => i((t) => t.presence_config && e(t.presence_config))) : x}
+      ${t.presence === "own" && t.presence_config ? this.presenceEditor(t.presence_config, `presence:sub:${t.id}`, (e) => i((t) => t.presence_config && e(t.presence_config))) : b}
     </div>`;
 	}
 	subgroupSwitch(e) {
 		let { t, api: n } = this.ctx, r = (this.view()?.members ?? []).filter((t) => t.subgroup_id === e.id);
-		if (!r.length) return x;
+		if (!r.length) return b;
 		let i = {
 			group_id: this.groupId,
 			subgroup_id: e.id
-		}, a = e.name || t("editor.subgroup_unnamed"), o = r.filter((e) => e.state === "on").length;
-		return y`<div class="stack" style="gap:6px" data-subgroup-switch=${e.id}>
+		}, a = e.name || t("editor.subgroup_unnamed"), o = r.filter(L).length;
+		return v`<div class="stack" style="gap:6px" data-subgroup-switch=${e.id}>
       <span class="small muted wrap">${t("editor.subgroup_switch", {
 			on: o,
 			total: r.length
@@ -3892,12 +4003,11 @@ var q = class extends k {
 			state: !1
 		}), t("toast.switched_off"))}>${t("device.turn_off")}</button>
         <button class="btn chip" data-action="sub-temporary" @click=${() => this.timed = {
-			kind: "temporary",
 			subgroupId: e.id,
 			heading: t("timed.temporary_title", { name: a }),
 			initialState: o === 0
 		}}>${t("timed.temporary_btn")}</button>
-        ${r.some((e) => e.override || e.temporary) ? y`<button class="btn chip" data-action="sub-clear" @click=${() => void this.ctx.run(n.commandClear(i), t("toast.cleared"))}>${A("hand", !0)}${t("device.clear")}</button>` : x}
+        ${r.some((e) => e.override || e.temporary) ? v`<button class="btn chip" data-action="sub-clear" @click=${() => void this.ctx.run(n.commandClear(i), t("toast.cleared"))}>${O("hand", !0)}${t("device.clear")}</button>` : b}
       </div>
     </div>`;
 	}
@@ -3908,28 +4018,28 @@ var q = class extends k {
 			month: "numeric",
 			timeZone: "UTC"
 		}).format(/* @__PURE__ */ new Date(`${e.date}T12:00:00Z`)), i = this.preview[0]?.commands ?? [], a = i.length ? e("editor.preview_sticky", {
-			on: i.find((e) => e.state === "on") ? F(i.find((e) => e.state === "on")?.time ?? "", t) : "–",
-			off: [...i].reverse().find((e) => e.state === "off") ? F([...i].reverse().find((e) => e.state === "off")?.time ?? "", t) : "–"
+			on: i.find((e) => e.state === "on") ? M(i.find((e) => e.state === "on")?.time ?? "", t) : "–",
+			off: [...i].reverse().find((e) => e.state === "off") ? M([...i].reverse().find((e) => e.state === "off")?.time ?? "", t) : "–"
 		}) : e("editor.preview_none"), o = [...new Set(this.previewIssues.filter((e) => e.severity === "error").map((e) => e.code))];
-		return y`<details class="block pv" ?open=${this.open.has("preview")} @toggle=${(e) => this.toggleBlock("preview", e.currentTarget.open)}>
-      <summary><span class="ic">${A("calendar")}</span><span class="grow block-summary"><b>${e("editor.preview")}</b><span class="small muted summary-text" title=${a}>${a}</span></span>${this.helpButton("preview", e("editor.preview"))}${A("chevronDown")}</summary>
+		return v`<details class="block pv" ?open=${this.open.has("preview")} @toggle=${(e) => this.toggleBlock("preview", e.currentTarget.open)}>
+      <summary><span class="ic">${O("calendar")}</span><span class="grow block-summary"><b>${e("editor.preview")}</b><span class="small muted summary-text" title=${a}>${a}</span></span>${this.helpButton("preview", e("editor.preview"))}${O("chevronDown")}</summary>
       <div class="inner">${this.helpText("preview")}
         <div class="seg" role="group" aria-label=${e("editor.preview")}>
           ${[
 			"today",
 			"tomorrow",
 			"week"
-		].map((t) => y`<button class="btn chip" aria-pressed=${this.previewMode === t} @click=${() => this.previewMode = t}>${e(`editor.preview_${t}`)}</button>`)}
+		].map((t) => v`<button class="btn chip" aria-pressed=${this.previewMode === t} @click=${() => this.previewMode = t}>${e(`editor.preview_${t}`)}</button>`)}
         </div>
-        ${n.map((t) => y`<div>
-          ${this.previewMode === "week" ? y`<b class="small">${r(t)}</b>` : x}
-          ${this.previewRows(t.commands).length ? this.previewRows(t.commands) : y`<p class="small muted">${e("editor.preview_day_none")}</p>`}
-          ${t.windows.filter((e) => e.skipped).map((t) => y`<p class="small tone-warn wrap">${e("editor.window_skipped", { reason: qt(e, t.skipped ?? "") })}</p>`)}
+        ${n.map((t) => v`<div>
+          ${this.previewMode === "week" ? v`<b class="small">${r(t)}</b>` : b}
+          ${this.previewRows(t.commands).length ? this.previewRows(t.commands) : v`<p class="small muted">${e("editor.preview_day_none")}</p>`}
+          ${t.windows.filter((e) => e.skipped).map((t) => v`<p class="small tone-warn wrap">${e("editor.window_skipped", { reason: Zt(e, t.skipped ?? "") })}</p>`)}
         </div>`)}
-        ${this.previewIssues.filter((e) => e.severity !== "error").map((t) => y`<p class="small tone-warn wrap">${Kt(e, t.code)}</p>`)}
+        ${this.previewIssues.filter((e) => e.severity !== "error").map((t) => v`<p class="small tone-warn wrap">${Xt(e, t.code)}</p>`)}
       </div>
     </details>
-    ${o.length ? y`<div class="preview-errors small tone-error wrap" role="status">${o.map((t) => y`<div>${Kt(e, t)}</div>`)}</div>` : x}`;
+    ${o.length ? v`<div class="preview-errors small tone-error wrap" role="status">${o.map((t) => v`<div>${Xt(e, t)}</div>`)}</div>` : b}`;
 	}
 	previewRows(e) {
 		let { t, fmt: n } = this.ctx, r = [...e].sort((e, t) => e.time.localeCompare(t.time)), i = [];
@@ -3942,13 +4052,13 @@ var q = class extends k {
 			});
 		}
 		return i.map((e) => {
-			let r = [...new Set(e.items.map((e) => e.decor_name || e.entity_id))], i = r.length <= 2 ? r.join(", ") : t("editor.devices_n", { n: r.length }), a = e.first === e.last ? "" : ` – ${F(e.last.time, n)}`;
-			return y`<div class="pvrow"><b class="tnum nb">${F(e.first.time, n)}</b><span class="wrap">${t(e.first.state === "on" ? "editor.pv_on" : "editor.pv_off", { what: i })}${a ? y` <span class="muted nb">${a}</span>` : x}</span></div>`;
+			let r = [...new Set(e.items.map((e) => e.decor_name || e.entity_id))], i = r.length <= 2 ? r.join(", ") : t("editor.devices_n", { n: r.length }), a = e.first === e.last ? "" : ` – ${M(e.last.time, n)}`;
+			return v`<div class="pvrow"><b class="tnum nb">${M(e.first.time, n)}</b><span class="wrap">${t(e.first.state === "on" ? "editor.pv_on" : "editor.pv_off", { what: i })}${a ? v` <span class="muted nb">${a}</span>` : b}</span></div>`;
 		});
 	}
 	async resetNames(e) {
 		let t = await this.ctx.run(this.ctx.api.namesReset({
-			...Ar(this.groupId, e),
+			...Rr(this.groupId, e),
 			dry_run: !0
 		}));
 		t && (this.namesDialog = {
@@ -3964,7 +4074,7 @@ var q = class extends k {
 		if (this.namesDialog = {
 			...e,
 			busy: !0
-		}, !await this.ctx.run(this.ctx.api.namesReset(Ar(this.groupId, e.scope)).then(() => !0), this.ctx.t("toast.names_reset"))) {
+		}, !await this.ctx.run(this.ctx.api.namesReset(Rr(this.groupId, e.scope)).then(() => !0), this.ctx.t("toast.names_reset"))) {
 			this.namesDialog = {
 				...e,
 				busy: !1
@@ -3990,107 +4100,98 @@ var q = class extends k {
 				key: `subgroup:${t.id}`,
 				label: e("names.scope_subgroup", { name: t.name || e("editor.subgroup_unnamed") })
 			}))
-		] : [], a = [...n?.members ?? []].sort((e, t) => e.order - t.order), o = t ? jr(t.scope) : "";
-		return y`<ds-sheet id="names" ?open=${!!t} heading=${e("editor.names_reset")} closeLabel=${e("common.close")} @sheet-closed=${() => this.namesDialog = null}>
-      ${t ? y`<div class="stack" role="radiogroup" aria-label=${e("names.scope")}>
+		] : [], a = [...n?.members ?? []].sort((e, t) => e.order - t.order), o = t ? zr(t.scope) : "";
+		return v`<ds-sheet id="names" ?open=${!!t} heading=${e("editor.names_reset")} closeLabel=${e("common.close")} @sheet-closed=${() => this.namesDialog = null}>
+      ${t ? v`<div class="stack" role="radiogroup" aria-label=${e("names.scope")}>
               <b>${e("names.scope")}</b>
-              ${i.map((e) => y`<label class="cb"><input type="radio" name="names-scope" .checked=${o === e.key} @change=${() => void this.resetNames(Mr(e.key))} /><span class="wrap">${e.label}</span></label>`)}
+              ${i.map((e) => v`<label class="cb"><input type="radio" name="names-scope" .checked=${o === e.key} @change=${() => void this.resetNames(Br(e.key))} /><span class="wrap">${e.label}</span></label>`)}
               <label class="cb"><input type="radio" name="names-scope" .checked=${t.scope.kind === "member"} @change=${() => a[0] && void this.resetNames({
 			kind: "member",
 			id: a[0].id
 		})} /><span>${e("names.scope_member")}</span></label>
-              ${t.scope.kind === "member" ? y`<label class="field"><span class="sr">${e("names.scope_member")}</span><select data-names-member @change=${(e) => void this.resetNames({
+              ${t.scope.kind === "member" ? v`<label class="field"><span class="sr">${e("names.scope_member")}</span><select data-names-member @change=${(e) => void this.resetNames({
 			kind: "member",
 			id: e.target.value
 		})}>
-                    ${a.map((e) => y`<option value=${e.id} ?selected=${t.scope.kind === "member" && t.scope.id === e.id}>${r(e)}</option>`)}
-                  </select></label>` : x}
+                    ${a.map((e) => v`<option value=${e.id} ?selected=${t.scope.kind === "member" && t.scope.id === e.id}>${r(e)}</option>`)}
+                  </select></label>` : b}
             </div>
             <p data-names-count>${t.names.length ? e("editor.names_reset_text", { n: t.names.length }) : e("names.none")}</p>
-            <ul>${t.names.map((e) => y`<li class="wrap">${e.decor_name} <span class="muted small nb">(${e.entity_id})</span></li>`)}</ul>
+            <ul>${t.names.map((e) => v`<li class="wrap">${e.decor_name} <span class="muted small nb">(${e.entity_id})</span></li>`)}</ul>
             <div slot="footer"><button class="btn" @click=${() => this.shadowRoot?.querySelector("#names")?.close()}>${e("common.cancel")}</button>
-              <button class="btn danger" data-action="names-do" ?disabled=${!t.names.length || t.busy} @click=${() => void this.confirmNames()}>${e("editor.names_reset_do")}</button></div>` : x}
+              <button class="btn danger" data-action="names-do" ?disabled=${!t.names.length || t.busy} @click=${() => void this.confirmNames()}>${e("editor.names_reset_do")}</button></div>` : b}
     </ds-sheet>`;
 	}
 	async confirmTimed(e) {
-		let t = e.target, n = this.timed;
-		if (!n) return;
-		let { api: r, t: i } = this.ctx, a = {
+		let t = this.timed;
+		if (!t) return;
+		let { api: n, t: r } = this.ctx, i = n.commandTemporary({
 			group_id: this.groupId,
-			...n.subgroupId ? { subgroup_id: n.subgroupId } : {}
-		}, o = n.kind === "pause" ? r.commandPause({
-			group_id: this.groupId,
-			...e.detail.params
-		}) : r.commandTemporary({
-			...a,
+			subgroup_id: t.subgroupId,
 			state: e.detail.state,
 			...e.detail.params
 		});
-		await this.ctx.run(o.then(() => !0), i(n.kind === "pause" ? "toast.paused" : "toast.temporary")) ? t.close() : t.failed();
+		e.detail.done(!!await this.ctx.run(i.then(() => !0), r("toast.temporary")));
 	}
 	async showText() {
 		let e = await this.ctx.run(this.ctx.api.groupText(this.groupId));
 		e && (this.textDialog = typeof e == "string" ? e : e.text);
 	}
 	identityBlock(e, t) {
-		let { t: n } = this.ctx, r = y`<div class="row" style="flex-wrap:wrap">
+		let { t: n } = this.ctx, r = v`<div class="row" style="flex-wrap:wrap">
         <label class="field grow" style="min-width:200px">${n("editor.name")}<input type="text" .value=${t.name} @change=${(e) => this.mutate((t) => t.name = e.target.value)} /></label>
         <label class="field occasion" style="min-width:180px">${n("editor.occasion")}
           <select @change=${(e) => this.mutate((t) => t.occasion = e.target.value)}>
-            ${Ut.map((e) => y`<option value=${e} ?selected=${t.occasion === e}>${n(`occasion.${e}`)}</option>`)}
+            ${Kt.map((e) => v`<option value=${e} ?selected=${t.occasion === e}>${n(`occasion.${e}`)}</option>`)}
           </select></label>
       </div>`;
 		if (this.needsSetup(e)) return r;
 		let i = n(`occasion.${t.occasion}`);
-		return y`<details class="block identity" ?open=${this.open.has("identity")} @toggle=${(e) => this.toggleBlock("identity", e.currentTarget.open)}>
+		return v`<details class="block identity" ?open=${this.open.has("identity")} @toggle=${(e) => this.toggleBlock("identity", e.currentTarget.open)}>
       <summary>
         <span class="grow block-summary"><b>${n("editor.name")} · ${n("editor.occasion")}</b><span class="small muted summary-text" title=${i}>${i}</span></span>
-        ${A("chevronDown")}
+        ${O("chevronDown")}
       </summary>
       <div class="inner">${r}</div>
     </details>`;
 	}
 	render() {
-		let { t: e, state: t } = this.ctx, n = this.view(), r = this.draft;
-		if (!n || !r) return y`<div class="page"><button class="btn" @click=${() => this.ctx.go({ view: "groups" })}>${A("back")}${e("common.back")}</button><p class="muted">${e("editor.not_found")}</p></div>`;
-		let i = this.isDirty(), a = un(n.automation, t.now), o = this.report?.errors ?? [], s = this.report?.affected ?? [];
-		return y`<div class="page">
+		let { t: e } = this.ctx, t = this.view(), n = this.draft;
+		if (!t || !n) return v`<div class="page"><button class="btn" @click=${() => this.ctx.go({ view: "groups" })}>${O("back")}${e("common.back")}</button><p class="muted">${e("editor.not_found")}</p></div>`;
+		let r = this.isDirty(), i = this.report?.errors ?? [], a = this.report?.affected ?? [];
+		return v`<div class="page">
       <div class="top">
-        <button class="icon-btn" aria-label=${e("common.back")} @click=${() => this.ctx.go({ view: "groups" })}>${A("back")}</button>
-        <h1 class="grow wrap">${r.name || e("editor.unnamed")}</h1>
-        <label class="auto row" style="gap:4px"><span class="switch"><input type="checkbox" role="switch" .checked=${K(a)} aria-label=${e("group.automation_of", { name: n.name })} @change=${async (e) => {
-			await this.ctx.run(this.ctx.api.commandAutomation(n.id, e.target.checked)), this.requestUpdate();
-		}} /></span><span class="small">${e("group.automation")}</span></label>
-        <button class="icon-btn" aria-label=${e("group.more", { name: n.name })} @click=${() => this.moreOpen = !0}>${A("more")}</button>
+        <button class="icon-btn" aria-label=${e("common.back")} @click=${() => this.ctx.go({ view: "groups" })}>${O("back")}</button>
+        <h1 class="grow wrap">${n.name || e("editor.unnamed")}</h1>
+        <button class="icon-btn" aria-label=${e("group.more", { name: t.name })} @click=${() => this.moreOpen = !0}>${O("more")}</button>
       </div>
-      <p class="muted small wrap">${e(`status.${n.status}`)} · ${e("group.count_on", {
-			on: n.members.filter((e) => e.state === "on").length,
-			total: n.members.length
+      <p class="muted small wrap">${e(`status.${t.status}`)} · ${e("group.count_on", {
+			on: bn(t).on,
+			total: t.members.length
 		})}</p>
-      ${this.remoteChanged ? y`<div class="banner">${A("alert")}<span class="grow wrap">${e("editor.remote_changed")}</span><button class="btn" @click=${() => this.discard()}>${e("editor.reload")}</button></div>` : x}
-      ${this.identityBlock(n, r)}
+      ${this.remoteChanged ? v`<div class="banner">${O("alert")}<span class="grow wrap">${e("editor.remote_changed")}</span><button class="btn" @click=${() => this.discard()}>${e("editor.reload")}</button></div>` : b}
+      ${this.identityBlock(t, n)}
       <div class="cols">
         <div class="preview">${this.previewBlock()}</div>
         <div class="blocks" data-tour="editor-blocks">
-          ${this.devicesBlock(r)} ${this.whenBlock(r)} ${this.howBlock(r)} ${this.presenceBlock(r)} ${this.subgroupsBlock(r)}
+          ${this.devicesBlock(n)} ${this.whenBlock(n)} ${this.howBlock(n)} ${this.presenceBlock(n)} ${this.subgroupsBlock(n)}
         </div>
       </div>
-      ${i ? y`<div class="savebar" role="region" aria-label=${e("editor.save_bar")}>
+      ${r ? v`<div class="savebar" role="region" aria-label=${e("editor.save_bar")}>
             <div class="msg small wrap" role="status">
-              ${o.length ? y`<b class="tone-error">${e("editor.errors", { n: o.length })}</b><br />${[...new Set(o.map((t) => Kt(e, t.code)))].slice(0, 3).map((e) => y`<span class="tone-error">${e}</span><br />`)}` : s.length ? y`<b>${e("editor.impact", { n: s.length })}</b>` : y`<b>${e("editor.unsaved")}</b>`}
+              ${i.length ? v`<b class="tone-error">${e("editor.errors", { n: i.length })}</b><br />${[...new Set(i.map((t) => Xt(e, t.code)))].slice(0, 3).map((e) => v`<span class="tone-error">${e}</span><br />`)}` : a.length ? v`<b>${e("editor.impact", { n: a.length })}</b>` : v`<b>${e("editor.unsaved")}</b>`}
             </div>
             <button class="btn" ?disabled=${this.saving} @click=${() => this.discard()}>${e("editor.discard")}</button>
-            <button class="btn primary" ?disabled=${this.saving || o.length > 0} @click=${() => void this.save()}>${e("editor.save")}</button>
-          </div>` : x}
+            <button class="btn primary" ?disabled=${this.saving || i.length > 0} @click=${() => void this.save()}>${e("editor.save")}</button>
+          </div>` : b}
     </div>
-    ${this.renderPicker(r)} ${this.renderMore(n)}
-    <ds-timed-sheet .ctx=${this.ctx} kind=${this.timed?.kind ?? "temporary"} ?open=${!!this.timed} .initialState=${this.timed?.initialState ?? !0} heading=${this.timed?.heading ?? ""}
+    ${this.renderPicker(n)} ${this.renderMore(t)}
+    <ds-timed-sheet .ctx=${this.ctx} ?open=${!!this.timed} .initialState=${this.timed?.initialState ?? !0} heading=${this.timed?.heading ?? ""}
       @timed-closed=${() => this.timed = null} @timed-confirm=${(e) => void this.confirmTimed(e)}></ds-timed-sheet>
     ${this.renderNames()} ${this.renderTemplateAsk()}
     <ds-sheet id="text" ?open=${!!this.textDialog} heading=${e("editor.as_text")} closeLabel=${e("common.close")} @sheet-closed=${() => this.textDialog = ""}>
       <pre class="wrap" style="white-space:pre-wrap;margin:0;font:inherit">${this.textDialog}</pre>
-    </ds-sheet>
-    ${t.revision, x}`;
+    </ds-sheet>`;
 	}
 	async duplicate(e) {
 		let t = await this.ctx.run(this.ctx.api.duplicate(e.id, this.ctx.t("group.copy_name", { name: e.name })), this.ctx.t("toast.duplicated"));
@@ -4105,61 +4206,40 @@ var q = class extends k {
 	renderMore(e) {
 		let { t } = this.ctx, n = (e) => () => {
 			this.shadowRoot?.querySelector("#more")?.close(), setTimeout(e, 320);
-		}, r = e.members.filter((e) => e.state === "on").length;
-		return y`<ds-sheet id="more" ?open=${this.moreOpen} heading=${e.name} closeLabel=${t("common.close")} @sheet-closed=${() => this.moreOpen = !1}>
+		}, { on: r } = bn(e);
+		return v`<ds-sheet id="more" ?open=${this.moreOpen} heading=${e.name} closeLabel=${t("common.close")} @sheet-closed=${() => this.moreOpen = !1}>
       <div class="stack">
-        <button class="btn" @click=${n(() => void this.showText())}>${A("list")}${t("editor.as_text")}</button>
+        <button class="btn" @click=${n(() => void this.showText())}>${O("list")}${t("editor.as_text")}</button>
         <button class="btn" @click=${n(() => void this.resetNames({ kind: "group" }))}>${t("editor.names_reset")}</button>
-        ${e.members.some((e) => e.override || e.temporary) ? y`<button class="btn" @click=${n(() => void this.ctx.run(this.ctx.api.commandClear({ group_id: e.id }), t("toast.cleared")))}>${A("hand", !0)}${t("editor.clear_all")}</button>` : x}
-        <div class="small muted">${t("editor.switch_now")}</div>
-        <div class="seg">
-          <button class="btn chip" @click=${n(() => void this.ctx.run(this.ctx.api.commandSwitch({
-			group_id: e.id,
-			state: !0
-		}), t("toast.switched_on")))}>${t("device.turn_on")}</button>
-          <button class="btn chip" @click=${n(() => void this.ctx.run(this.ctx.api.commandSwitch({
-			group_id: e.id,
-			state: !1
-		}), t("toast.switched_off")))}>${t("device.turn_off")}</button>
-        </div>
-        <button class="btn" data-action="temporary" @click=${n(() => this.timed = {
-			kind: "temporary",
-			heading: t("timed.temporary_title", { name: e.name }),
-			initialState: r === 0
-		})}>${A("clock")}${t("timed.temporary_btn")}</button>
-        <button class="btn" data-action="pause" @click=${n(() => this.timed = {
-			kind: "pause",
-			heading: t("timed.pause_title", { name: e.name }),
-			initialState: !0
-		})}>${A("pause")}${t("timed.pause_btn")}</button>
-        <button class="btn" ?disabled=${this.isDirty()} @click=${n(() => void this.duplicate(e))}>${A("copy")}${t("group.duplicate")}</button>
-        <button class="btn" ?disabled=${this.isDirty()} @click=${n(() => void this.saveTemplate(e))}>${A("list")}${t("group.save_template")}</button>
+        ${e.members.some((e) => e.override || e.temporary) ? v`<button class="btn" @click=${n(() => void this.ctx.run(this.ctx.api.commandClear({ group_id: e.id }), t("toast.cleared")))}>${O("hand", !0)}${t("editor.clear_all")}</button>` : b}
+        <button class="btn" ?disabled=${this.isDirty()} @click=${n(() => void this.duplicate(e))}>${O("copy")}${t("group.duplicate")}</button>
+        <button class="btn" ?disabled=${this.isDirty()} @click=${n(() => void this.saveTemplate(e))}>${O("list")}${t("group.save_template")}</button>
         <button class="btn" @click=${n(() => this.ctx.release({
 			kind: "archive",
 			groupId: e.id,
 			name: e.name,
 			devicesOn: r
-		}))}>${A("archive")}${t("group.archive")}</button>
+		}))}>${O("archive")}${t("group.archive")}</button>
         <button class="btn danger" @click=${n(() => this.ctx.release({
 			kind: "delete",
 			groupId: e.id,
 			name: e.name,
 			devicesOn: r
-		}))}>${A("delete")}${t("group.delete")}</button>
+		}))}>${O("delete")}${t("group.delete")}</button>
       </div>
     </ds-sheet>`;
 	}
 	renderPicker(e) {
 		let { t } = this.ctx, n = this.replacing, r = n ? n.decor_name || (this.ctx.hass.states[n.entity_id]?.attributes?.friendly_name ?? n.entity_id) : "";
-		return y`<ds-device-picker .ctx=${this.ctx} ?open=${this.pickerOpen} mode=${n ? "replace" : "add"} groupId=${this.groupId} replacing=${n?.entity_id ?? ""}
+		return v`<ds-device-picker .ctx=${this.ctx} ?open=${this.pickerOpen} mode=${n ? "replace" : "add"} groupId=${this.groupId} replacing=${n?.entity_id ?? ""}
       .have=${new Set(e.members.map((e) => e.entity_id))} heading=${n ? t("replace.title", { name: r }) : t("editor.add_devices")}
       @picker-closed=${() => {
 			this.pickerOpen = !1, this.replacing = null;
 		}} @device-picked=${(e) => this.onPick(e)}></ds-device-picker>`;
 	}
 };
-O([D()], q.prototype, "draft", void 0), O([D()], q.prototype, "base", void 0), O([D()], q.prototype, "baseRevision", void 0), O([D()], q.prototype, "open", void 0), O([D()], q.prototype, "advanced", void 0), O([D()], q.prototype, "helpOpen", void 0), O([D()], q.prototype, "undoWindows", void 0), O([D()], q.prototype, "templateAsk", void 0), O([D()], q.prototype, "preview", void 0), O([D()], q.prototype, "previewIssues", void 0), O([D()], q.prototype, "previewMode", void 0), O([D()], q.prototype, "report", void 0), O([D()], q.prototype, "saving", void 0), O([D()], q.prototype, "pickerOpen", void 0), O([D()], q.prototype, "replacing", void 0), O([D()], q.prototype, "moreOpen", void 0), O([D()], q.prototype, "namesDialog", void 0), O([D()], q.prototype, "textDialog", void 0), O([D()], q.prototype, "remoteChanged", void 0), O([D()], q.prototype, "timed", void 0), q = O([T("ds-group-editor")], q);
-function Lr(e) {
+E([T()], J.prototype, "draft", void 0), E([T()], J.prototype, "base", void 0), E([T()], J.prototype, "baseRevision", void 0), E([T()], J.prototype, "open", void 0), E([T()], J.prototype, "advanced", void 0), E([T()], J.prototype, "helpOpen", void 0), E([T()], J.prototype, "undoWindows", void 0), E([T()], J.prototype, "templateAsk", void 0), E([T()], J.prototype, "preview", void 0), E([T()], J.prototype, "previewIssues", void 0), E([T()], J.prototype, "previewMode", void 0), E([T()], J.prototype, "report", void 0), E([T()], J.prototype, "saving", void 0), E([T()], J.prototype, "pickerOpen", void 0), E([T()], J.prototype, "replacing", void 0), E([T()], J.prototype, "moreOpen", void 0), E([T()], J.prototype, "namesDialog", void 0), E([T()], J.prototype, "textDialog", void 0), E([T()], J.prototype, "remoteChanged", void 0), E([T()], J.prototype, "timed", void 0), J = E([C("ds-group-editor")], J);
+function Gr(e) {
 	return e.type === "sun" ? {
 		type: "sun",
 		event: e.event ?? "sunset",
@@ -4169,20 +4249,38 @@ function Lr(e) {
 		time: e.time ?? "22:00"
 	};
 }
-function Rr(e) {
+function Kr(e) {
 	let t = new Intl.DateTimeFormat(e === "pseudo" ? "en" : e, {
 		weekday: "short",
 		timeZone: "UTC"
 	});
 	return Array.from({ length: 7 }, (e, n) => t.format(new Date(Date.UTC(2026, 0, 5 + n))));
 }
+// src/components/group-parts.ts
+function qr(e, t, n, r = b) {
+	return v`<div class="occ" data-occasion=${t}>
+    <span class="ic">${O(Gt[t] ?? "bulb")}</span>
+    <div class="grow">
+      <h2 class="wrap">${e(`occasion.${t}`)}</h2>
+      <span class="small muted">${e("groups.count", { n })}</span>
+    </div>
+    ${r}
+  </div>`;
+}
+function Jr(e) {
+	return v`<label class="group-switch" data-tour=${e.kind}>
+    <span class="switch"><input type="checkbox" role="switch" .checked=${K(e.on)} ?disabled=${e.disabled ?? !1} aria-label=${e.label}
+      @change=${(t) => e.change(t.target)} /></span>
+    <span>${e.text} <b>${e.state}</b></span>
+  </label>`;
+}
 // src/components/ds-groups.ts
-var J = class extends k {
+var Y = class extends D {
 	constructor(...e) {
-		super(...e), this.menu = null, this.timed = null, this.restoreTarget = null, this.restoreAuto = !0, this.moves = /* @__PURE__ */ new Set(), this.missingActions = {}, this.replacingMissing = null, this.restoring = !1, this.seenState = null, this.openAfterRestore = null;
+		super(...e), this.restoreTarget = null, this.restoreAuto = !0, this.moves = /* @__PURE__ */ new Set(), this.missingActions = {}, this.replacingMissing = null, this.restoring = !1, this.seenState = null, this.openAfterRestore = null;
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
       }
@@ -4194,58 +4292,34 @@ var J = class extends k {
         max-width: 960px;
         margin: 0 auto;
       }
-      .occ {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        padding-top: 6px;
-      }
-      .occ .grow {
-        min-width: 9rem;
-      }
       .season {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         margin-inline-start: auto;
-        color: var(--ds-text2);
-        font-size: 0.875rem;
-        max-width: 100%;
       }
-      .season[open] {
-        flex-basis: 100%;
-      }
-      .season-actions {
-        padding-bottom: 6px;
-      }
-      .season-end {
-        text-align: start;
-        padding-block: 6px;
-      }
-      .occ .ic {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        background: var(--ds-accent-soft);
-        color: var(--ds-accent);
-        display: grid;
-        place-items: center;
-        flex: none;
+      .season .btn {
+        padding: 4px 12px;
       }
       .group-head {
         display: flex;
         align-items: center;
-        gap: 8px 12px;
+        gap: 8px;
         padding: 10px 16px;
       }
-      .group-main {
+      button.group-main {
         flex: 1 1 10rem;
         min-width: 0;
-        text-align: start;
+        min-height: 48px;
+        display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 6px;
         padding: 6px 0;
+        border: 0;
+        border-radius: 9px;
         background: transparent;
-        border-color: transparent;
+        text-align: start;
       }
       .group-accent {
         font-weight: 700;
@@ -4254,80 +4328,11 @@ var J = class extends k {
       .group-title {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
         max-width: 100%;
-      }
-      .group-switch {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-      }
-      .group-switch.manual {
-        flex-direction: column;
-        flex: none;
-        gap: 6px;
-        font-size: 0.75rem;
-        color: var(--ds-text2);
-      }
-      .manual .switch {
-        width: 68px;
-      }
-      .manual .switch input {
-        width: 64px;
-        height: 44px;
-        border-radius: 22px;
-      }
-      .manual .switch input::after {
-        top: 6px;
-        width: 32px;
-        height: 32px;
-        left: 6px;
-      }
-      .manual .switch input:checked::after {
-        transform: translateX(20px);
-      }
-      .controls {
-        border-top: 1px solid var(--ds-line);
-        padding: 0 14px;
-      }
-      :is(.controls, .season) > summary {
-        list-style: none;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 48px;
-        cursor: pointer;
-        font-weight: 600;
-      }
-      :is(.controls, .season) > summary::-webkit-details-marker {
-        display: none;
-      }
-      :is(.controls, .season)[open] > summary > span:last-child {
-        transform: rotate(180deg);
-      }
-      .control-body {
-        display: grid;
-        gap: 8px;
-        padding-bottom: 8px;
-      }
-      .group-actions .ghost { margin-inline-start: auto; padding: 0; width: 48px; flex: none; }
-      .device-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-      }
-      .device-list button {
-        width: 100%;
-        justify-content: space-between;
-        text-align: start;
       }
       .create-group {
         align-self: flex-start;
-      }
-      label.cb {
-        min-height: 48px;
-        gap: 12px;
       }
       details.archive summary {
         list-style: none;
@@ -4352,86 +4357,43 @@ var J = class extends k {
       }
     `];
 	}
-	header(e, t) {
-		let { t: n } = this.ctx, r = t.filter((e) => !e.automation.enabled).length;
-		return y`<div class="occ">
-      <span class="ic">${A(Ht[e] ?? "bulb")}</span>
-      <div class="grow">
-        <h2>${n(`occasion.${e}`)}</h2>
-        <span class="small muted">${n("groups.count", { n: t.length })}</span>
-      </div>
-      <details class="season">
-        <summary data-tour="season"><span class="wrap">${t.length - r > 0 ? n("season.end") : n("season.start")}${r > 0 && t.length - r > 0 ? y` · ${n("season.start")}` : x}</span><span aria-hidden="true">${A("chevronDown")}</span></summary>
-        <div class="seg season-actions">
-          ${t.length - r > 0 ? y`<button class="btn season-end" @click=${() => this.ctx.seasonDialog("end", e)}><span class="wrap">${n("season.end")}<br /><span class="small muted">${n("season.end_sub")}</span></span></button>` : x}
-          ${r > 0 ? y`<button class="btn season-start" @click=${() => this.ctx.seasonDialog("start", e)}>${n("season.start")}</button>` : x}
-        </div>
-      </details>
+	seasonActions(e, t) {
+		let { t: n } = this.ctx;
+		return v`<div class="season" data-tour="season">
+      ${["end", "start"].filter((e) => t.some((t) => t.automation.enabled === (e === "end"))).map((t) => v`<button class="btn" data-action="season-${t}" aria-haspopup="dialog" @click=${() => this.ctx.seasonDialog(t, e)}>${n(`season.${t}`)}</button>`)}
     </div>`;
 	}
 	groupBlock(e) {
-		let { t, fmt: n, today: r } = this.ctx, i = ln(e), a = i.on > 0, o = un(e.automation, this.ctx.state.now), s = e.next_switch ? en(e.next_switch, r, n) : null, c = (e) => t(e ? "settings.state_on" : "settings.state_off");
-		return y`<section class="card" aria-label=${e.name} data-group=${e.id}>
+		let { t, fmt: n, state: r } = this.ctx, i = bn(e), a = xn(e.automation, r.now), o = e.automation.enabled && !a ? e.automation.paused_until : null;
+		return v`<section class="card" aria-label=${e.name} data-group=${e.id}>
       <div class="group-head">
-        <button class="btn group-main" @click=${() => this.ctx.go({
+        <button class="group-main" @click=${() => this.ctx.go({
 			view: "group",
 			id: e.id
 		})} aria-label=${t("group.open", { name: e.name })}>
-          <span class="group-title"><span class="group-accent wrap">${e.name}</span>${A(Ot, !0)}</span>
-          <span class="small tone-${ir[e.status]} wrap">${t(`status.${e.status}`)}
-            ${i.total ? y` · <span class="nb">${t("group.count_on", {
+          <span class="group-title"><span class="group-accent wrap">${e.name}</span>${O(jt, !0)}</span>
+          <span class="small tone-${pr[e.status]} wrap">${t(`status.${e.status}`)}
+            ${i.total ? v` · <span class="nb">${t("group.count_on", {
 			on: i.on,
 			total: i.total
-		})}</span>` : x}
-            ${i.unreachable ? y` · ${t("group.unreachable", { n: i.unreachable })}` : x}
+		})}</span>` : b}
+            ${i.unreachable ? v` · ${t("group.unreachable", { n: i.unreachable })}` : b}
           </span>
+          ${o ? v`<span class="small muted wrap">${t("reason.not_controlled.paused_until", { until: `${N(o, n)}\u00a0${M(o, n)}` })}</span>` : b}
         </button>
-        <label class="group-switch manual">
-          <span class="switch"><input type="checkbox" role="switch" .checked=${K(a)}
-            ?disabled=${!i.total || i.unreachable === i.total}
-            aria-label=${t("group.manual_of", { name: e.name })}
-            @change=${(t) => void this.toggle(e.id, t, "manual")}/></span>
-          <span>${t("group.manual")} <b>${c(a)}</b></span>
-        </label>
+        ${Jr({
+			kind: "automation",
+			label: t("group.automation_of", { name: e.name }),
+			text: t("group.automation"),
+			state: t(a ? "group.automation_on" : o ? "group.automation_paused" : "group.automation_off"),
+			on: a,
+			change: (t) => void this.setAutomation(e.id, t.checked)
+		})}
       </div>
-      <details class="controls">
-        <summary><span class="grow wrap">${t("group.actions")}</span><span class="small muted wrap">${t("editor.devices", { n: i.total })}</span><span aria-hidden="true">${A("chevronDown")}</span></summary>
-        <div class="control-body">
-          <div class="seg group-actions">
-            <button class="btn" data-action="temporary" ?disabled=${!i.total || i.unreachable === i.total}
-              @click=${() => this.timed = {
-			group: e,
-			kind: "temporary"
-		}}>${A("clock")}${t("timed.temporary_btn")}</button>
-            <button class="btn" data-action="pause-until" @click=${() => this.timed = {
-			group: e,
-			kind: "pause"
-		}}>${A("pause")}${t("timed.pause_btn")}</button>
-            <button class="btn ghost" @click=${() => this.menu = e} aria-label=${t("group.more", { name: e.name })}>${A("more")}</button>
-          </div>
-          <label class="group-switch" data-tour="automation">
-            <span class="switch"><input type="checkbox" role="switch" .checked=${K(o)}
-              aria-label=${t("group.automation_of", { name: e.name })}
-              @change=${(t) => void this.toggle(e.id, t, "automation")}/></span>
-            <span class="small wrap">${t("group.automation")} · <b>${t(o ? "group.automation_on" : "group.automation_paused")}</b></span>
-          </label>
-          <span class="small muted wrap">${s ? t("group.next", { when: s.date ? `${s.date}\u00a0${s.time}` : s.time }) : t("group.next_none")}</span>
-          ${i.total ? y`<ul class="device-list">
-            ${e.members.map((n) => y`<li><button class="btn ghost" @click=${() => this.ctx.openDevice(n.entity_id, e.id)}>
-              <span class="wrap">${R(n)}</span>
-              <span class="small muted">${!n.exists || n.state === "unavailable" ? t("group.unreachable", { n: 1 }) : n.state === "on" || n.state === "off" ? c(n.state === "on") : n.state}</span>
-            </button></li>`)}
-          </ul>` : y`<p class="small muted">${t("editor.no_devices")}</p>`}
-        </div>
-      </details>
     </section>`;
 	}
-	async toggle(e, t, n) {
-		let r = t.target.checked, { api: i, run: a, t: o } = this.ctx;
-		n === "manual" ? await a(i.commandSwitch({
-			group_id: e,
-			state: r
-		}), o(r ? "toast.switched_on" : "toast.switched_off")) : await a(i.commandAutomation(e, r)), this.requestUpdate();
+	async setAutomation(e, t) {
+		await this.ctx.run(this.ctx.api.commandAutomation(e, t)), this.requestUpdate();
 	}
 	archived() {
 		return Object.values(this.ctx.state.archived);
@@ -4440,7 +4402,7 @@ var J = class extends k {
 		let t = await this.ctx.run(this.ctx.api.restore(e.id, !0));
 		t !== void 0 && (this.moves = /* @__PURE__ */ new Set(), this.missingActions = {}, this.restoreAuto = !0, this.restoreTarget = {
 			a: e,
-			check: En(t)
+			check: Ln(t)
 		});
 	}
 	willUpdate(e) {
@@ -4459,7 +4421,7 @@ var J = class extends k {
 		if (!t) return;
 		let n = await this.ctx.api.restore(t.id, !0).catch(() => void 0);
 		if (n === void 0 || this.restoreTarget?.a.id !== t.id) return;
-		let r = En(n), i = new Set(r.conflicts.map(Tn));
+		let r = Ln(n), i = new Set(r.conflicts.map(In));
 		this.moves = new Set([...this.moves].filter((e) => i.has(e))), this.restoreTarget = {
 			a: t,
 			check: r
@@ -4469,8 +4431,8 @@ var J = class extends k {
 		return t || (this.ctx.hass.states[e]?.attributes?.friendly_name ?? e);
 	}
 	render() {
-		let { t: e, state: t, fmt: n } = this.ctx, r = cn(t), i = this.archived(), a = Object.keys(t.groups).length;
-		return y`<div class="page">
+		let { t: e, state: t, fmt: n } = this.ctx, r = gn(t), i = this.archived(), a = Object.keys(t.groups).length;
+		return v`<div class="page">
       <div>
         <h1>${e("nav.groups")}</h1>
         <p class="muted small">${e("groups.subtitle", {
@@ -4478,98 +4440,42 @@ var J = class extends k {
 			occasions: r.length
 		})}</p>
       </div>
-      ${_r(r, (e) => e.occasion, (e) => y`${this.header(e.occasion, e.groups)}${_r(e.groups, (e) => e.id, (e) => this.groupBlock(e))}`)}
-      ${r.length ? x : y`<div class="card" style="padding:24px"><p class="muted">${e("overview.empty_text")}</p></div>`}
-      <button class="btn primary create-group" @click=${() => this.ctx.openSheet("create")}>${A("plus")}${e("groups.new")}</button>
+      ${q(r, (e) => e.occasion, (t) => v`${qr(e, t.occasion, t.groups.length, this.seasonActions(t.occasion, t.groups))}${q(t.groups, (e) => e.id, (e) => this.groupBlock(e))}`)}
+      ${r.length ? b : v`<div class="card" style="padding:24px"><p class="muted">${e("overview.empty_text")}</p></div>`}
+      <button class="btn primary create-group" @click=${() => this.ctx.openSheet("create")}>${O("plus")}${e("groups.new")}</button>
       <details class="card archive" data-tour="archive">
-        <summary>${A("archive")}<span class="grow">${e("archive.title", { n: i.length })}</span>${A("chevronDown")}</summary>
-        ${i.length ? i.map((t) => y`<div class="arch">
+        <summary>${O("archive")}<span class="grow">${e("archive.title", { n: i.length })}</span>${O("chevronDown")}</summary>
+        ${i.length ? i.map((t) => v`<div class="arch">
                 <div class="grow"><b class="wrap">${t.name}</b>
-                  <div class="small muted wrap">${e(`occasion.${t.occasion}`)}${t.archived_at ? y` · ${e("archive.since", { date: Zt(t.archived_at, n) })}` : x} · ${e("archive.devices", { n: t.members.length })}</div></div>
-                <button class="btn" @click=${() => void this.restore(t)}>${A("restore")}${e("archive.restore")}</button>
+                  <div class="small muted wrap">${e(`occasion.${t.occasion}`)}${t.archived_at ? v` · ${e("archive.since", { date: N(t.archived_at, n) })}` : b} · ${e("archive.devices", { n: t.members.length })}</div></div>
+                <button class="btn" @click=${() => void this.restore(t)}>${O("restore")}${e("archive.restore")}</button>
                 <button class="btn danger" @click=${() => this.ctx.release({
 			kind: "delete",
 			groupId: t.id,
 			name: t.name,
 			devicesOn: 0
-		})}>${A("delete")}${e("group.delete")}</button>
-              </div>`) : y`<p class="arch muted small">${e("archive.empty")}</p>`}
+		})}>${O("delete")}${e("group.delete")}</button>
+              </div>`) : v`<p class="arch muted small">${e("archive.empty")}</p>`}
       </details>
     </div>
-    ${this.renderMenu()} ${this.renderRestore()}
-    <ds-timed-sheet .ctx=${this.ctx} kind=${this.timed?.kind ?? "pause"} ?startUntil=${this.timed?.kind === "pause"}
-      ?open=${!!this.timed} .initialState=${!this.timed?.group.members.some((e) => e.state === "on")}
-      heading=${this.timed ? e(this.timed.kind === "pause" ? "timed.pause_title" : "timed.temporary_title", { name: this.timed.group.name }) : ""}
-      @timed-closed=${() => this.timed = null} @timed-confirm=${(e) => void this.confirmTimed(e)}></ds-timed-sheet>`;
-	}
-	renderMenu() {
-		let { t: e } = this.ctx, t = this.menu, n = () => {
-			this.shadowRoot?.querySelector("#menu")?.close();
-		}, r = (e) => () => {
-			n(), setTimeout(e, 320);
-		};
-		return y`<ds-sheet id="menu" ?open=${!!t} heading=${t?.name ?? ""} closeLabel=${e("common.close")} @sheet-closed=${() => this.menu = null}>
-      ${t ? y`<div class="stack">
-            <button class="btn" @click=${r(() => this.ctx.go({
-			view: "group",
-			id: t.id
-		}))}>${A("cog")}${e("group.edit")}</button>
-            <div class="small muted">${e("group.pause")}</div>
-            <div class="seg">
-              <button class="btn chip" @click=${r(() => void this.ctx.run(this.ctx.api.commandPause({
-			group_id: t.id,
-			until_dawn: !0
-		}), e("toast.paused")))}>${e("pause.dawn")}</button>
-              <button class="btn chip" @click=${r(() => void this.ctx.run(this.ctx.api.commandPause({
-			group_id: t.id,
-			duration_s: 86400
-		}), e("toast.paused")))}>${e("pause.days", { n: 1 })}</button>
-              <button class="btn chip" @click=${r(() => void this.ctx.run(this.ctx.api.commandPause({
-			group_id: t.id,
-			duration_s: 259200
-		}), e("toast.paused")))}>${e("pause.days", { n: 3 })}</button>
-              <button class="btn chip" @click=${r(() => void this.ctx.run(this.ctx.api.commandPause({
-			group_id: t.id,
-			duration_s: 604800
-		}), e("toast.paused")))}>${e("pause.days", { n: 7 })}</button>
-            </div>
-            <button class="btn danger" @click=${r(() => this.ctx.release({
-			kind: "delete",
-			groupId: t.id,
-			name: t.name,
-			devicesOn: t.members.filter((e) => e.state === "on").length
-		}))}>${A("delete")}${e("group.delete")}</button>
-          </div>` : x}
-    </ds-sheet>`;
-	}
-	async confirmTimed(e) {
-		let t = e.target, n = this.timed;
-		if (!n) return;
-		let { api: r, t: i } = this.ctx, a = {
-			group_id: n.group.id,
-			...e.detail.params
-		}, o = n.kind === "pause", s = o ? r.commandPause(a) : r.commandTemporary({
-			...a,
-			state: e.detail.state
-		});
-		await this.ctx.run(s.then(() => !0), i(o ? "toast.paused" : "toast.temporary")) ? t.close() : t.failed();
+    ${this.renderRestore()}`;
 	}
 	renderRestore() {
-		let { t: e } = this.ctx, t = this.restoreTarget, n = t ? Dn(t.a, t.check, this.moves, this.missingActions, this.ctx.state.groups) : null;
-		return y`<ds-sheet id="restore" ?open=${!!t} full heading=${e("archive.restore_title", { name: t?.a.name ?? "" })} closeLabel=${e("common.close")} @sheet-closed=${(e) => {
+		let { t: e } = this.ctx, t = this.restoreTarget, n = t ? Rn(t.a, t.check, this.moves, this.missingActions, this.ctx.state.groups) : null;
+		return v`<ds-sheet id="restore" ?open=${!!t} full heading=${e("archive.restore_title", { name: t?.a.name ?? "" })} closeLabel=${e("common.close")} @sheet-closed=${(e) => {
 			e.target === e.currentTarget && this.restoreClosed();
 		}}>
-      ${t && n ? y`<div class="stack">
-            ${t.check.conflicts.length ? this.renderConflicts(t.a, t.check.conflicts) : x}
-            ${t.check.missing.length ? this.renderMissing(t.a, t.check.missing) : x}
-            <label class="row cb"><input type="checkbox" .checked=${this.restoreAuto} @change=${(e) => this.restoreAuto = e.target.checked} style="width:24px;height:24px" /><span>${e("archive.auto_on")}</span></label>
-            ${this.restoreAuto ? this.renderWouldSwitch(t.a, t.check) : y`<p class="small muted wrap">${e("archive.preview_off")}</p>`}
+      ${t && n ? v`<div class="stack">
+            ${t.check.conflicts.length ? this.renderConflicts(t.a, t.check.conflicts) : b}
+            ${t.check.missing.length ? this.renderMissing(t.a, t.check.missing) : b}
+            <label class="cb"><input type="checkbox" .checked=${this.restoreAuto} @change=${(e) => this.restoreAuto = e.target.checked} /><span>${e("archive.auto_on")}</span></label>
+            ${this.restoreAuto ? this.renderWouldSwitch(t.a, t.check) : v`<p class="small muted wrap">${e("archive.preview_off")}</p>`}
             <p class="small muted wrap">${e("archive.restore_note")}</p>
           </div>
           <div slot="footer" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:flex-end">
-            ${n.open.length ? y`<span class="small tone-error wrap" style="flex:1 1 12rem;align-self:center">${e("archive.blocked_note", { n: n.open.length })}</span>` : x}
+            ${n.open.length ? v`<span class="small tone-error wrap" style="flex:1 1 12rem;align-self:center">${e("archive.blocked_note", { n: n.open.length })}</span>` : b}
             <button class="btn primary" data-action="do-restore" ?disabled=${n.open.length > 0 || this.restoring} @click=${() => void this.doRestore(t.a)}>${e("archive.restore")}</button>
-          </div>` : x}
+          </div>` : b}
     </ds-sheet>
     <ds-device-picker .ctx=${this.ctx} ?open=${!!this.replacingMissing} mode="replace" groupId=${t?.a.id ?? ""} replacing=${this.replacingMissing?.entity ?? ""}
       .have=${new Set(t?.a.members.map((e) => e.entity_id) ?? [])} heading=${e("replace.title", { name: this.replacingMissing ? this.deviceName(this.replacingMissing.entity) : "" })}
@@ -4578,16 +4484,16 @@ var J = class extends k {
 	}
 	renderConflicts(e, t) {
 		let { t: n } = this.ctx;
-		return y`<div class="banner error" style="flex-direction:column;align-items:stretch" data-restore="conflicts">
+		return v`<div class="banner error" style="flex-direction:column;align-items:stretch" data-restore="conflicts">
       <b class="wrap">${n("archive.conflicts_title", { n: t.length })}</b>
       ${t.map((t) => {
-			let r = e.members.find((e) => e.id === t.member_id), i = On(t, this.ctx.state.groups), a = this.moves.has(Tn(t));
-			return y`<div class="stack" style="gap:6px;padding-top:8px;border-top:1px solid var(--ds-line)" data-conflict=${t.entity_id}>
+			let r = e.members.find((e) => e.id === t.member_id), i = zn(t, this.ctx.state.groups), a = this.moves.has(In(t));
+			return v`<div class="stack" style="gap:6px;padding-top:8px;border-top:1px solid var(--ds-line)" data-conflict=${t.entity_id}>
           <span class="wrap">${n("archive.conflict_in", {
 				device: this.deviceName(t.entity_id, r?.decor_name),
 				group: t.group_name
-			})}${t.other_entity_id === t.entity_id ? x : y` <span class="small">${n("archive.conflict_via", { device: this.deviceName(t.other_entity_id) })}</span>`}</span>
-          ${a ? y`<div class="row" style="flex-wrap:wrap"><span class="small grow wrap">${n("archive.move_marked")}</span><button class="btn" @click=${() => this.toggleMove(t, !1)}>${n("common.undo")}</button></div>` : y`<div class="seg">
+			})}${t.other_entity_id === t.entity_id ? b : v` <span class="small">${n("archive.conflict_via", { device: this.deviceName(t.other_entity_id) })}</span>`}</span>
+          ${a ? v`<div class="row" style="flex-wrap:wrap"><span class="small grow wrap">${n("archive.move_marked")}</span><button class="btn" @click=${() => this.toggleMove(t, !1)}>${n("common.undo")}</button></div>` : v`<div class="seg">
                 <button class="btn" data-action="remove-there" ?disabled=${!i} @click=${() => i && this.ctx.release({
 				kind: "remove-member",
 				groupId: t.group_id,
@@ -4603,23 +4509,23 @@ var J = class extends k {
 	}
 	toggleMove(e, t) {
 		let n = new Set(this.moves);
-		t ? n.add(Tn(e)) : n.delete(Tn(e)), this.moves = n;
+		t ? n.add(In(e)) : n.delete(In(e)), this.moves = n;
 	}
 	renderMissing(e, t) {
 		let { t: n } = this.ctx;
-		return y`<div class="banner" style="flex-direction:column;align-items:stretch" data-restore="missing">
+		return v`<div class="banner" style="flex-direction:column;align-items:stretch" data-restore="missing">
       <b class="wrap">${n("archive.missing_title", { n: t.length })}</b>
       ${t.map((t) => {
 			let r = e.members.find((e) => e.entity_id === t);
-			if (!r) return x;
+			if (!r) return b;
 			let i = this.missingActions[r.id] ?? { kind: "keep" }, a = (e) => {
 				this.missingActions = {
 					...this.missingActions,
 					[r.id]: e
 				};
 			};
-			return y`<div class="stack" style="gap:6px;padding-top:8px;border-top:1px solid var(--ds-line)" data-missing=${t}>
-          <span class="wrap"><b>${r.decor_name || t}</b>${r.decor_name ? y` <span class="small nb">${t}</span>` : x}</span>
+			return v`<div class="stack" style="gap:6px;padding-top:8px;border-top:1px solid var(--ds-line)" data-missing=${t}>
+          <span class="wrap"><b>${r.decor_name || t}</b>${r.decor_name ? v` <span class="small nb">${t}</span>` : b}</span>
           <div class="seg" role="group" aria-label=${n("archive.missing_title", { n: 1 })}>
             <button class="btn chip" aria-pressed=${i.kind === "keep"} @click=${() => a({ kind: "keep" })}>${n("archive.keep")}</button>
             <button class="btn chip" data-action="missing-remove" aria-pressed=${i.kind === "remove"} @click=${() => a({ kind: "remove" })}>${n("archive.remove")}</button>
@@ -4648,9 +4554,9 @@ var J = class extends k {
 	}
 	renderWouldSwitch(e, t) {
 		let { t: n } = this.ctx, r = t.would_switch;
-		if (!r.length) return y`<p class="small muted wrap" data-restore="preview">${n("archive.preview_none")}</p>`;
+		if (!r.length) return v`<p class="small muted wrap" data-restore="preview">${n("archive.preview_none")}</p>`;
 		let i = (t) => this.deviceName(t, e.members.find((e) => e.entity_id === t)?.decor_name), a = r.map((e) => `${i(e.entity_id)} ${e.state === "on" ? n("settings.state_on") : n("settings.state_off")}`).join(", ");
-		return y`<p class="wrap" data-restore="preview"><b>${n("archive.preview_title")}</b> ${a}</p>`;
+		return v`<p class="wrap" data-restore="preview"><b>${n("archive.preview_title")}</b> ${a}</p>`;
 	}
 	restoreClosed() {
 		this.restoreTarget = null, this.restoring = !1;
@@ -4663,7 +4569,7 @@ var J = class extends k {
 	async doRestore(e) {
 		let t = this.restoreTarget;
 		if (!t) return;
-		let { api: n, t: r } = this.ctx, i = Dn(e, t.check, this.moves, this.missingActions, this.ctx.state.groups);
+		let { api: n, t: r } = this.ctx, i = Rn(e, t.check, this.moves, this.missingActions, this.ctx.state.groups);
 		if (i.open.length) return;
 		this.restoring = !0;
 		let a = !1;
@@ -4678,14 +4584,14 @@ var J = class extends k {
 		this.ctx.toast(r("toast.restored")), this.openAfterRestore = e.id, this.shadowRoot?.querySelector("#restore")?.close();
 	}
 };
-O([D()], J.prototype, "menu", void 0), O([D()], J.prototype, "timed", void 0), O([D()], J.prototype, "restoreTarget", void 0), O([D()], J.prototype, "restoreAuto", void 0), O([D()], J.prototype, "moves", void 0), O([D()], J.prototype, "missingActions", void 0), O([D()], J.prototype, "replacingMissing", void 0), O([D()], J.prototype, "restoring", void 0), J = O([T("ds-groups")], J);
+E([T()], Y.prototype, "restoreTarget", void 0), E([T()], Y.prototype, "restoreAuto", void 0), E([T()], Y.prototype, "moves", void 0), E([T()], Y.prototype, "missingActions", void 0), E([T()], Y.prototype, "replacingMissing", void 0), E([T()], Y.prototype, "restoring", void 0), Y = E([C("ds-groups")], Y);
 // src/components/ds-history.ts
-var Y = class extends k {
+var X = class extends D {
 	constructor(...e) {
-		super(...e), this.entries = [], this.onlyDev = !1, this.groupId = "", this.configOnly = !1, this.loaded = !1, this.seenState = null, this.seq = 0;
+		super(...e), this.entries = [], this.onlyDev = !1, this.groupId = "", this.configOnly = !1, this.loaded = !1, this.filterOpen = !1, this.seenState = null, this.seq = 0;
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
       }
@@ -4752,80 +4658,87 @@ var Y = class extends k {
 		let n = t.members.find((t) => t.id === e.member_id);
 		return n ? n.decor_name || n.name || n.entity_id : t.name;
 	}
+	renderFilter() {
+		let { t: e, state: t } = this.ctx;
+		return v`<ds-sheet id="filter" ?open=${this.filterOpen} heading=${e("history.filter")} closeLabel=${e("common.close")} @sheet-closed=${() => this.filterOpen = !1}>
+      ${this.filterOpen ? v`<div class="stack">
+            <label class="cb"><input type="checkbox" .checked=${K(this.onlyDev)} @change=${(e) => {
+			this.onlyDev = e.target.checked, this.onlyDev && (this.configOnly = !1), this.load();
+		}} /><span>${e("history.only_deviations")}</span></label>
+            <label class="cb"><input type="checkbox" .checked=${K(this.configOnly)} @change=${(e) => {
+			this.configOnly = e.target.checked, this.configOnly && (this.onlyDev = !1), this.load();
+		}} /><span>${e("history.config_only")}</span></label>
+            <label class="field">
+              ${e("history.group")}
+              <select @change=${(e) => {
+			this.groupId = e.target.value, this.load();
+		}}>
+                <option value="">${e("history.all_groups")}</option>
+                ${t.group_order.map((e) => v`<option value=${e} ?selected=${this.groupId === e}>${t.groups[e]?.name}</option>`)}
+              </select>
+            </label>
+          </div>` : b}
+    </ds-sheet>`;
+	}
 	render() {
 		let { t: e, fmt: t, state: n } = this.ctx, r = this.entries.filter((e) => this.configOnly ? e.kind === "config" : e.kind !== "config"), i = [];
 		for (let e of r) {
-			let n = I(e.time, t), r = i[i.length - 1];
+			let n = P(e.time, t), r = i[i.length - 1];
 			r?.day === n ? r.items.push(e) : i.push({
 				day: n,
 				items: [e]
 			});
 		}
-		return y`<div class="page">
-      <h1>${e("nav.history")}</h1>
-      <details>
-        <summary class="wrap" style="min-height:48px;padding:12px 0;cursor:pointer;color:var(--ds-accent)">
-          ${[
-			e("history.filter"),
+		let a = [
 			n.groups[this.groupId]?.name,
 			this.onlyDev && e("history.only_deviations"),
 			this.configOnly && e("history.config_only")
-		].filter(Boolean).join(" · ")}
-        </summary>
-      <div class="seg" role="group" aria-label=${e("history.filter")}>
-        <button class="btn chip" aria-pressed=${this.onlyDev} @click=${() => {
-			this.onlyDev = !this.onlyDev, this.onlyDev && (this.configOnly = !1), this.load();
-		}}>${e("history.only_deviations")}</button>
-        <button class="btn chip" aria-pressed=${this.configOnly} @click=${() => {
-			this.configOnly = !this.configOnly, this.configOnly && (this.onlyDev = !1), this.load();
-		}}>${e("history.config_only")}</button>
+		].filter(Boolean).join(" · ");
+		return v`<div class="page">
+      <div>
+        <div class="page-head">
+          <h1>${e("nav.history")}</h1>
+          <button class="btn" data-action="filter" aria-haspopup="dialog" @click=${() => this.filterOpen = !0}>${O("filter", !0)}${e("history.filter")}</button>
+        </div>
+        ${a ? v`<p class="small muted wrap">${a}</p>` : b}
       </div>
-      <label class="field">
-        ${e("history.group")}
-        <select @change=${(e) => {
-			this.groupId = e.target.value, this.load();
-		}}>
-          <option value="">${e("history.all_groups")}</option>
-          ${n.group_order.map((e) => y`<option value=${e} ?selected=${this.groupId === e}>${n.groups[e]?.name}</option>`)}
-        </select>
-      </label>
-      </details>
-      ${i.map((n) => y`<section class="card">
-          <div class="daylabel">${Qt(`${n.day}T12:00:00Z`, {
+      ${i.map((n) => v`<section class="card">
+          <div class="daylabel">${tn(`${n.day}T12:00:00Z`, {
 			...t,
 			tz: "UTC"
 		})}</div>
           <ul>
-            ${n.items.map((n) => y`<li class="entry">
-                <time class="tnum"><b>${wn(n, t)}</b></time>
-                <div class="wrap ${_n.has(n.kind) ? "dev" : ""}">
-                  <b>${this.name(n)}</b>${this.name(n) ? y`<br />` : x}${xn(n, e)}
+            ${n.items.map((n) => v`<li class="entry">
+                <time class="tnum"><b>${Fn(n, t)}</b></time>
+                <div class="wrap ${On.has(n.kind) ? "dev" : ""}">
+                  <b>${this.name(n)}</b>${this.name(n) ? v`<br />` : b}${Mn(n, e)}
                 </div>
               </li>`)}
           </ul>
         </section>`)}
-      ${this.loaded && !i.length ? y`<p class="muted">${e("history.empty")}</p>` : x}
-    </div>`;
+      ${this.loaded && !i.length ? v`<p class="muted">${e("history.empty")}</p>` : b}
+    </div>
+    ${this.renderFilter()}`;
 	}
 };
-O([D()], Y.prototype, "entries", void 0), O([D()], Y.prototype, "onlyDev", void 0), O([D()], Y.prototype, "groupId", void 0), O([D()], Y.prototype, "configOnly", void 0), O([D()], Y.prototype, "loaded", void 0), Y = O([T("ds-history")], Y);
+E([T()], X.prototype, "entries", void 0), E([T()], X.prototype, "onlyDev", void 0), E([T()], X.prototype, "groupId", void 0), E([T()], X.prototype, "configOnly", void 0), E([T()], X.prototype, "loaded", void 0), E([T()], X.prototype, "filterOpen", void 0), X = E([C("ds-history")], X);
 // node_modules/lit-html/directives/keyed.js
-var zr = ar(class extends or {
+var Yr = mr(class extends hr {
 	constructor() {
-		super(...arguments), this.key = x;
+		super(...arguments), this.key = b;
 	}
 	render(e, t) {
 		return this.key = e, t;
 	}
 	update(e, [t, n]) {
-		return t !== this.key && (pr(e), this.key = t), n;
+		return t !== this.key && (Sr(e), this.key = t), n;
 	}
-}), Br = class extends k {
+}), Xr = class extends D {
 	constructor(...e) {
 		super(...e), this.expanded = !1;
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
       }
@@ -4836,24 +4749,14 @@ var zr = ar(class extends or {
         min-height: 48px;
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 16px 16px 12px;
+        gap: 8px;
+        padding: 14px 0 12px 16px;
         cursor: pointer;
       }
       button.head:focus-visible {
         outline: 2px solid var(--ds-accent);
         outline-offset: -2px;
         border-radius: var(--ds-radius);
-      }
-      .ic {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        background: var(--ds-accent-soft);
-        color: var(--ds-accent);
-        display: grid;
-        place-items: center;
-        flex: none;
       }
       .main {
         gap: 4px;
@@ -4886,77 +4789,30 @@ var zr = ar(class extends or {
 		return e(`status.${this.group.status}`);
 	}
 	render() {
-		let { t: e, fmt: t, today: n } = this.ctx, r = this.group, i = ln(r), a = ir[r.status], o = r.next_switch ? en(r.next_switch, n, t) : null, s = o ? e("group.next", { when: o.date ? `${o.date}\u00a0${o.time}` : o.time }) : e("group.next_none");
-		return y`<button class="head" aria-expanded=${this.expanded} @click=${() => this.dispatchEvent(new CustomEvent("group-toggle"))}>
-      <span class="ic">${A(Ht[r.occasion] ?? "bulb")}</span>
+		let { t: e, fmt: t, today: n } = this.ctx, r = this.group, i = bn(r), a = pr[r.status], o = r.next_switch ? rn(r.next_switch, n, t) : null, s = o ? e("group.next", { when: o.date ? `${o.date}\u00a0${o.time}` : o.time }) : e("group.next_none");
+		return v`<button class="head" aria-expanded=${this.expanded} @click=${() => this.dispatchEvent(new CustomEvent("group-toggle"))}>
       <span class="main">
         <span class="name group-accent wrap">${r.name}</span>
         <span class="small tone-${a} wrap" data-tour="statusline"
-          >${this.status()}${i.total ? y` · <span class="nb">${e("group.count_on", {
+          >${this.status()}${i.total ? v` · <span class="nb">${e("group.count_on", {
 			on: i.on,
 			total: i.total
-		})}</span>` : x}${i.unreachable ? y` · ${e("group.unreachable", { n: i.unreachable })}` : x}</span
+		})}</span>` : b}${i.unreachable ? v` · ${e("group.unreachable", { n: i.unreachable })}` : b}</span
         >
         <span class="small muted wrap">${s}</span>
       </span>
-      <span class="chev muted" aria-hidden="true">${A("chevronDown")}</span>
+      <span class="chev muted" aria-hidden="true">${O("chevronDown")}</span>
     </button>`;
 	}
 };
-O([E({ attribute: !1 })], Br.prototype, "group", void 0), O([E({ type: Boolean })], Br.prototype, "expanded", void 0), Br = O([T("ds-group-head")], Br);
-// src/overview.ts
-function Vr(e) {
-	return {
-		date: $t(e, -2),
-		days: 4
-	};
-}
-function Hr(e, t, n) {
-	let r = (e) => {
-		let r = I(e, n);
-		return r < t ? 0 : r > t ? 1440 : L(e, n);
-	}, i = e.flatMap(({ windows: e }) => e.flatMap((e) => !e.skipped && e.start && e.end ? [{
-		from: r(e.start),
-		to: r(e.end)
-	}] : [])).filter(({ from: e, to: t }) => t > e).sort((e, t) => e.from - t.from), a = [];
-	for (let e of i) {
-		let t = a.at(-1);
-		t && t.to >= e.from ? t.to = Math.max(t.to, e.to) : a.push(e);
-	}
-	return a;
-}
-function Ur(e) {
-	return e.exists && (e.state === "unavailable" || e.state === "unknown");
-}
-function Wr(e) {
-	return e.config.presence.mode !== "none" || e.config.subgroups.some((e) => e.presence === "own" && e.presence_config != null && e.presence_config.mode !== "none");
-}
-function Gr(e) {
-	return e === "away" || e === "early_off_present";
-}
-function Kr(e, t, n, r) {
-	let i = [];
-	for (let a of e) {
-		if (a.group_id !== t || a.kind !== "command" && a.kind !== "skipped") continue;
-		let [e, o] = a.detail.split(":"), s;
-		if (a.kind === "skipped" && Gr(e ?? "")) s = "skipped";
-		else if (a.kind === "command" && (e === "on" || e === "off") && (o === "presence" || o === "early_off_time")) s = e;
-		else continue;
-		I(a.time, r) === n && i.push({
-			memberId: a.member_id,
-			time: a.time,
-			kind: s
-		});
-	}
-	return i.sort((e, t) => Date.parse(t.time) - Date.parse(e.time));
-}
+E([w({ attribute: !1 })], Xr.prototype, "group", void 0), E([w({ type: Boolean })], Xr.prototype, "expanded", void 0), Xr = E([C("ds-group-head")], Xr);
 // src/components/ds-overview.ts
-var qr = 15e3, X = class extends k {
+var Zr = 15e3, Z = class extends D {
 	constructor(...e) {
-		super(...e), this.offset = 0, this.onlyNoteworthy = !1, this.history = [], this.plans = /* @__PURE__ */ new Map(), this.expanded = /* @__PURE__ */ new Set(), this.switching = /* @__PURE__ */ new Map(), this.loadedFor = "";
+		super(...e), this.offset = 0, this.onlyNoteworthy = !1, this.dayOpen = !1, this.timed = null, this.history = [], this.plans = /* @__PURE__ */ new Map(), this.expanded = /* @__PURE__ */ new Set(), this.switching = /* @__PURE__ */ new Map(), this.waits = /* @__PURE__ */ new Map(), this.loadedFor = "";
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
       }
@@ -4978,12 +4834,6 @@ var qr = 15e3, X = class extends k {
         flex: 1 1 auto;
         min-width: 0;
       }
-      .days {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-      }
       .legend {
         display: flex;
         flex-wrap: wrap;
@@ -5003,11 +4853,42 @@ var qr = 15e3, X = class extends k {
       .legend .s {
         border: 1.5px solid var(--ds-accent);
       }
-      .calendar summary {
-        cursor: pointer;
+      .group-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-inline-end: 16px;
+      }
+      .group-row ds-group-head {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .control {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        margin: 0 16px 12px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 0.875rem;
+        background: var(--ds-accent-soft);
+      }
+      .control.temp {
+        background: var(--ds-warn-soft);
+      }
+      .control > svg {
         color: var(--ds-accent);
-        min-height: 48px;
-        padding: 12px 0;
+      }
+      .control.temp > svg {
+        color: var(--ds-warn);
+      }
+      .control > span {
+        flex: 1 1 12rem;
+        min-width: 0;
+      }
+      .control .btn {
+        margin-inline-start: auto;
       }
       .notes { border-top: 1px solid var(--ds-line); margin-bottom: -8px; }
       .notes summary {
@@ -5061,10 +4942,12 @@ var qr = 15e3, X = class extends k {
 		super.connectedCallback(), this.hasUpdated && this.loadHistory(), this.timer = setInterval(() => void this.loadHistory(), 6e4);
 	}
 	disconnectedCallback() {
-		clearInterval(this.timer), super.disconnectedCallback();
+		clearInterval(this.timer);
+		for (let e of this.waits.keys()) this.settle(e);
+		super.disconnectedCallback();
 	}
 	willUpdate(e) {
-		if (e.has("ctx") && this.ctx) {
+		if (e.has("timed") && this.timedObsolete() && (this.timed = null), e.has("ctx") && this.ctx) {
 			let { state: e, fmt: t, today: n } = this.ctx, r = JSON.stringify([
 				n,
 				t.tz,
@@ -5072,29 +4955,47 @@ var qr = 15e3, X = class extends k {
 				Object.values(e.groups).map((e) => [e.id, e.revision])
 			]);
 			r !== this.loadedFor && (this.loadedFor = r, this.plans = /* @__PURE__ */ new Map());
-			for (let [t, n] of this.switching) {
-				let r = Object.values(e.groups).flatMap((e) => e.members).find((e) => e.entity_id === t);
-				(!r || Ur(r) || r.state === (n ? "on" : "off")) && this.settle(t, n);
-			}
+			for (let [t, n] of this.switching) (e.groups[t]?.members ?? Object.values(e.groups).flatMap((e) => e.members).filter((e) => e.entity_id === t)).every((e) => !e.exists || I(e) || e.state === (n ? "on" : "off")) && this.settle(t);
 		}
 	}
 	toggleGroup(e) {
 		let t = new Set(this.expanded);
 		t.delete(e) || t.add(e), this.expanded = t;
 	}
-	settle(e, t) {
-		if (this.switching.get(e) !== t) return;
-		let n = new Map(this.switching);
-		n.delete(e), this.switching = n;
+	settle(e) {
+		clearTimeout(this.waits.get(e)?.timer), this.waits.delete(e);
+		let t = new Map(this.switching);
+		t.delete(e), this.switching = t;
 	}
-	async switchDevice(e, t, n) {
-		this.switching = new Map(this.switching).set(t.entity_id, n);
-		let { api: r, run: i } = this.ctx;
-		await i(r.commandSwitch({
+	async send(e, t, n, r) {
+		clearTimeout(this.waits.get(e)?.timer);
+		let i = {};
+		this.waits.set(e, i), this.switching = new Map(this.switching).set(e, t);
+		let a = await this.ctx.run(n, r);
+		return this.waits.get(e) === i && (a === void 0 ? this.settle(e) : i.timer = setTimeout(() => this.settle(e), Zr)), a !== void 0;
+	}
+	switchGroup(e, t) {
+		let n = t.checked, { api: r, t: i } = this.ctx;
+		e.automation.hold ? this.send(e.id, n, r.commandSwitch({
 			group_id: e.id,
-			member_ids: [t.id],
 			state: n
-		})) === void 0 ? this.settle(t.entity_id, n) : setTimeout(() => this.settle(t.entity_id, n), qr);
+		}), i(n ? "toast.switched_on" : "toast.switched_off")) : (t.checked = !n, this.timed = {
+			id: e.id,
+			on: n
+		});
+	}
+	async confirmTimed(e) {
+		let { api: t, t: n } = this.ctx, r = this.timed?.id, { state: i, params: a, done: o } = e.detail;
+		if (!r || this.timedObsolete()) return o(!1);
+		o(await this.send(r, i, t.commandTemporary({
+			group_id: r,
+			state: i,
+			...a
+		}), n("toast.temporary")));
+	}
+	timedObsolete() {
+		let e = this.timed && this.ctx.state.groups[this.timed.id];
+		return !!this.timed && (!e || !!e.automation.hold);
 	}
 	firstUpdated() {
 		this.loadHistory();
@@ -5107,7 +5008,7 @@ var qr = 15e3, X = class extends k {
 		e && (this.history = e.entries);
 	}
 	dayKey() {
-		return $t(this.ctx.today, this.offset);
+		return nn(this.ctx.today, this.offset);
 	}
 	planKey(e, t) {
 		return JSON.stringify([e, t]);
@@ -5117,11 +5018,12 @@ var qr = 15e3, X = class extends k {
 		this.plans = new Map(this.plans).set(n, "loading");
 		let { api: i, run: a, fmt: o } = this.ctx, s = await a(i.preview({
 			group_id: e.id,
-			...Vr(t)
+			...on(t)
 		}));
-		r === this.loadedFor && (this.plans = new Map(this.plans).set(n, s ? Hr(s.days, t, o) : "error"));
+		r === this.loadedFor && (this.plans = new Map(this.plans).set(n, s ? sn(s.days, t, o) : "error"));
 	}
 	updated() {
+		this.timedObsolete() && this.shadowRoot?.querySelector("ds-timed-sheet")?.close();
 		let e = this.dayKey();
 		for (let t of Object.values(this.ctx.state.groups)) this.plans.has(this.planKey(t.id, e)) || this.loadPlan(t, e);
 	}
@@ -5132,17 +5034,17 @@ var qr = 15e3, X = class extends k {
 		});
 	}
 	renderNotices(e) {
-		if (!e.length) return x;
+		if (!e.length) return b;
 		let { t, narrow: n } = this.ctx;
-		if (n) return y`<button class="banner notice-btn ${e[0]?.severity === "error" ? "error" : ""}" @click=${() => this.ctx.openSheet("notices")}>
-        ${A("alert")}<span class="txt">${t("notice.count", { n: e.length })}</span>${A("chevronRight")}
+		if (n) return v`<button class="banner notice-btn ${e[0]?.severity === "error" ? "error" : ""}" @click=${() => this.ctx.openSheet("notices")}>
+        ${O("alert")}<span class="txt">${t("notice.count", { n: e.length })}</span>${O("chevronRight")}
       </button>`;
 		let r = e.slice(0, 3);
-		return y`<div class="stack" style="gap:8px">
-      ${r.map((e) => y`<button class="banner notice-btn ${e.severity === "error" ? "error" : e.severity === "info" ? "info" : ""}" @click=${() => this.openNotice(e)}>
-          ${A(e.severity === "info" ? "info" : "alert")}<span class="txt wrap">${this.noticeText(e)}</span>${A("chevronRight")}
+		return v`<div class="stack" style="gap:8px">
+      ${r.map((e) => v`<button class="banner notice-btn ${e.severity === "error" ? "error" : e.severity === "info" ? "info" : ""}" @click=${() => this.openNotice(e)}>
+          ${O(e.severity === "info" ? "info" : "alert")}<span class="txt wrap">${this.noticeText(e)}</span>${O("chevronRight")}
         </button>`)}
-      ${e.length > r.length ? y`<button class="btn ghost" @click=${() => this.ctx.openSheet("notices")}>${t("notice.more", { n: e.length - r.length })}</button>` : x}
+      ${e.length > r.length ? v`<button class="btn ghost" @click=${() => this.ctx.openSheet("notices")}>${t("notice.more", { n: e.length - r.length })}</button>` : b}
     </div>`;
 	}
 	openNotice(e) {
@@ -5153,38 +5055,99 @@ var qr = 15e3, X = class extends k {
 	}
 	renderDevices(e) {
 		let { t } = this.ctx;
-		return e.members.length ? y`<ul class="devices">
-      ${_r(e.members, (e) => e.id, (n) => {
-			let r = n.exists && !Ur(n), i = this.switching.get(n.entity_id), a = i ?? n.state === "on", o = r ? i === void 0 ? rr(n, t) ?? t(a ? "settings.state_on" : "settings.state_off") : t("exec.pending") : t("exec.unavailable");
-			return y`<li><label class=${r ? "" : "off"} data-device=${n.entity_id}>
+		return e.members.length ? v`<ul class="devices">
+      ${q(e.members, (e) => e.id, (n) => {
+			let r = n.exists && !I(n), i = this.switching.get(n.entity_id), a = i ?? L(n), o = r ? i === void 0 ? fr(n, t) ?? t(a ? "settings.state_on" : "settings.state_off") : t("exec.pending") : t("exec.unavailable");
+			return v`<li><label class=${r ? "" : "off"} data-device=${n.entity_id}>
           <span class="grow txt"><span class="wrap">${R(n)}</span><span class="small muted wrap">${o}</span></span>
           <span class="switch"><input type="checkbox" role="switch" aria-label=${R(n)} .checked=${K(a)} ?disabled=${!r}
-            @change=${(t) => void this.switchDevice(e, n, t.target.checked)} /></span>
+            @change=${(t) => {
+				let r = t.target.checked;
+				this.send(n.entity_id, r, this.ctx.api.commandSwitch({
+					group_id: e.id,
+					member_ids: [n.id],
+					state: r
+				}));
+			}} /></span>
         </label></li>`;
 		})}
-    </ul>` : y`<p class="no-devices small muted wrap">${t("overview.no_devices")}</p>`;
+    </ul>` : v`<p class="no-devices small muted wrap">${t("overview.no_devices")}</p>`;
+	}
+	groupSwitch(e) {
+		let { t } = this.ctx, n = bn(e), r = this.switching.get(e.id) ?? n.on > 0;
+		return Jr({
+			kind: "manual",
+			label: t("group.manual_of", { name: e.name }),
+			text: t("group.manual"),
+			state: t(r ? "settings.state_on" : "settings.state_off"),
+			on: r,
+			disabled: !n.total || e.members.every((e) => !e.exists || I(e)),
+			change: (t) => this.switchGroup(e, t)
+		});
+	}
+	renderControl(e) {
+		let { t, fmt: n } = this.ctx, r = e.automation.hold, i = (e) => `${N(e, n)}\u00a0${M(e, n)}`, a = yn(e).map((n) => {
+			let r = {
+				n: n.memberIds.length,
+				state: n.state ? "on" : "off",
+				until: i(n.until)
+			}, a = t("reason.temporary", r), o = n.held ? n.all ? a : t("overview.device_note", {
+				device: t("editor.devices_n", { n: r.n }),
+				note: a
+			}) : t(n.all ? "overview.temp_all" : "overview.temp_some", r);
+			return v`<div class="control temp" data-control="temporary">${O("clock", !0)}<span class="wrap">${o}</span>
+        ${n.held ? b : v`<button class="btn" data-action="clear" @click=${() => void this.ctx.run(this.ctx.api.commandClear({
+				group_id: e.id,
+				member_ids: n.memberIds
+			}), t("toast.cleared"))}>${t("device.clear")}</button>`}
+      </div>`;
+		});
+		if (!r || !e.members.length) return a;
+		let o = e.automation.paused_until;
+		return v`${a}<div class="control" data-control="hold">${O("pause", !0)}<span class="wrap">${t("overview.hold", {
+			reason: r,
+			until: o ? i(o) : ""
+		})}</span></div>`;
+	}
+	isVisible(e, t, n) {
+		return !this.onlyNoteworthy || t === this.ctx.today && e.members.some((e) => e.temporary) || this.noteCount(this.groupNotes(e, t, n)) > 0;
+	}
+	groupNotes(e, t, n) {
+		let { fmt: r, today: i } = this.ctx, a = n.filter((t) => t.groupId === e.id), o = t <= i ? un(this.history, e.id, t, r).filter((t) => e.members.some((e) => e.id === t.memberId)) : [], s = new Set(a.map((e) => e.entityId)), c = vn(e);
+		return {
+			localNotices: a,
+			changes: o,
+			other: e.members.filter((e) => I(e) || t === i && hn(e) && (!c || e.decision.code !== "temporary" || e.execution !== "pending" && e.decision.target !== (e.state === "on")) && (!s.has(e.entity_id) || ln(e.decision.code)))
+		};
+	}
+	noteCount(e) {
+		return e.localNotices.length + e.other.length + e.changes.length;
 	}
 	renderGroup(e, t, n, r) {
-		let { fmt: i, state: a, t: o, today: s } = this.ctx, c = t === s, l = this.plans.get(this.planKey(e.id, t)), u = r.filter((t) => t.groupId === e.id), d = t <= s ? Kr(this.history, e.id, t, i) : [], f = c && e.members.some((e) => Gr(e.decision.code)), p = new Map(e.members.map((e) => [e.id, e])), m = new Map(e.members.map((e) => [e.entity_id, R(e)])), ee = new Set(u.map((e) => e.entityId)), te = e.members.filter((e) => Ur(e) || c && sn(e) && (!ee.has(e.entity_id) || Gr(e.decision.code))), h = u.length + te.length + d.filter((e) => p.has(e.memberId)).length;
-		return this.onlyNoteworthy && !h ? x : y`<section class="card" aria-label=${e.name}>
-      <ds-group-head .ctx=${this.ctx} .group=${e} .expanded=${this.expanded.has(e.id)} @group-toggle=${() => this.toggleGroup(e.id)}></ds-group-head>
-      ${this.expanded.has(e.id) ? this.renderDevices(e) : x}
+		let { fmt: i, state: a, t: o, today: s } = this.ctx, c = t === s, l = this.plans.get(this.planKey(e.id, t)), u = this.groupNotes(e, t, r), { localNotices: d, changes: f, other: p } = u, m = this.noteCount(u), ee = c && e.members.some((e) => ln(e.decision.code)), te = new Map(e.members.map((e) => [e.id, e])), ne = new Map(e.members.map((e) => [e.entity_id, R(e)]));
+		return v`<section class="card" aria-label=${e.name} data-group=${e.id}>
+      <div class="group-row">
+        <ds-group-head .ctx=${this.ctx} .group=${e} .expanded=${this.expanded.has(e.id)} @group-toggle=${() => this.toggleGroup(e.id)}></ds-group-head>
+        ${this.groupSwitch(e)}
+      </div>
+      ${this.renderControl(e)}
+      ${this.expanded.has(e.id) ? this.renderDevices(e) : b}
       <div class="group-content">
-        ${l === "error" ? y`<button class="btn" @click=${() => void this.loadPlan(e, t)}>${o("overview.plan_retry")}</button>` : Array.isArray(l) ? y`<ds-timebar data-tour="timebar" .soll=${l}
-                .now=${c ? L(a.now, i) : null}
+        ${l === "error" ? v`<button class="btn" @click=${() => void this.loadPlan(e, t)}>${o("overview.plan_retry")}</button>` : Array.isArray(l) ? v`<ds-timebar data-tour="timebar" .soll=${l}
+                .now=${c ? F(a.now, i) : null}
                 label=${o("overview.group_plan", {
 			name: e.name,
 			day: n
-		})}></ds-timebar>` : y`<span class="small muted" role="status">${o("overview.plan_loading")}</span>`}
-        ${Wr(e) ? y`<p class="small muted wrap">${o(t > s ? "overview.presence_future" : f || d.length ? "overview.presence_effect" : "overview.presence_no_effect")}</p>` : x}
-        ${h ? zr([e.id, t].join(":"), y`<details class="notes">
-        <summary>${o("notice.count", { n: h })}</summary>
-        ${u.map((e) => this.renderAlert(e, this.noticeText({
+		})}></ds-timebar>` : v`<span class="small muted" role="status">${o("overview.plan_loading")}</span>`}
+        ${cn(e) ? v`<p class="small muted wrap">${o(t > s ? "overview.presence_future" : ee || f.length ? "overview.presence_effect" : "overview.presence_no_effect")}</p>` : b}
+        ${m ? Yr([e.id, t].join(":"), v`<details class="notes">
+        <summary>${o("notice.count", { n: m })}</summary>
+        ${d.map((e) => this.renderAlert(e, this.noticeText({
 			...e,
-			memberName: e.memberName ?? m.get(e.entityId ?? "")
+			memberName: e.memberName ?? ne.get(e.entityId ?? "")
 		})))}
-        ${te.map((t) => {
-			let n = R(t), r = Ur(t), a = tr(t.decision, {
+        ${p.map((t) => {
+			let n = R(t), r = I(t), a = ur(t.decision, {
 				t: o,
 				fmt: i,
 				today: s
@@ -5193,89 +5156,103 @@ var qr = 15e3, X = class extends k {
 				groupId: e.id,
 				entityId: t.entity_id,
 				severity: r ? "warn" : "info"
-			}, r ? [o("overview.offline", { device: n }), c && Gr(t.decision.code) ? a : ""].filter(Boolean).join(" · ") : o("overview.device_note", {
+			}, r ? [o("overview.offline", { device: n }), c && ln(t.decision.code) ? a : ""].filter(Boolean).join(" · ") : o("overview.device_note", {
 				device: n,
 				note: a
 			}));
 		})}
-        ${d.map((t) => {
-			let n = p.get(t.memberId);
+        ${f.map((t) => {
+			let n = te.get(t.memberId);
 			return n ? this.renderAlert({
 				groupId: e.id,
 				entityId: n.entity_id,
 				severity: "info"
 			}, o(`overview.presence_${t.kind}`, {
 				device: R(n),
-				time: F(t.time, i)
-			})) : x;
+				time: M(t.time, i)
+			})) : b;
 		})}
-        </details>`) : x}
+        </details>`) : b}
       </div>
     </section>`;
 	}
 	renderAlert(e, t) {
-		return y`<button class="banner notice-btn ${e.severity === "error" ? "error" : e.severity === "info" ? "info" : ""}"
+		return v`<button class="banner notice-btn ${e.severity === "error" ? "error" : e.severity === "info" ? "info" : ""}"
         @click=${() => this.openNotice(e)}>
-      ${A(e.severity === "info" ? "info" : "alert")}<span class="txt wrap">${t}</span>${A("chevronRight")}
+      ${O(e.severity === "info" ? "info" : "alert")}<span class="txt wrap">${t}</span>${O("chevronRight")}
     </button>`;
 	}
+	dayText(e) {
+		return this.ctx.t(this.offset === 0 ? "overview.sub_today" : this.offset > 0 ? "overview.sub_plan" : "overview.sub_past", { date: e });
+	}
+	renderDaySheet(e) {
+		let { t, today: n } = this.ctx, r = [
+			[-1, t("overview.yesterday")],
+			[0, t("overview.today")],
+			[1, t("overview.tomorrow")]
+		];
+		return v`<ds-sheet id="day" ?open=${this.dayOpen} heading=${t("overview.day_choice")} closeLabel=${t("common.close")} @sheet-closed=${() => this.dayOpen = !1}>
+      ${this.dayOpen ? v`<div class="stack">
+            <div class="seg" role="group" aria-label=${t("overview.day_choice")}>
+              ${r.map(([e, t]) => v`<button class="btn chip" aria-pressed=${this.offset === e} @click=${() => this.offset = e}>${t}</button>`)}
+            </div>
+            <label class="field">${t("overview.pick_day")}
+              <input
+                type="date"
+                .value=${e}
+                min=${nn(n, -7)}
+                @change=${(e) => {
+			let t = e.target.value;
+			t && e.target.validity.valid && (this.offset = Math.round((Date.parse(`${t}T00:00:00Z`) - Date.parse(`${n}T00:00:00Z`)) / 864e5));
+		}}
+              />
+            </label>
+            <label class="cb"><input type="checkbox" .checked=${this.onlyNoteworthy} @change=${(e) => this.onlyNoteworthy = e.target.checked} /><span>${t("overview.only_noteworthy")}</span></label>
+          </div>` : b}
+    </ds-sheet>`;
+	}
 	render() {
-		let { t: e, fmt: t, state: n, today: r } = this.ctx, i = this.dayKey(), a = Qt(`${i}T12:00:00Z`, {
+		let { t: e, fmt: t, state: n } = this.ctx, r = this.dayKey(), i = tn(`${r}T12:00:00Z`, {
 			...t,
 			tz: "UTC"
-		}), o = on(n).filter((e) => e.kind !== "offline"), s = n.group_order.map((e) => n.groups[e]).filter((e) => !!e), c = [
-			[-1, e("overview.yesterday")],
-			[0, e("overview.today")],
-			[1, e("overview.tomorrow")]
-		];
-		return y`<div class="page">
+		}), a = mn(n).filter((e) => e.kind !== "offline"), o = gn(n), s = o.map((e) => ({
+			...e,
+			groups: e.groups.filter((e) => this.isVisible(e, r, a))
+		})).filter((e) => e.groups.length);
+		return v`<div class="page">
       <div>
-        <h1>${e("nav.overview")}</h1>
-        <details class="calendar"><summary class="wrap">
-          ${this.offset === 0 ? e("overview.sub_today", { date: a }) : this.offset > 0 ? e("overview.sub_plan", { date: a }) : e("overview.sub_past", { date: a })}
-          ${this.onlyNoteworthy ? y` · ${e("overview.only_noteworthy")}` : x}
-        </summary>
-      <div class="days" role="group" aria-label=${e("overview.day_choice")}>
-        ${c.map(([e, t]) => y`<button class="btn chip" aria-pressed=${this.offset === e} @click=${() => this.offset = e}>${t}</button>`)}
-        <label class="field" style="min-width:150px;flex:0 1 190px">
-          <span class="sr">${e("overview.pick_day")}</span>
-          <input
-            type="date"
-            .value=${i}
-            min=${$t(r, -7)}
-            @change=${(e) => {
-			let t = e.target.value;
-			t && e.target.validity.valid && (this.offset = Math.round((Date.parse(`${t}T00:00:00Z`) - Date.parse(`${r}T00:00:00Z`)) / 864e5));
-		}}
-          />
-        </label>
-        <button class="btn chip" aria-pressed=${this.onlyNoteworthy} @click=${() => this.onlyNoteworthy = !this.onlyNoteworthy}>${e("overview.only_noteworthy")}</button>
+        <div class="page-head">
+          <h1>${e("nav.overview")}</h1>
+          <button class="btn" data-action="day" aria-haspopup="dialog" @click=${() => this.dayOpen = !0}>${O("calendar", !0)}<span class="wrap">${this.dayText(i)}</span></button>
+        </div>
+        ${this.onlyNoteworthy ? v`<p class="small muted">${e("overview.only_noteworthy")}</p>` : b}
       </div>
-        </details>
-
-      </div>
-      ${this.renderNotices(o.filter((e) => !e.groupId))}
-      ${n.master ? x : y`<div class="banner"><span class="grow wrap">${e("overview.master_off")}</span><button class="btn" @click=${() => this.ctx.openSheet("master")}>${e("master.resume")}</button></div>`}
+      ${this.renderNotices(a.filter((e) => !e.groupId))}
+      ${n.master ? b : v`<div class="banner"><span class="grow wrap">${e("overview.master_off")}</span><button class="btn" @click=${() => this.ctx.openSheet("master")}>${e("master.resume")}</button></div>`}
       <div class="legend" aria-hidden="true">
         <span><i class="s"></i>${e("legend.soll")}</span>
-        ${this.offset === 0 ? y`<span>${e("legend.now", { time: F(n.now, t) })}</span>` : x}
+        ${this.offset === 0 ? v`<span>${e("legend.now", { time: M(n.now, t) })}</span>` : b}
       </div>
-      ${s.length ? s.map((e) => this.renderGroup(e, i, a, o)) : y`<div class="card empty stack" style="align-items:center">
+      ${o.length ? s.length ? q(s, (e) => e.occasion, (t) => v`${qr(e, t.occasion, t.groups.length)}
+              ${q(t.groups, (e) => e.id, (e) => this.renderGroup(e, r, i, a))}`) : v`<p class="muted">${e("notice.none")}</p>` : v`<div class="card empty stack" style="align-items:center">
             <h2>${e("overview.empty_title")}</h2>
             <p class="muted">${e("overview.empty_text")}</p>
-            <button class="btn primary" @click=${() => this.ctx.openSheet("create")}>${A("plus")}${e("groups.new")}</button>
+            <button class="btn primary" @click=${() => this.ctx.openSheet("create")}>${O("plus")}${e("groups.new")}</button>
           </div>`}
-    </div>`;
+    </div>
+    ${this.renderDaySheet(r)}
+    <ds-timed-sheet .ctx=${this.ctx} ?open=${!!this.timed} .initialState=${this.timed?.on ?? !0} heading=${e("timed.temporary_title", { name: n.groups[this.timed?.id ?? ""]?.name ?? "" })}
+      @timed-closed=${() => this.timed = null} @timed-confirm=${(e) => void this.confirmTimed(e)}></ds-timed-sheet>`;
 	}
 };
-O([D()], X.prototype, "offset", void 0), O([D()], X.prototype, "onlyNoteworthy", void 0), O([D()], X.prototype, "history", void 0), O([D()], X.prototype, "plans", void 0), O([D()], X.prototype, "expanded", void 0), O([D()], X.prototype, "switching", void 0), X = O([T("ds-overview")], X);
+E([T()], Z.prototype, "offset", void 0), E([T()], Z.prototype, "onlyNoteworthy", void 0), E([T()], Z.prototype, "dayOpen", void 0), E([T()], Z.prototype, "timed", void 0), E([T()], Z.prototype, "history", void 0), E([T()], Z.prototype, "plans", void 0), E([T()], Z.prototype, "expanded", void 0), E([T()], Z.prototype, "switching", void 0), Z = E([C("ds-overview")], Z);
 // src/components/ds-search.ts
-var Z = class extends k {
+var Qr = class extends D {
 	constructor(...e) {
 		super(...e), this.query = "", this.results = [], this.searched = !1, this.target = null, this.seq = 0, this.seenState = null;
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
       }
@@ -5356,8 +5333,8 @@ var Z = class extends k {
 	}
 	hit(e) {
 		let { t } = this.ctx, n = e.assignments.find((e) => !e.archived), r = e.assignments.filter((e) => e.archived), i = n?.decor_name || e.name || e.entity_id;
-		return y`<div class="card hit">
-      <span style="color:var(--ds-accent)">${A(e.domain === "light" ? "bulb" : "plug")}</span>
+		return v`<div class="card hit">
+      <span style="color:var(--ds-accent)">${O(e.domain === "light" ? "bulb" : "plug")}</span>
       <button class="hitmain" @click=${() => this.ctx.openDevice(e.entity_id, n?.group_id)} aria-label=${t("device.open", { name: i })}>
         <b class="wrap">${i}</b>
         <div class="small muted wrap">${[
@@ -5365,43 +5342,43 @@ var Z = class extends k {
 			e.area ?? "",
 			e.entity_id
 		].filter(Boolean).join(" · ")}</div>
-        ${n ? y`<div class="small wrap" style="color:var(--ds-accent)"><b>${n.group_name}</b></div>` : x}
-        ${e.line ? y`<div class="small wrap tone-muted">${tr(e.line, this.lineCtx())}</div>` : x}
-        ${!n && r.length ? y`<div class="small muted wrap">${t("search.only_archive", { group: r.map((e) => e.group_name).join(", ") })}</div>` : x}
-        ${n && r.length ? y`<div class="small muted wrap">${t("search.also_archive", { group: r.map((e) => e.group_name).join(", ") })}</div>` : x}
-        ${e.blocked_by_groups.length ? y`<div class="small tone-warn wrap">${t("search.blocked_by_groups")}</div>` : x}
-        ${e.exists ? x : y`<div class="small tone-error">${t("notice.missing", {
+        ${n ? v`<div class="small wrap" style="color:var(--ds-accent)"><b>${n.group_name}</b></div>` : b}
+        ${e.line ? v`<div class="small wrap tone-muted">${ur(e.line, this.lineCtx())}</div>` : b}
+        ${!n && r.length ? v`<div class="small muted wrap">${t("search.only_archive", { group: r.map((e) => e.group_name).join(", ") })}</div>` : b}
+        ${n && r.length ? v`<div class="small muted wrap">${t("search.also_archive", { group: r.map((e) => e.group_name).join(", ") })}</div>` : b}
+        ${e.blocked_by_groups.length ? v`<div class="small tone-warn wrap">${t("search.blocked_by_groups")}</div>` : b}
+        ${e.exists ? b : v`<div class="small tone-error">${t("notice.missing", {
 			device: e.entity_id,
 			group: ""
 		})}</div>`}
       </button>
-      ${!n && e.exists && !e.blocked_by_groups.length ? y`<button class="btn" @click=${() => this.target = e}>${t("search.to_group")}</button>` : x}
+      ${!n && e.exists && !e.blocked_by_groups.length ? v`<button class="btn" @click=${() => this.target = e}>${t("search.to_group")}</button>` : b}
     </div>`;
 	}
 	render() {
 		let { t: e } = this.ctx, t = this.results.filter((e) => e.assignments.some((e) => !e.archived)), n = this.results.filter((e) => !e.assignments.some((e) => !e.archived) && e.assignments.length), r = this.results.filter((e) => !e.assignments.length);
-		return y`<div class="page">
+		return v`<div class="page">
       <h1>${e("search.title")}</h1>
       <label class="searchbox">
         <span class="sr">${e("search.placeholder")}</span>
-        ${A("search")}
+        ${O("search")}
         <input type="search" .value=${this.query} placeholder=${e("search.placeholder")} autocomplete="off" @input=${(e) => this.input(e.target.value)} />
       </label>
       <p class="muted small">${e("search.hint")}</p>
-      ${t.length ? y`<h3 class="sec">${e("search.active")}</h3>${t.map((e) => this.hit(e))}` : x}
-      ${n.length ? y`<h3 class="sec">${e("search.archive")}</h3>${n.map((e) => this.hit(e))}` : x}
-      ${r.length ? y`<h3 class="sec">${e("search.free")}</h3>${r.map((e) => this.hit(e))}` : x}
-      ${this.searched && !this.results.length ? y`<p class="muted">${e("search.none")}</p>` : x}
+      ${t.length ? v`<h3 class="sec">${e("search.active")}</h3>${t.map((e) => this.hit(e))}` : b}
+      ${n.length ? v`<h3 class="sec">${e("search.archive")}</h3>${n.map((e) => this.hit(e))}` : b}
+      ${r.length ? v`<h3 class="sec">${e("search.free")}</h3>${r.map((e) => this.hit(e))}` : b}
+      ${this.searched && !this.results.length ? v`<p class="muted">${e("search.none")}</p>` : b}
     </div>
     ${this.renderAssign()}`;
 	}
 	renderAssign() {
 		let { t: e, state: t } = this.ctx, n = this.target;
-		return y`<ds-sheet id="assign" ?open=${!!n} heading=${e("search.to_group")} closeLabel=${e("common.close")} @sheet-closed=${() => this.target = null}>
-      ${n ? y`<div class="stack">
+		return v`<ds-sheet id="assign" ?open=${!!n} heading=${e("search.to_group")} closeLabel=${e("common.close")} @sheet-closed=${() => this.target = null}>
+      ${n ? v`<div class="stack">
             <p class="wrap">${e("search.assign_text", { device: n.name ?? n.entity_id })}</p>
-            ${t.group_order.map((e) => t.groups[e]).filter((e) => !!e).map((e) => y`<button class="btn" @click=${() => void this.assign(n, e?.id ?? "")}>${e?.name}</button>`)}
-          </div>` : x}
+            ${t.group_order.map((e) => t.groups[e]).filter((e) => !!e).map((e) => v`<button class="btn" @click=${() => void this.assign(n, e?.id ?? "")}>${e?.name}</button>`)}
+          </div>` : b}
     </ds-sheet>`;
 	}
 	async assign(e, t) {
@@ -5412,9 +5389,9 @@ var Z = class extends k {
 		this.shadowRoot?.querySelector("#assign")?.close(), n && this.run();
 	}
 };
-O([D()], Z.prototype, "query", void 0), O([D()], Z.prototype, "results", void 0), O([D()], Z.prototype, "searched", void 0), O([D()], Z.prototype, "target", void 0), Z = O([T("ds-search")], Z);
+E([T()], Qr.prototype, "query", void 0), E([T()], Qr.prototype, "results", void 0), E([T()], Qr.prototype, "searched", void 0), E([T()], Qr.prototype, "target", void 0), Qr = E([C("ds-search")], Qr);
 // src/components/ds-tour.ts
-var Jr = [
+var $r = [
 	{
 		key: "overview",
 		view: { view: "overview" }
@@ -5439,7 +5416,7 @@ var Jr = [
 		view: { view: "overview" },
 		anchor: "[data-tour=help]"
 	}
-], Yr = [
+], ei = [
 	{
 		key: "overview",
 		view: { view: "overview" }
@@ -5455,17 +5432,18 @@ var Jr = [
 		anchor: "[data-tour=timebar]"
 	},
 	{
-		key: "automation",
-		view: { view: "groups" },
-		anchor: "[data-tour=automation]"
+		key: "temporary",
+		view: { view: "overview" },
+		anchor: "[data-tour=manual]"
 	},
 	{
 		key: "manual",
-		view: { view: "groups" }
+		view: { view: "overview" }
 	},
 	{
-		key: "temporary",
-		view: { view: "groups" }
+		key: "automation",
+		view: { view: "groups" },
+		anchor: "[data-tour=automation]"
 	},
 	{
 		key: "groups",
@@ -5513,29 +5491,29 @@ var Jr = [
 		anchor: "[data-tour=help]"
 	}
 ];
-function Xr(e, t) {
+function ti(e, t) {
 	let n = e.shadowRoot;
 	if (n) {
-		let e = Xr(n, t);
+		let e = ti(n, t);
 		if (e) return e;
 	}
-	let r = e.querySelector(t);
+	let r = [...e.querySelectorAll(t)].find((e) => e.getClientRects().length > 0);
 	if (r) return r;
 	for (let n of e.querySelectorAll("*")) {
 		let e = n.shadowRoot;
 		if (e) {
-			let n = Xr(e, t);
+			let n = ti(e, t);
 			if (n) return n;
 		}
 	}
 	return null;
 }
-var Q = class extends k {
+var Q = class extends D {
 	constructor(...e) {
 		super(...e), this.phase = "intro", this.card = 0, this.steps = [], this.index = 0, this.rect = null, this.onResize = () => this.measure();
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         position: fixed;
         inset: 0;
@@ -5613,7 +5591,7 @@ var Q = class extends k {
 			this.rect = null;
 			return;
 		}
-		let n = Xr(this.host, t.anchor), r = n?.closest("details");
+		let n = ti(this.host, t.anchor), r = n?.closest("details");
 		r && (r.open = !0), n?.scrollIntoView({
 			block: "center",
 			behavior: "instant"
@@ -5641,29 +5619,29 @@ var Q = class extends k {
 				"idea2",
 				"idea3"
 			], n = t[this.card] ?? "idea1", r = this.card === t.length - 1;
-			return y`<div class="scrim"></div>
+			return v`<div class="scrim"></div>
         <div class="card center" role="dialog" aria-modal="true" aria-label=${e("tour.title")}>
           <h2 class="wrap">${e(`tour.${n}_title`)}</h2>
           <p class="wrap">${e(`tour.${n}`)}</p>
-          <div class="dots">${t.map((e, t) => y`<i class=${t === this.card ? "on" : ""}></i>`)}</div>
+          <div class="dots">${t.map((e, t) => v`<i class=${t === this.card ? "on" : ""}></i>`)}</div>
           <div class="actions">
             <button class="btn ghost" @click=${() => this.finish()}>${e("tour.later")}</button>
-            ${this.card > 0 ? y`<button class="btn" @click=${() => --this.card}>${e("common.back")}</button>` : x}
+            ${this.card > 0 ? v`<button class="btn" @click=${() => --this.card}>${e("common.back")}</button>` : b}
             <button class="btn primary" @click=${() => r ? this.phase = "choose" : this.card += 1}>${e("common.next")}</button>
           </div>
         </div>`;
 		}
-		if (this.phase === "choose") return y`<div class="scrim"></div>
+		if (this.phase === "choose") return v`<div class="scrim"></div>
         <div class="card center" role="dialog" aria-modal="true" aria-label=${e("tour.choose")}>
           <h2 class="wrap">${e("tour.choose")}</h2>
-          <button class="btn primary" @click=${() => this.start(Jr)}>${e("tour.short")}</button>
-          <button class="btn" @click=${() => this.start(Yr)}>${e("tour.long")}</button>
+          <button class="btn primary" @click=${() => this.start($r)}>${e("tour.short")}</button>
+          <button class="btn" @click=${() => this.start(ei)}>${e("tour.long")}</button>
           <button class="btn ghost" @click=${() => this.finish()}>${e("tour.later")}</button>
         </div>`;
 		let t = this.steps[this.index];
-		if (!t) return x;
+		if (!t) return b;
 		let n = this.rect, r = this.index === this.steps.length - 1;
-		return y`${n ? y`<div class="spot" style="top:${n.top - 6}px;left:${n.left - 6}px;width:${n.width + 12}px;height:${n.height + 12}px"></div>` : y`<div class="scrim"></div>`}
+		return v`${n ? v`<div class="spot" style="top:${n.top - 6}px;left:${n.left - 6}px;width:${n.width + 12}px;height:${n.height + 12}px"></div>` : v`<div class="scrim"></div>`}
       <div class="card ${n ? "" : "center"}" style=${this.cardStyle()} role="dialog" aria-modal="true" aria-label=${e("tour.title")}>
         <span class="small muted">${e("tour.step", {
 			n: this.index + 1,
@@ -5672,19 +5650,19 @@ var Q = class extends k {
         <h2 class="wrap">${e(`tour.s_${t.key}_title`)}</h2>
         <p class="wrap">${e(`tour.s_${t.key}`)}</p>
         <div class="actions">
-          <button class="btn ghost" @click=${() => this.finish()}>${A("close", !0)}${e("tour.end")}</button>
-          ${this.index > 0 ? y`<button class="btn" @click=${() => {
+          <button class="btn ghost" @click=${() => this.finish()}>${O("close", !0)}${e("tour.end")}</button>
+          ${this.index > 0 ? v`<button class="btn" @click=${() => {
 			--this.index, this.enter();
-		}}>${e("common.back")}</button>` : x}
+		}}>${e("common.back")}</button>` : b}
           <button class="btn primary" @click=${() => r ? this.finish() : (this.index += 1, this.enter())}>${e(r ? "tour.done" : "common.next")}</button>
         </div>
       </div>`;
 	}
 };
-O([E({ attribute: !1 })], Q.prototype, "host", void 0), O([E({ attribute: !1 })], Q.prototype, "goTo", void 0), O([E({ attribute: !1 })], Q.prototype, "onFinish", void 0), O([D()], Q.prototype, "phase", void 0), O([D()], Q.prototype, "card", void 0), O([D()], Q.prototype, "steps", void 0), O([D()], Q.prototype, "index", void 0), O([D()], Q.prototype, "rect", void 0), Q = O([T("ds-tour")], Q);
+E([w({ attribute: !1 })], Q.prototype, "host", void 0), E([w({ attribute: !1 })], Q.prototype, "goTo", void 0), E([w({ attribute: !1 })], Q.prototype, "onFinish", void 0), E([T()], Q.prototype, "phase", void 0), E([T()], Q.prototype, "card", void 0), E([T()], Q.prototype, "steps", void 0), E([T()], Q.prototype, "index", void 0), E([T()], Q.prototype, "rect", void 0), Q = E([C("ds-tour")], Q);
 // src/demo.ts
-var Zr = "demo-group";
-function Qr(e, t, n, r = {}) {
+var ni = "demo-group";
+function ri(e, t, n, r = {}) {
 	return {
 		id: `m${e}`,
 		entity_id: n,
@@ -5708,9 +5686,9 @@ function Qr(e, t, n, r = {}) {
 		...r
 	};
 }
-function $r(e, t) {
+function ii(e, t) {
 	let n = {
-		id: Zr,
+		id: ni,
 		name: "Demo",
 		occasion: "weihnachten",
 		windows: [{
@@ -5755,7 +5733,7 @@ function $r(e, t) {
 		subgroups: [],
 		members: []
 	}, r = new Date(Date.parse(t) + 144e5).toISOString(), i = [
-		Qr(1, "Fenstersterne", "switch.demo_1", { decision: {
+		ri(1, "Fenstersterne", "switch.demo_1", { decision: {
 			target: !0,
 			stage: 8,
 			code: "on_schedule",
@@ -5763,7 +5741,7 @@ function $r(e, t) {
 			notes: [],
 			extra: []
 		} }),
-		Qr(2, "Lichterkette Tür", "switch.demo_2", {
+		ri(2, "Lichterkette Tür", "switch.demo_2", {
 			state: "off",
 			decision: {
 				target: !1,
@@ -5774,7 +5752,7 @@ function $r(e, t) {
 				extra: []
 			}
 		}),
-		Qr(3, "Baum", "switch.demo_3", {
+		ri(3, "Baum", "switch.demo_3", {
 			override: {
 				state: !0,
 				since: t,
@@ -5800,7 +5778,7 @@ function $r(e, t) {
 		order: e.order
 	}));
 	let a = {
-		id: Zr,
+		id: ni,
 		name: "Demo",
 		occasion: "weihnachten",
 		revision: 1,
@@ -5808,7 +5786,8 @@ function $r(e, t) {
 		automation: {
 			enabled: !0,
 			paused_until: null,
-			subgroups: {}
+			subgroups: {},
+			hold: null
 		},
 		next_switch: r,
 		last_switch: null,
@@ -5833,18 +5812,18 @@ function $r(e, t) {
 		},
 		occasions: e?.occasions ?? [],
 		templates: e?.templates ?? [],
-		group_order: [Zr],
-		groups: { [Zr]: a },
+		group_order: [ni],
+		groups: { [ni]: a },
 		archived: {},
 		problems: [],
 		conflicts: []
 	};
 }
-function ei(e, t, n) {
+function ai(e, t, n) {
 	if (e.view !== "group") return e;
 	if (t) return {
 		...e,
-		id: Zr
+		id: ni
 	};
 	let r = n ? [...(n.group_order ?? []).filter((e) => e in n.groups), ...Object.keys(n.groups)] : [];
 	return r[0] ? {
@@ -5853,7 +5832,7 @@ function ei(e, t, n) {
 	} : { view: "groups" };
 }
 // src/i18n/de.json
-var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
+var oi = /* @__PURE__ */ t({ default: () => si }), si = {
 	"archive.auto_on": "Automatik gleich einschalten",
 	"archive.blocked_note": "{n, plural, one {Erst # Konflikt lösen.} other {Erst # Konflikte lösen.}}",
 	"archive.conflict_in": "{device} steckt in {group}",
@@ -6044,7 +6023,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Untergruppen ({n})",
 	"editor.subgroups_empty_short": "Keine – alles schaltet zusammen",
 	"editor.subgroups_explain": "Untergruppen schalten mit der Gruppe und können nur einschränken – z. B. früher aus oder eigene Anwesenheit.",
-	"editor.switch_now": "Jetzt schalten",
 	"editor.templates": "Vorlagen",
 	"editor.unnamed": "Gruppe ohne Namen",
 	"editor.unsaved": "Ungespeicherte Änderungen",
@@ -6077,25 +6055,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "fehlgeschlagen",
 	"exec.pending": "wartet auf Bestätigung",
 	"exec.unavailable": "nicht erreichbar",
-	"group.actions": "Aktionen",
 	"group.archive": "Archivieren",
 	"group.archive_sub": "Geräte freigeben",
 	"group.automation": "Automatik",
 	"group.automation_of": "Automatik von {name}",
+	"group.automation_off": "aus",
 	"group.automation_on": "an",
 	"group.automation_paused": "pausiert",
 	"group.copy_name": "{name} (Kopie)",
 	"group.count_on": "{on} von {total} an",
 	"group.delete": "Löschen",
 	"group.duplicate": "Duplizieren",
-	"group.edit": "Gruppe bearbeiten",
 	"group.manual": "Manuell",
 	"group.manual_of": "{name} manuell ein- oder ausschalten",
 	"group.more": "Weitere Aktionen für {name}",
 	"group.next": "Nächste Schaltung: {when}",
 	"group.next_none": "Keine Schaltung geplant",
 	"group.open": "Gruppe {name} öffnen",
-	"group.pause": "Automatik pausieren",
 	"group.save_template": "Als Vorlage speichern",
 	"group.unreachable": "{n} nicht erreichbar",
 	"groups.count": "{n, plural, one {# Gruppe} other {# Gruppen}}",
@@ -6262,6 +6238,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Lege eine Gruppe für deine Deko-Steckdosen und -Lampen an, sage, wann sie leuchten, und die Gruppe erledigt den Rest.",
 	"overview.empty_title": "Noch keine Deko-Gruppe",
 	"overview.group_plan": "Zeitplan für {name} am {day}",
+	"overview.hold": "{reason, select, master_off {Automatik aller Gruppen aus} paused_until {Automatik pausiert bis {until}} off_season {Außerhalb der Saison} subgroup_paused {Automatik der Untergruppe aus} other {Automatik aus}}. Hier geht nur an oder aus, ohne Endzeit.",
 	"overview.master_off": "Die Automatik ist pausiert: Es wird nichts automatisch geschaltet.",
 	"overview.no_devices": "In dieser Gruppe sind noch keine Geräte.",
 	"overview.offline": "{device} ist offline.",
@@ -6278,6 +6255,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · Rückblick",
 	"overview.sub_plan": "{date} · nur Planung",
 	"overview.sub_today": "{date} · heute",
+	"overview.temp_all": "Vorübergehend {state, select, on {an} other {aus}}: Automatik überschrieben bis {until}.",
+	"overview.temp_some": "{n, plural, one {# Gerät} other {# Geräte}} vorübergehend {state, select, on {an} other {aus}}: Automatik dafür überschrieben bis {until}.",
 	"overview.today": "Heute",
 	"overview.tomorrow": "Morgen",
 	"overview.yesterday": "Gestern",
@@ -6298,9 +6277,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Beim Ausschalten Reihenfolge umkehren",
 	"pattern.sequential": "Nacheinander",
 	"pattern.simultaneous": "Gleichzeitig",
-	"pause.dawn": "Bis Tagesanbruch",
-	"pause.days": "{n, plural, one {# Tag} other {# Tage}}",
-	"pause.until": "Bis Datum …",
 	"presence.absent_after": "Abwesend nach ohne Erkennung für",
 	"presence.add_helper": "Helfer",
 	"presence.add_motion": "Bewegungs-/Präsenzmelder",
@@ -6386,7 +6362,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# Gerät ist an} other {# Geräte sind an}}",
 	"season.end": "Saison beenden",
 	"season.end_effect": "Pausiert die Automatik und löscht die Deko-Namen der gewählten Gruppen.",
-	"season.end_sub": "Automatik pausieren und Deko-Namen löschen",
 	"season.end_title": "Saison beenden: {occasion}",
 	"season.has_own_season": "Hat einen eigenen Saisonzeitraum und ruht ohnehin ab {date} von selbst – Beenden schaltet die Automatik aus, sie startet dann nächstes Jahr nicht von selbst.",
 	"season.none": "Keine passenden Gruppen.",
@@ -6399,9 +6374,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Von Hand außerhalb aller Fenster eingeschaltete Geräte gehen bei Sonnenaufgang +30\xA0min aus.",
 	"settings.docs": "Dokumentation",
 	"settings.echo": "Echo-Fenster",
+	"settings.echo_hint": "So lange nach einem eigenen Schaltbefehl gilt eine passende Rückmeldung des Geräts als Bestätigung und nicht als Schalten von Hand. Bei trägen Geräten höher stellen.",
 	"settings.group_removed": "gelöschte Gruppe",
 	"settings.history_days": "Verlauf (Tage)",
-	"settings.names_all": "Alle Deko-Namen löschen\xA0…",
+	"settings.history_days_hint": "So lange bleiben Schaltungen und Änderungen im Verlauf. Ältere Einträge werden gelöscht.",
 	"settings.no_changes": "keine Änderung",
 	"settings.restore": "Diesen Stand wiederherstellen",
 	"settings.restore_affects": "Schaltet sofort: {devices}",
@@ -6413,6 +6389,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "Die Konfiguration wurde inzwischen geändert – Vorschau aktualisiert.",
 	"settings.restore_text": "Stand vom {time} wiederherstellen: {summary}",
 	"settings.settle": "Beruhigungszeit nach Start",
+	"settings.settle_hint": "Wartezeit nach einem Neustart von Home Assistant, damit sich alle Geräte melden können. Danach gleicht die Automatik mit dem Plan ab.",
 	"settings.state_off": "aus",
 	"settings.state_on": "an",
 	"settings.title": "Einstellungen",
@@ -6446,16 +6423,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Früh und abends",
 	"timed.custom": "Andere …",
 	"timed.date": "Datum",
-	"timed.do_pause": "Pausieren",
 	"timed.do_temporary": "Festlegen",
 	"timed.ends_at": "Endet am {when}",
-	"timed.ends_dawn": "Endet bei Tagesanbruch (Sonnenaufgang + 30 min)",
 	"timed.for": "Für",
 	"timed.off": "Aus",
 	"timed.on": "An",
-	"timed.pause_btn": "Pausieren bis …",
-	"timed.pause_note": "Bis dahin keine automatischen Befehle; die Geräte bleiben, wie sie sind. Danach gilt wieder der Plan.",
-	"timed.pause_title": "Pause: {name}",
 	"timed.problem_duration_invalid": "Bitte eine Dauer wählen.",
 	"timed.problem_too_far": "Das liegt zu weit in der Zukunft.",
 	"timed.problem_until_in_past": "Dieser Zeitpunkt liegt in der Vergangenheit.",
@@ -6478,7 +6450,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Automatik fortgesetzt",
 	"toast.moved": "Gerät verschoben",
 	"toast.names_reset": "Deko-Namen gelöscht",
-	"toast.paused": "Automatik pausiert",
 	"toast.removed": "Gerät entfernt",
 	"toast.replaced": "Gerät ersetzt",
 	"toast.restored": "Gruppe wiederhergestellt",
@@ -6512,7 +6483,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Dashboards",
 	"tour.s_editor": "Unter „Wann“ kannst du für jede Lampe im Zeitfenster Farbe und Helligkeit festlegen – konstant oder als Verlauf.",
 	"tour.s_editor_title": "Der Gruppen-Editor",
-	"tour.s_groups": "Klappe eine Gruppe auf, um ihre Geräte zu sehen. Du kannst die ganze Gruppe von Hand oder vorübergehend schalten und die Automatik pausieren.",
+	"tour.s_groups": "Hier schaltest du die Automatik jeder Gruppe an oder aus. Tippe auf den Namen, um die Gruppe zu bearbeiten.",
 	"tour.s_groups_title": "Gruppen",
 	"tour.s_help": "Mit diesem Knopf rufst du die Einführung jederzeit wieder auf.",
 	"tour.s_help_title": "Hilfe",
@@ -6520,7 +6491,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Verlauf",
 	"tour.s_manual": "Schaltet jemand ein Gerät von Hand, respektiert die Gruppe das bis zum nächsten Schaltpunkt dieses Geräts.",
 	"tour.s_manual_title": "Handbetrieb",
-	"tour.s_names": "Gib jeder Steckdose einen temporären Namen wie „Fenstersterne“. Sie lassen sich je Gruppe oder für alles zurücksetzen.",
+	"tour.s_names": "Gib jeder Steckdose einen temporären Namen wie „Fenstersterne“. Im Editor lassen sie sich je Gruppe zurücksetzen.",
 	"tour.s_names_title": "Deko-Namen",
 	"tour.s_overview": "Hier siehst du pro Gruppe einen Zeitplan und die wichtigsten Hinweise.",
 	"tour.s_overview_title": "Die Übersicht",
@@ -6530,7 +6501,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Saison beenden und starten",
 	"tour.s_statusline": "Auffälligkeiten zeigen dir zum Beispiel, welche Geräte nicht erreichbar sind.",
 	"tour.s_statusline_title": "Die Statuszeile",
-	"tour.s_temporary": "Für Silvester oder die Klingel: für eine Zeit oder bis zu einer Uhrzeit schalten; danach gilt wieder der Plan (ohne Steuerung: der Zustand davor).",
+	"tour.s_temporary": "Dieser Schalter schaltet die Gruppe für eine Zeit oder bis zu einer Uhrzeit an oder aus; danach gilt wieder der Plan. Ist die Automatik aus, schaltet er nur ein und aus.",
 	"tour.s_temporary_title": "Vorübergehend an oder aus",
 	"tour.s_timebar": "Die Leiste zeigt die geplanten Einschaltzeiten der Gruppe.",
 	"tour.s_timebar_title": "Die 24-Stunden-Leiste",
@@ -6544,7 +6515,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "Ende liegt nicht nach dem Beginn",
 	"winskip.window_invalid": "Grenzen widersprechen sich",
 	"winskip.window_too_long": "Fenster wäre länger als 24 Stunden"
-}, ri = /* @__PURE__ */ t({ default: () => ii }), ii = {
+}, ci = /* @__PURE__ */ t({ default: () => li }), li = {
 	"archive.auto_on": "Switch the automation on right away",
 	"archive.blocked_note": "{n, plural, one {Resolve # conflict first.} other {Resolve # conflicts first.}}",
 	"archive.conflict_in": "{device} is in {group}",
@@ -6735,7 +6706,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Subgroups ({n})",
 	"editor.subgroups_empty_short": "None – everything switches together",
 	"editor.subgroups_explain": "Subgroups switch with the group and can only restrict – for example end earlier or have their own presence.",
-	"editor.switch_now": "Switch now",
 	"editor.templates": "Templates",
 	"editor.unnamed": "Unnamed group",
 	"editor.unsaved": "Unsaved changes",
@@ -6768,25 +6738,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "failed",
 	"exec.pending": "waiting for confirmation",
 	"exec.unavailable": "not reachable",
-	"group.actions": "Actions",
 	"group.archive": "Archive",
 	"group.archive_sub": "Release devices",
 	"group.automation": "Automation",
 	"group.automation_of": "Automation of {name}",
+	"group.automation_off": "off",
 	"group.automation_on": "on",
 	"group.automation_paused": "paused",
 	"group.copy_name": "{name} (copy)",
 	"group.count_on": "{on} of {total} on",
 	"group.delete": "Delete",
 	"group.duplicate": "Duplicate",
-	"group.edit": "Edit group",
 	"group.manual": "Manual",
 	"group.manual_of": "Manually switch {name} on or off",
 	"group.more": "More actions for {name}",
 	"group.next": "Next switch: {when}",
 	"group.next_none": "No switching planned",
 	"group.open": "Open group {name}",
-	"group.pause": "Pause automation",
 	"group.save_template": "Save as template",
 	"group.unreachable": "{n} not reachable",
 	"groups.count": "{n, plural, one {# group} other {# groups}}",
@@ -6953,6 +6921,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Create a group for your decoration sockets and lamps, set when they shine, and the group does the rest.",
 	"overview.empty_title": "No decoration group yet",
 	"overview.group_plan": "Schedule for {name} on {day}",
+	"overview.hold": "{reason, select, master_off {Automation of all groups off} paused_until {Automation paused until {until}} off_season {Outside the season} subgroup_paused {Automation of the subgroup off} other {Automation off}}. The switch only turns on or off, without an end time.",
 	"overview.master_off": "The automation is paused: nothing is switched automatically.",
 	"overview.no_devices": "No devices in this group yet.",
 	"overview.offline": "{device} is offline.",
@@ -6969,6 +6938,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · looking back",
 	"overview.sub_plan": "{date} · plan only",
 	"overview.sub_today": "{date} · today",
+	"overview.temp_all": "Temporarily {state, select, on {on} other {off}}: automation overridden until {until}.",
+	"overview.temp_some": "{n, plural, one {# device} other {# devices}} temporarily {state, select, on {on} other {off}}: automation overridden for {n, plural, one {it} other {them}} until {until}.",
 	"overview.today": "Today",
 	"overview.tomorrow": "Tomorrow",
 	"overview.yesterday": "Yesterday",
@@ -6989,9 +6960,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Reverse the order when switching off",
 	"pattern.sequential": "One after another",
 	"pattern.simultaneous": "All at once",
-	"pause.dawn": "Until dawn",
-	"pause.days": "{n, plural, one {# day} other {# days}}",
-	"pause.until": "Until date …",
 	"presence.absent_after": "Absent after no detection for",
 	"presence.add_helper": "Helper",
 	"presence.add_motion": "Motion / presence sensor",
@@ -7077,7 +7045,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# device is on} other {# devices are on}}",
 	"season.end": "End season",
 	"season.end_effect": "Pauses the automation and deletes the decoration names of the chosen groups.",
-	"season.end_sub": "Pause automation and delete decoration names",
 	"season.end_title": "End season: {occasion}",
 	"season.has_own_season": "Has its own season and rests by itself from {date} anyway; ending switches the automation off, so it will not start by itself next year.",
 	"season.none": "No matching groups.",
@@ -7090,9 +7057,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Devices switched on by hand outside all windows go off at sunrise +30 minutes.",
 	"settings.docs": "Documentation",
 	"settings.echo": "Echo window",
+	"settings.echo_hint": "For this long after a command of its own, the integration takes a matching response of the device as confirmation, not as switching by hand. Increase it for slow devices.",
 	"settings.group_removed": "deleted group",
 	"settings.history_days": "History (days)",
-	"settings.names_all": "Delete all decoration names\xA0…",
+	"settings.history_days_hint": "How long switching events and changes stay in the history. Older entries are deleted.",
 	"settings.no_changes": "no change",
 	"settings.restore": "Restore this state",
 	"settings.restore_affects": "Switches right away: {devices}",
@@ -7104,6 +7072,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "The configuration changed meanwhile – preview updated.",
 	"settings.restore_text": "Restore the state of {time}: {summary}",
 	"settings.settle": "Calm-down time after start",
+	"settings.settle_hint": "Waiting time after a Home Assistant restart so that all devices can report. After that, the automation catches up with the plan.",
 	"settings.state_off": "off",
 	"settings.state_on": "on",
 	"settings.title": "Settings",
@@ -7137,16 +7106,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Morning and evening",
 	"timed.custom": "Other …",
 	"timed.date": "Date",
-	"timed.do_pause": "Pause",
 	"timed.do_temporary": "Set",
 	"timed.ends_at": "Ends on {when}",
-	"timed.ends_dawn": "Ends at dawn (sunrise + 30 min)",
 	"timed.for": "For",
 	"timed.off": "Off",
 	"timed.on": "On",
-	"timed.pause_btn": "Pause until …",
-	"timed.pause_note": "No automatic commands until then; devices stay as they are. Afterwards the plan applies again.",
-	"timed.pause_title": "Pause: {name}",
 	"timed.problem_duration_invalid": "Please choose a duration.",
 	"timed.problem_too_far": "That is too far ahead.",
 	"timed.problem_until_in_past": "This time is in the past.",
@@ -7169,7 +7133,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Automation resumed",
 	"toast.moved": "Device moved",
 	"toast.names_reset": "Decoration names deleted",
-	"toast.paused": "Automation paused",
 	"toast.removed": "Device removed",
 	"toast.replaced": "Device replaced",
 	"toast.restored": "Group restored",
@@ -7203,7 +7166,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Dashboards",
 	"tour.s_editor": "Under “When”, set a fixed colour and brightness or a gradual change for each light in a time window.",
 	"tour.s_editor_title": "The group editor",
-	"tour.s_groups": "Expand a group to see its devices. You can switch the whole group manually or temporarily, or pause automatic control.",
+	"tour.s_groups": "Switch the automation of each group on or off here. Tap a name to edit the group.",
 	"tour.s_groups_title": "Groups",
 	"tour.s_help": "Open the introduction again at any time with this button.",
 	"tour.s_help_title": "Help",
@@ -7211,7 +7174,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "History",
 	"tour.s_manual": "If someone switches a device by hand, the group respects it until that device's next switching point.",
 	"tour.s_manual_title": "Manual operation",
-	"tour.s_names": "Give every socket a temporary name such as “Window stars”. They can be reset for a group or everything at once.",
+	"tour.s_names": "Give every socket a temporary name such as “Window stars”. You can reset them per group in the editor.",
 	"tour.s_names_title": "Decoration names",
 	"tour.s_overview": "See one schedule per group and the most important notices.",
 	"tour.s_overview_title": "The overview",
@@ -7221,7 +7184,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "End and start a season",
 	"tour.s_statusline": "Notices tell you, for example, which devices are unreachable.",
 	"tour.s_statusline_title": "The status line",
-	"tour.s_temporary": "For New Year's Eve or a doorbell: switch for some time or until a time; afterwards the plan applies again (without control: the state before).",
+	"tour.s_temporary": "This switch turns the group on or off for some time or until a time; afterwards the plan applies again. If the automation is off, it only switches on and off.",
 	"tour.s_temporary_title": "Temporarily on or off",
 	"tour.s_timebar": "The bar shows when the group is scheduled to be on.",
 	"tour.s_timebar_title": "The 24-hour bar",
@@ -7235,7 +7198,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "the end is not after the start",
 	"winskip.window_invalid": "the limits contradict each other",
 	"winskip.window_too_long": "the window would be longer than 24 hours"
-}, ai = /* @__PURE__ */ t({ default: () => oi }), oi = {
+}, ui = /* @__PURE__ */ t({ default: () => di }), di = {
 	"archive.auto_on": "Activar el modo automático enseguida",
 	"archive.blocked_note": "{n, plural, one {Resuelve primero # conflicto.} many {Resuelve primero # conflictos.} other {Resuelve primero # conflictos.}}",
 	"archive.conflict_in": "{device} está en {group}",
@@ -7426,7 +7389,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Subgrupos ({n})",
 	"editor.subgroups_empty_short": "Ninguno: todo se conmuta a la vez",
 	"editor.subgroups_explain": "Los subgrupos se conmutan con el grupo y solo pueden restringir, por ejemplo apagarse antes o tener su propia presencia.",
-	"editor.switch_now": "Conmutar ahora",
 	"editor.templates": "Plantillas",
 	"editor.unnamed": "Grupo sin nombre",
 	"editor.unsaved": "Cambios sin guardar",
@@ -7459,25 +7421,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "falló",
 	"exec.pending": "esperando confirmación",
 	"exec.unavailable": "no disponible",
-	"group.actions": "Acciones",
 	"group.archive": "Archivar",
 	"group.archive_sub": "Liberar dispositivos",
 	"group.automation": "Modo automático",
 	"group.automation_of": "Modo automático de {name}",
+	"group.automation_off": "desactivado",
 	"group.automation_on": "activado",
 	"group.automation_paused": "en pausa",
 	"group.copy_name": "{name} (copia)",
 	"group.count_on": "{on} de {total} encendidos",
 	"group.delete": "Eliminar",
 	"group.duplicate": "Duplicar",
-	"group.edit": "Editar grupo",
 	"group.manual": "Manual",
 	"group.manual_of": "Encender o apagar manualmente {name}",
 	"group.more": "Más acciones para {name}",
 	"group.next": "Próxima conmutación: {when}",
 	"group.next_none": "No hay conmutación prevista",
 	"group.open": "Abrir grupo {name}",
-	"group.pause": "Pausar el modo automático",
 	"group.save_template": "Guardar como plantilla",
 	"group.unreachable": "No disponibles: {n}",
 	"groups.count": "{n, plural, one {# grupo} many {# grupos} other {# grupos}}",
@@ -7644,6 +7604,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Crea un grupo para tus enchufes y lámparas decorativas, indica cuándo se encienden y el grupo se encarga del resto.",
 	"overview.empty_title": "Aún no hay grupo decorativo",
 	"overview.group_plan": "Programación para {name} el {day}",
+	"overview.hold": "{reason, select, master_off {Modo automático desactivado en todos los grupos} paused_until {Modo automático en pausa hasta {until}} off_season {Fuera de temporada} subgroup_paused {Modo automático del subgrupo desactivado} other {Modo automático desactivado}}. Aquí solo se enciende o apaga, sin hora de fin.",
 	"overview.master_off": "El modo automático está en pausa: nada se conmuta automáticamente.",
 	"overview.no_devices": "Aún no hay dispositivos en este grupo.",
 	"overview.offline": "{device} está desconectado.",
@@ -7660,6 +7621,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · retrospectiva",
 	"overview.sub_plan": "{date} · solo previsión",
 	"overview.sub_today": "{date} · hoy",
+	"overview.temp_all": "Temporalmente {state, select, on {encendido} other {apagado}}: modo automático anulado hasta {until}.",
+	"overview.temp_some": "Temporalmente {state, select, on {encendido} other {apagado}} ({n, plural, one {# dispositivo} many {# dispositivos} other {# dispositivos}}): modo automático anulado para {n, plural, one {este} many {estos} other {estos}} hasta {until}.",
 	"overview.today": "Hoy",
 	"overview.tomorrow": "Mañana",
 	"overview.yesterday": "Ayer",
@@ -7680,9 +7643,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Invertir el orden al apagar",
 	"pattern.sequential": "Uno tras otro",
 	"pattern.simultaneous": "Todos a la vez",
-	"pause.dawn": "Hasta el amanecer + 30\xA0min",
-	"pause.days": "{n, plural, one {# día} many {# días} other {# días}}",
-	"pause.until": "Hasta una fecha\xA0…",
 	"presence.absent_after": "Ausente tras no detectar a nadie durante",
 	"presence.add_helper": "Ayudante",
 	"presence.add_motion": "Sensor de movimiento / presencia",
@@ -7768,7 +7728,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# dispositivo encendido} many {# dispositivos encendidos} other {# dispositivos encendidos}}",
 	"season.end": "Terminar temporada",
 	"season.end_effect": "Pone en pausa el modo automático y borra los nombres de la decoración de los grupos elegidos.",
-	"season.end_sub": "Pausar el modo automático y borrar los nombres de la decoración",
 	"season.end_title": "Terminar temporada: {occasion}",
 	"season.has_own_season": "El grupo tiene su propia temporada y se detiene de todos modos a partir del {date}. Si la terminas, se desactiva el modo automático y el grupo no volverá a iniciarse solo el año que viene.",
 	"season.none": "No hay grupos que coincidan.",
@@ -7781,9 +7740,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Los dispositivos encendidos a mano fuera de todas las franjas se apagan al amanecer + 30\xA0min.",
 	"settings.docs": "Documentación",
 	"settings.echo": "Ventana de eco",
+	"settings.echo_hint": "Durante este tiempo tras una orden propia, una respuesta acorde del dispositivo cuenta como confirmación y no como accionamiento a mano. Auméntalo si los dispositivos son lentos.",
 	"settings.group_removed": "grupo eliminado",
 	"settings.history_days": "Historial (días)",
-	"settings.names_all": "Borrar todos los nombres de la decoración\xA0…",
+	"settings.history_days_hint": "Tiempo que se conservan las conmutaciones y los cambios en el historial. Las entradas más antiguas se eliminan.",
 	"settings.no_changes": "sin cambios",
 	"settings.restore": "Restaurar este estado",
 	"settings.restore_affects": "Se conmuta de inmediato: {devices}",
@@ -7795,6 +7755,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "La configuración cambió mientras tanto – vista previa actualizada.",
 	"settings.restore_text": "Restaurar el estado del {time}: {summary}",
 	"settings.settle": "Tiempo de estabilización tras el arranque",
+	"settings.settle_hint": "Tiempo de espera tras reiniciar Home Assistant para que todos los dispositivos puedan informar de su estado. Después, el modo automático se ajusta al horario.",
 	"settings.state_off": "desactivado",
 	"settings.state_on": "activado",
 	"settings.title": "Configuración",
@@ -7828,16 +7789,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Mañana y noche",
 	"timed.custom": "Otro\xA0…",
 	"timed.date": "Fecha",
-	"timed.do_pause": "Pausar",
 	"timed.do_temporary": "Aplicar",
 	"timed.ends_at": "Termina el {when}",
-	"timed.ends_dawn": "Termina al amanecer + 30\xA0min",
 	"timed.for": "Durante",
 	"timed.off": "Apagado",
 	"timed.on": "Encendido",
-	"timed.pause_btn": "Pausar hasta\xA0…",
-	"timed.pause_note": "Hasta entonces no hay comandos automáticos; los dispositivos se quedan como están. Después se vuelve a aplicar el horario.",
-	"timed.pause_title": "Pausa: {name}",
 	"timed.problem_duration_invalid": "Elige una duración.",
 	"timed.problem_too_far": "Eso está demasiado lejos en el futuro.",
 	"timed.problem_until_in_past": "Este momento está en el pasado.",
@@ -7860,7 +7816,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Modo automático reanudado",
 	"toast.moved": "Dispositivo movido",
 	"toast.names_reset": "Nombres de la decoración borrados",
-	"toast.paused": "Modo automático en pausa",
 	"toast.removed": "Dispositivo quitado",
 	"toast.replaced": "Dispositivo sustituido",
 	"toast.restored": "Grupo restaurado",
@@ -7894,7 +7849,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Paneles",
 	"tour.s_editor": "En «Cuándo», configura un color y un brillo fijos o un cambio gradual para cada luz dentro de una franja horaria.",
 	"tour.s_editor_title": "El editor de grupos",
-	"tour.s_groups": "Despliega un grupo para ver sus dispositivos. Puedes encender o apagar todo el grupo de forma manual o temporal, o pausar el modo automático.",
+	"tour.s_groups": "Activa o desactiva aquí el modo automático de cada grupo. Toca el nombre para editar el grupo.",
 	"tour.s_groups_title": "Grupos",
 	"tour.s_help": "Con este botón vuelves a abrir la introducción cuando quieras.",
 	"tour.s_help_title": "Ayuda",
@@ -7902,7 +7857,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Historial",
 	"tour.s_manual": "Si alguien enciende o apaga un dispositivo a mano, se respeta ese estado hasta la siguiente conmutación prevista para ese dispositivo.",
 	"tour.s_manual_title": "Modo manual",
-	"tour.s_names": "Da a cada enchufe un nombre temporal como “Estrellas de la ventana”. Se pueden restablecer por grupo o todos a la vez.",
+	"tour.s_names": "Da a cada enchufe un nombre temporal como “Estrellas de la ventana”. En el editor se restablecen por grupo.",
 	"tour.s_names_title": "Nombres de la decoración",
 	"tour.s_overview": "Consulta una programación por grupo y los avisos más importantes.",
 	"tour.s_overview_title": "La vista general",
@@ -7912,7 +7867,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Terminar e iniciar una temporada",
 	"tour.s_statusline": "Las notificaciones te indican, por ejemplo, qué dispositivos están inaccesibles.",
 	"tour.s_statusline_title": "La línea de estado",
-	"tour.s_temporary": "Para Nochevieja o el timbre: enciende o apaga la decoración durante un tiempo o hasta una hora concreta. Después vuelve el horario (o el estado anterior si el grupo no está bajo control).",
+	"tour.s_temporary": "Este interruptor enciende o apaga el grupo durante un tiempo o hasta una hora concreta. Después vuelve el horario. Si el modo automático está desactivado, solo enciende y apaga.",
 	"tour.s_temporary_title": "Encender o apagar temporalmente",
 	"tour.s_timebar": "La barra muestra cuándo está previsto que el grupo esté encendido.",
 	"tour.s_timebar_title": "La barra de 24 horas",
@@ -7926,7 +7881,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "el final no es posterior al inicio",
 	"winskip.window_invalid": "los límites se contradicen",
 	"winskip.window_too_long": "la franja duraría más de 24 horas"
-}, si = /* @__PURE__ */ t({ default: () => ci }), ci = {
+}, fi = /* @__PURE__ */ t({ default: () => pi }), pi = {
 	"archive.auto_on": "Activer tout de suite le mode automatique",
 	"archive.blocked_note": "{n, plural, one {Résolvez d’abord # conflit.} many {Résolvez d’abord # conflits.} other {Résolvez d’abord # conflits.}}",
 	"archive.conflict_in": "{device} est dans {group}",
@@ -8117,7 +8072,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Sous-groupes ({n})",
 	"editor.subgroups_empty_short": "Aucun – tout commute ensemble",
 	"editor.subgroups_explain": "Les sous-groupes commutent avec le groupe et ne peuvent que restreindre – par exemple s’éteindre plus tôt ou avoir leur propre présence.",
-	"editor.switch_now": "Commuter maintenant",
 	"editor.templates": "Modèles",
 	"editor.unnamed": "Groupe sans nom",
 	"editor.unsaved": "Modifications non enregistrées",
@@ -8150,25 +8104,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "échec",
 	"exec.pending": "en attente de confirmation",
 	"exec.unavailable": "injoignable",
-	"group.actions": "Actions",
 	"group.archive": "Archiver",
 	"group.archive_sub": "Libérer les appareils",
 	"group.automation": "Mode automatique",
 	"group.automation_of": "Mode automatique de {name}",
+	"group.automation_off": "désactivé",
 	"group.automation_on": "activé",
 	"group.automation_paused": "en pause",
 	"group.copy_name": "{name} (copie)",
 	"group.count_on": "{on} sur {total} allumés",
 	"group.delete": "Supprimer",
 	"group.duplicate": "Dupliquer",
-	"group.edit": "Modifier le groupe",
 	"group.manual": "Manuel",
 	"group.manual_of": "Allumer ou éteindre manuellement {name}",
 	"group.more": "Plus d’actions pour {name}",
 	"group.next": "Prochaine commutation : {when}",
 	"group.next_none": "Aucune commutation prévue",
 	"group.open": "Ouvrir le groupe {name}",
-	"group.pause": "Mettre en pause le mode automatique",
 	"group.save_template": "Enregistrer comme modèle",
 	"group.unreachable": "Injoignables : {n}",
 	"groups.count": "{n, plural, one {# groupe} many {# groupes} other {# groupes}}",
@@ -8335,6 +8287,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Créez un groupe pour vos prises et lampes de déco, indiquez quand elles s’allument, et le groupe s’occupe du reste.",
 	"overview.empty_title": "Pas encore de groupe de déco",
 	"overview.group_plan": "Planning de {name} pour le {day}",
+	"overview.hold": "{reason, select, master_off {Mode automatique désactivé pour tous les groupes} paused_until {Mode automatique en pause jusqu’à {until}} off_season {Hors saison} subgroup_paused {Mode automatique du sous-groupe désactivé} other {Mode automatique désactivé}}. Ici, uniquement marche ou arrêt, sans heure de fin.",
 	"overview.master_off": "Le mode automatique est en pause : rien n’est commuté automatiquement.",
 	"overview.no_devices": "Pas encore d’appareils dans ce groupe.",
 	"overview.offline": "{device} est hors ligne.",
@@ -8351,6 +8304,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · rétrospective",
 	"overview.sub_plan": "{date} · prévision seulement",
 	"overview.sub_today": "{date} · aujourd’hui",
+	"overview.temp_all": "Temporairement {state, select, on {allumé} other {éteint}} : prioritaire sur le mode automatique jusqu’à {until}.",
+	"overview.temp_some": "Temporairement {state, select, on {allumé} other {éteint}} ({n, plural, one {# appareil} many {# appareils} other {# appareils}}) : prioritaire sur le mode automatique jusqu’à {until}.",
 	"overview.today": "Aujourd’hui",
 	"overview.tomorrow": "Demain",
 	"overview.yesterday": "Hier",
@@ -8371,9 +8326,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Inverser l’ordre à l’extinction",
 	"pattern.sequential": "L’un après l’autre",
 	"pattern.simultaneous": "Tous en même temps",
-	"pause.dawn": "Jusqu’au lever du soleil +30′",
-	"pause.days": "{n, plural, one {# jour} many {# jours} other {# jours}}",
-	"pause.until": "Jusqu’à une date\xA0…",
 	"presence.absent_after": "Absent sans détection pendant",
 	"presence.add_helper": "Entrée",
 	"presence.add_motion": "Détecteur de mouvement / présence",
@@ -8459,7 +8411,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# appareil est allumé} many {# appareils sont allumés} other {# appareils sont allumés}}",
 	"season.end": "Terminer la saison",
 	"season.end_effect": "Met en pause le mode automatique et supprime les noms de déco des groupes choisis.",
-	"season.end_sub": "Mettre en pause le mode automatique et supprimer les noms de déco",
 	"season.end_title": "Terminer la saison : {occasion}",
 	"season.has_own_season": "A sa propre saison et se met de toute façon en veille à partir du {date} ; terminer désactive le mode automatique, il ne redémarrera donc pas tout seul l’an prochain.",
 	"season.none": "Aucun groupe correspondant.",
@@ -8472,9 +8423,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Les appareils allumés à la main en dehors de toutes les plages s’éteignent au lever du soleil +30\xA0min.",
 	"settings.docs": "Documentation",
 	"settings.echo": "Fenêtre d’écho",
+	"settings.echo_hint": "Pendant cette durée après une commande de l’intégration, une réponse conforme de l’appareil compte comme confirmation et non comme commutation à la main. À augmenter pour les appareils lents.",
 	"settings.group_removed": "groupe supprimé",
 	"settings.history_days": "Historique (jours)",
-	"settings.names_all": "Supprimer tous les noms de déco\xA0…",
+	"settings.history_days_hint": "Durée de conservation des commutations et des modifications dans l’historique. Les entrées plus anciennes sont supprimées.",
 	"settings.no_changes": "aucune modification",
 	"settings.restore": "Restaurer cet état",
 	"settings.restore_affects": "Commutation immédiate : {devices}",
@@ -8486,6 +8438,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "La configuration a changé entre-temps – aperçu mis à jour.",
 	"settings.restore_text": "Restaurer l’état du {time} : {summary}",
 	"settings.settle": "Temps de stabilisation après démarrage",
+	"settings.settle_hint": "Temps d’attente après un redémarrage de Home Assistant, pour que tous les appareils puissent se signaler. Ensuite, le mode automatique se recale sur l’horaire.",
 	"settings.state_off": "désactivé",
 	"settings.state_on": "activé",
 	"settings.title": "Paramètres",
@@ -8519,16 +8472,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Matin et soir",
 	"timed.custom": "Autre\xA0…",
 	"timed.date": "Date",
-	"timed.do_pause": "Mettre en pause",
 	"timed.do_temporary": "Appliquer",
 	"timed.ends_at": "Se termine le {when}",
-	"timed.ends_dawn": "Se termine au lever du jour (lever du soleil + 30\xA0min)",
 	"timed.for": "Pendant",
 	"timed.off": "Éteint",
 	"timed.on": "Allumé",
-	"timed.pause_btn": "Mettre en pause jusqu’à\xA0…",
-	"timed.pause_note": "Aucune commande automatique d’ici là ; les appareils restent tels quels. Ensuite, l’horaire s’applique de nouveau.",
-	"timed.pause_title": "Pause : {name}",
 	"timed.problem_duration_invalid": "Choisissez une durée.",
 	"timed.problem_too_far": "C’est trop loin dans le futur.",
 	"timed.problem_until_in_past": "Ce moment est dans le passé.",
@@ -8551,7 +8499,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Mode automatique repris",
 	"toast.moved": "Appareil déplacé",
 	"toast.names_reset": "Noms de déco supprimés",
-	"toast.paused": "Mode automatique en pause",
 	"toast.removed": "Appareil retiré",
 	"toast.replaced": "Appareil remplacé",
 	"toast.restored": "Groupe restauré",
@@ -8585,7 +8532,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Tableaux de bord",
 	"tour.s_editor": "Sous « Quand », définissez une couleur et une luminosité fixes ou une variation progressive pour chaque luminaire au cours d’une plage horaire.",
 	"tour.s_editor_title": "L’éditeur de groupe",
-	"tour.s_groups": "Développez un groupe pour voir ses appareils. Vous pouvez l’allumer ou l’éteindre manuellement ou temporairement, ou mettre le mode automatique en pause.",
+	"tour.s_groups": "Activez ou désactivez ici le mode automatique de chaque groupe. Touchez son nom pour modifier le groupe.",
 	"tour.s_groups_title": "Groupes",
 	"tour.s_help": "Rouvrez l’introduction à tout moment avec ce bouton.",
 	"tour.s_help_title": "Aide",
@@ -8593,7 +8540,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Historique",
 	"tour.s_manual": "Si quelqu’un allume ou éteint un appareil à la main, son état est conservé jusqu’à la prochaine commutation prévue pour cet appareil.",
 	"tour.s_manual_title": "Mode manuel",
-	"tour.s_names": "Donnez à chaque prise un nom temporaire comme « Étoiles de fenêtre ». Les noms peuvent être réinitialisés par groupe ou tous à la fois.",
+	"tour.s_names": "Donnez à chaque prise un nom temporaire comme « Étoiles de fenêtre ». L’éditeur permet de les réinitialiser par groupe.",
 	"tour.s_names_title": "Noms de déco",
 	"tour.s_overview": "Consultez le planning de chaque groupe et les principales alertes.",
 	"tour.s_overview_title": "La vue d’ensemble",
@@ -8603,7 +8550,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Terminer et démarrer une saison",
 	"tour.s_statusline": "Des notifications vous indiquent, par exemple, quels appareils sont inaccessibles.",
 	"tour.s_statusline_title": "La ligne d’état",
-	"tour.s_temporary": "Pour le Nouvel An ou une sonnette : allumez ou éteignez la déco pour une durée donnée ou jusqu’à une heure précise. Ensuite, retour à l’horaire (ou à l’état précédent si le groupe n’est pas piloté).",
+	"tour.s_temporary": "Cet interrupteur allume ou éteint le groupe pour une durée donnée ou jusqu’à une heure précise. Ensuite, retour à l’horaire. Si le mode automatique est désactivé, il allume ou éteint simplement.",
 	"tour.s_temporary_title": "Allumer ou éteindre temporairement",
 	"tour.s_timebar": "La barre indique quand le groupe doit être allumé.",
 	"tour.s_timebar_title": "La barre de 24 heures",
@@ -8617,7 +8564,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "la fin n’est pas après le début",
 	"winskip.window_invalid": "les limites se contredisent",
 	"winskip.window_too_long": "la plage durerait plus de 24 heures"
-}, li = /* @__PURE__ */ t({ default: () => ui }), ui = {
+}, mi = /* @__PURE__ */ t({ default: () => hi }), hi = {
 	"archive.auto_on": "Attiva subito la modalità automatica",
 	"archive.blocked_note": "{n, plural, one {Risolvi prima # conflitto.} many {Risolvi prima # conflitti.} other {Risolvi prima # conflitti.}}",
 	"archive.conflict_in": "{device} è in {group}",
@@ -8808,7 +8755,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Sottogruppi ({n})",
 	"editor.subgroups_empty_short": "Nessuno: tutto commuta insieme",
 	"editor.subgroups_explain": "I sottogruppi commutano con il gruppo e possono solo limitare, per esempio spegnersi prima o avere una presenza propria.",
-	"editor.switch_now": "Commuta ora",
 	"editor.templates": "Modelli",
 	"editor.unnamed": "Gruppo senza nome",
 	"editor.unsaved": "Modifiche non salvate",
@@ -8841,25 +8787,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "non riuscito",
 	"exec.pending": "in attesa di conferma",
 	"exec.unavailable": "non raggiungibile",
-	"group.actions": "Azioni",
 	"group.archive": "Archivia",
 	"group.archive_sub": "Libera i dispositivi",
 	"group.automation": "Modalità automatica",
 	"group.automation_of": "Modalità automatica di {name}",
+	"group.automation_off": "disattivata",
 	"group.automation_on": "attiva",
 	"group.automation_paused": "in pausa",
 	"group.copy_name": "{name} (copia)",
 	"group.count_on": "{on} di {total} accesi",
 	"group.delete": "Elimina",
 	"group.duplicate": "Duplica",
-	"group.edit": "Modifica gruppo",
 	"group.manual": "Manuale",
 	"group.manual_of": "Accendi o spegni manualmente {name}",
 	"group.more": "Altre azioni per {name}",
 	"group.next": "Prossima commutazione: {when}",
 	"group.next_none": "Nessuna commutazione prevista",
 	"group.open": "Apri il gruppo {name}",
-	"group.pause": "Metti in pausa la modalità automatica",
 	"group.save_template": "Salva come modello",
 	"group.unreachable": "Non raggiungibili: {n}",
 	"groups.count": "{n, plural, one {# gruppo} many {# gruppi} other {# gruppi}}",
@@ -9026,6 +8970,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Crea un gruppo per le tue prese e lampade decorative, indica quando si accendono e il gruppo pensa al resto.",
 	"overview.empty_title": "Ancora nessun gruppo di decorazioni",
 	"overview.group_plan": "Programmazione di {name} per il giorno {day}",
+	"overview.hold": "{reason, select, master_off {Modalità automatica disattivata per tutti i gruppi} paused_until {Modalità automatica in pausa fino a {until}} off_season {Fuori stagione} subgroup_paused {Modalità automatica del sottogruppo disattivata} other {Modalità automatica disattivata}}. Qui solo accensione o spegnimento, senza orario di fine.",
 	"overview.master_off": "La modalità automatica è in pausa: niente viene commutato automaticamente.",
 	"overview.no_devices": "Ancora nessun dispositivo in questo gruppo.",
 	"overview.offline": "{device} è offline.",
@@ -9042,6 +8987,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · retrospettiva",
 	"overview.sub_plan": "{date} · solo previsione",
 	"overview.sub_today": "{date} · oggi",
+	"overview.temp_all": "Temporaneamente {state, select, on {acceso} other {spento}}: modalità automatica sospesa fino a {until}.",
+	"overview.temp_some": "Temporaneamente {state, select, on {acceso} other {spento}} ({n, plural, one {# dispositivo} many {# dispositivi} other {# dispositivi}}): modalità automatica sospesa per {n, plural, one {questo} many {questi} other {questi}} fino a {until}.",
 	"overview.today": "Oggi",
 	"overview.tomorrow": "Domani",
 	"overview.yesterday": "Ieri",
@@ -9062,9 +9009,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Inverti l’ordine allo spegnimento",
 	"pattern.sequential": "Uno dopo l’altro",
 	"pattern.simultaneous": "Tutti insieme",
-	"pause.dawn": "Fino all’alba + 30\xA0min",
-	"pause.days": "{n, plural, one {# giorno} many {# giorni} other {# giorni}}",
-	"pause.until": "Fino a una data\xA0…",
 	"presence.absent_after": "Assente se non rileva nessuno per",
 	"presence.add_helper": "Aiutante",
 	"presence.add_motion": "Sensore di movimento / presenza",
@@ -9150,7 +9094,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# dispositivo acceso} many {# dispositivi accesi} other {# dispositivi accesi}}",
 	"season.end": "Termina stagione",
 	"season.end_effect": "Mette in pausa la modalità automatica ed elimina i nomi della decorazione dei gruppi scelti.",
-	"season.end_sub": "Metti in pausa la modalità automatica ed elimina i nomi della decorazione",
 	"season.end_title": "Termina stagione: {occasion}",
 	"season.has_own_season": "Ha una propria stagione e comunque si ferma da solo dal {date}; terminarla disattiva la modalità automatica, quindi l’anno prossimo non ripartirà da solo.",
 	"season.none": "Nessun gruppo corrispondente.",
@@ -9163,9 +9106,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "I dispositivi accesi a mano fuori da tutte le fasce si spengono all’alba + 30\xA0min.",
 	"settings.docs": "Documentazione",
 	"settings.echo": "Finestra di eco",
+	"settings.echo_hint": "Per questo tempo dopo un proprio comando, una risposta corrispondente del dispositivo vale come conferma e non come commutazione a mano. Aumentalo se i dispositivi sono lenti.",
 	"settings.group_removed": "gruppo eliminato",
 	"settings.history_days": "Storico (giorni)",
-	"settings.names_all": "Elimina tutti i nomi della decorazione\xA0…",
+	"settings.history_days_hint": "Per quanto tempo commutazioni e modifiche restano nello storico. Le voci più vecchie vengono eliminate.",
 	"settings.no_changes": "nessuna modifica",
 	"settings.restore": "Ripristina questo stato",
 	"settings.restore_affects": "Commutazione immediata: {devices}",
@@ -9177,6 +9121,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "La configurazione è cambiata nel frattempo – anteprima aggiornata.",
 	"settings.restore_text": "Ripristina lo stato del {time}: {summary}",
 	"settings.settle": "Tempo di assestamento dopo l’avvio",
+	"settings.settle_hint": "Tempo di attesa dopo un riavvio di Home Assistant, perché tutti i dispositivi possano segnalare il proprio stato. Poi la modalità automatica si riallinea al piano.",
 	"settings.state_off": "disattivato",
 	"settings.state_on": "attivato",
 	"settings.title": "Impostazioni",
@@ -9210,16 +9155,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Mattina e sera",
 	"timed.custom": "Altro\xA0…",
 	"timed.date": "Data",
-	"timed.do_pause": "Metti in pausa",
 	"timed.do_temporary": "Imposta",
 	"timed.ends_at": "Termina il {when}",
-	"timed.ends_dawn": "Termina all’alba + 30\xA0min",
 	"timed.for": "Per",
 	"timed.off": "Spento",
 	"timed.on": "Acceso",
-	"timed.pause_btn": "Metti in pausa fino a\xA0…",
-	"timed.pause_note": "Fino ad allora nessun comando automatico; i dispositivi restano come sono. Poi vale di nuovo il piano.",
-	"timed.pause_title": "Pausa: {name}",
 	"timed.problem_duration_invalid": "Scegli una durata.",
 	"timed.problem_too_far": "È troppo lontano nel futuro.",
 	"timed.problem_until_in_past": "Questo momento è nel passato.",
@@ -9242,7 +9182,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Modalità automatica ripresa",
 	"toast.moved": "Dispositivo spostato",
 	"toast.names_reset": "Nomi della decorazione eliminati",
-	"toast.paused": "Modalità automatica in pausa",
 	"toast.removed": "Dispositivo rimosso",
 	"toast.replaced": "Dispositivo sostituito",
 	"toast.restored": "Gruppo ripristinato",
@@ -9276,7 +9215,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Plance",
 	"tour.s_editor": "Nella sezione “Quando”, imposta un colore e una luminosità fissi oppure una variazione graduale per ciascuna luce in un intervallo di tempo.",
 	"tour.s_editor_title": "L’editor dei gruppi",
-	"tour.s_groups": "Espandi un gruppo per vederne i dispositivi. Puoi accendere o spegnere l’intero gruppo manualmente o temporaneamente, oppure mettere in pausa il controllo automatico.",
+	"tour.s_groups": "Qui attivi o disattivi la modalità automatica di ogni gruppo. Tocca il nome per modificare il gruppo.",
 	"tour.s_groups_title": "Gruppi",
 	"tour.s_help": "Con questo pulsante riapri l’introduzione in qualsiasi momento.",
 	"tour.s_help_title": "Aiuto",
@@ -9284,7 +9223,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Storico",
 	"tour.s_manual": "Se qualcuno accende o spegne un dispositivo a mano, il suo stato viene mantenuto fino alla prossima commutazione prevista per quel dispositivo.",
 	"tour.s_manual_title": "Modalità manuale",
-	"tour.s_names": "Dai a ogni presa un nome temporaneo come “Stelle alla finestra”. Si possono reimpostare per gruppo o tutti insieme.",
+	"tour.s_names": "Dai a ogni presa un nome temporaneo come “Stelle alla finestra”. Nell’editor si reimpostano per gruppo.",
 	"tour.s_names_title": "Nomi della decorazione",
 	"tour.s_overview": "Visualizza una programmazione per ogni gruppo e le notifiche più importanti.",
 	"tour.s_overview_title": "La panoramica",
@@ -9294,7 +9233,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Terminare e avviare una stagione",
 	"tour.s_statusline": "Le notifiche ti informano, ad esempio, su quali dispositivi non sono raggiungibili.",
 	"tour.s_statusline_title": "La riga di stato",
-	"tour.s_temporary": "Per Capodanno o il campanello: accendi o spegni le decorazioni per un po’ o fino a un orario preciso. Poi torna a valere il piano (o lo stato precedente se il gruppo non è controllato).",
+	"tour.s_temporary": "Questo interruttore accende o spegne il gruppo per un po’ o fino a un orario preciso. Poi torna a valere il piano. Se la modalità automatica è disattivata, accende e spegne soltanto.",
 	"tour.s_temporary_title": "Accendere o spegnere temporaneamente",
 	"tour.s_timebar": "La barra mostra quando è prevista l’accensione del gruppo.",
 	"tour.s_timebar_title": "La barra delle 24 ore",
@@ -9308,7 +9247,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "la fine non è dopo l’inizio",
 	"winskip.window_invalid": "i limiti si contraddicono",
 	"winskip.window_too_long": "la fascia durerebbe più di 24 ore"
-}, di = /* @__PURE__ */ t({ default: () => fi }), fi = {
+}, gi = /* @__PURE__ */ t({ default: () => _i }), _i = {
 	"archive.auto_on": "Automatische modus meteen aanzetten",
 	"archive.blocked_note": "{n, plural, one {Los eerst # conflict op.} other {Los eerst # conflicten op.}}",
 	"archive.conflict_in": "{device} zit in {group}",
@@ -9499,7 +9438,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Subgroepen ({n})",
 	"editor.subgroups_empty_short": "Geen – alles schakelt samen",
 	"editor.subgroups_explain": "Subgroepen schakelen mee met de groep en kunnen alleen beperken – bijvoorbeeld eerder uit of een eigen aanwezigheid.",
-	"editor.switch_now": "Nu schakelen",
 	"editor.templates": "Sjablonen",
 	"editor.unnamed": "Groep zonder naam",
 	"editor.unsaved": "Niet-opgeslagen wijzigingen",
@@ -9532,25 +9470,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "mislukt",
 	"exec.pending": "wacht op bevestiging",
 	"exec.unavailable": "niet bereikbaar",
-	"group.actions": "Acties",
 	"group.archive": "Archiveren",
 	"group.archive_sub": "Apparaten vrijgeven",
 	"group.automation": "Automatisch",
 	"group.automation_of": "Automatische modus: {name}",
+	"group.automation_off": "uit",
 	"group.automation_on": "aan",
 	"group.automation_paused": "gepauzeerd",
 	"group.copy_name": "{name} (kopie)",
 	"group.count_on": "{on} van {total} aan",
 	"group.delete": "Verwijderen",
 	"group.duplicate": "Dupliceren",
-	"group.edit": "Groep bewerken",
 	"group.manual": "Handmatig",
 	"group.manual_of": "{name} handmatig in- of uitschakelen",
 	"group.more": "Meer acties voor {name}",
 	"group.next": "Volgende schakeling: {when}",
 	"group.next_none": "Geen schakeling gepland",
 	"group.open": "Groep {name} openen",
-	"group.pause": "Automatische modus pauzeren",
 	"group.save_template": "Opslaan als sjabloon",
 	"group.unreachable": "{n} niet bereikbaar",
 	"groups.count": "{n, plural, one {# groep} other {# groepen}}",
@@ -9717,6 +9653,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Maak een groep voor je deco-stekkers en -lampen, stel in wanneer ze branden, en de groep doet de rest.",
 	"overview.empty_title": "Nog geen decogroep",
 	"overview.group_plan": "Schema voor {name} op {day}",
+	"overview.hold": "{reason, select, master_off {Automatische modus voor alle groepen uit} paused_until {Automatische modus gepauzeerd tot {until}} off_season {Buiten het seizoen} subgroup_paused {Automatische modus van de subgroep uit} other {Automatische modus uit}}. Hier alleen aan of uit, zonder eindtijd.",
 	"overview.master_off": "De automatische modus is gepauzeerd: er wordt niets automatisch geschakeld.",
 	"overview.no_devices": "Nog geen apparaten in deze groep.",
 	"overview.offline": "{device} is offline.",
@@ -9733,6 +9670,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · terugblik",
 	"overview.sub_plan": "{date} · alleen planning",
 	"overview.sub_today": "{date} · vandaag",
+	"overview.temp_all": "Tijdelijk {state, select, on {aan} other {uit}}: automatische modus onderbroken tot {until}.",
+	"overview.temp_some": "{n, plural, one {# apparaat} other {# apparaten}} tijdelijk {state, select, on {aan} other {uit}}: automatische modus daarvoor onderbroken tot {until}.",
 	"overview.today": "Vandaag",
 	"overview.tomorrow": "Morgen",
 	"overview.yesterday": "Gisteren",
@@ -9753,9 +9692,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Volgorde omdraaien bij uitschakelen",
 	"pattern.sequential": "Na elkaar",
 	"pattern.simultaneous": "Allemaal tegelijk",
-	"pause.dawn": "Tot de dageraad (+ 30 min)",
-	"pause.days": "{n, plural, one {# dag} other {# dagen}}",
-	"pause.until": "Tot datum\xA0…",
 	"presence.absent_after": "Afwezig als niets wordt gedetecteerd gedurende",
 	"presence.add_helper": "Helper",
 	"presence.add_motion": "Bewegings-/aanwezigheidssensor",
@@ -9841,7 +9777,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# apparaat staat aan} other {# apparaten staan aan}}",
 	"season.end": "Seizoen beëindigen",
 	"season.end_effect": "Pauzeert de automatische modus en wist de deconamen van de gekozen groepen.",
-	"season.end_sub": "Automatische modus pauzeren en deconamen wissen",
 	"season.end_title": "Seizoen beëindigen: {occasion}",
 	"season.has_own_season": "Heeft een eigen seizoen en rust vanaf {date} sowieso vanzelf; beëindigen schakelt de automatische modus uit, zodat die volgend jaar niet vanzelf start.",
 	"season.none": "Geen passende groepen.",
@@ -9854,9 +9789,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Apparaten die buiten alle vensters met de hand zijn ingeschakeld, gaan uit bij zonsopkomst + 30\xA0min.",
 	"settings.docs": "Documentatie",
 	"settings.echo": "Echovenster",
+	"settings.echo_hint": "Zo lang na een eigen schakelopdracht geldt een passende reactie van het apparaat als bevestiging en niet als schakelen met de hand. Verhoog dit bij trage apparaten.",
 	"settings.group_removed": "verwijderde groep",
 	"settings.history_days": "Geschiedenis (dagen)",
-	"settings.names_all": "Alle deconamen wissen\xA0…",
+	"settings.history_days_hint": "Zo lang blijven schakelingen en wijzigingen in de geschiedenis staan. Oudere items worden verwijderd.",
 	"settings.no_changes": "geen wijziging",
 	"settings.restore": "Deze stand herstellen",
 	"settings.restore_affects": "Schakelt meteen: {devices}",
@@ -9868,6 +9804,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "De configuratie is intussen gewijzigd – voorbeeld bijgewerkt.",
 	"settings.restore_text": "Stand van {time} herstellen: {summary}",
 	"settings.settle": "Rusttijd na start",
+	"settings.settle_hint": "Wachttijd na een herstart van Home Assistant, zodat alle apparaten zich kunnen melden. Daarna brengt de automatische modus alles in lijn met het plan.",
 	"settings.state_off": "uit",
 	"settings.state_on": "aan",
 	"settings.title": "Instellingen",
@@ -9901,16 +9838,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Ochtend en avond",
 	"timed.custom": "Anders\xA0…",
 	"timed.date": "Datum",
-	"timed.do_pause": "Pauzeren",
 	"timed.do_temporary": "Instellen",
 	"timed.ends_at": "Einde: {when}",
-	"timed.ends_dawn": "Eindigt bij dageraad (zonsopkomst + 30\xA0min)",
 	"timed.for": "Voor",
 	"timed.off": "Uit",
 	"timed.on": "Aan",
-	"timed.pause_btn": "Pauzeren tot\xA0…",
-	"timed.pause_note": "Tot dan geen automatische commando's; apparaten blijven zoals ze zijn. Daarna geldt het plan weer.",
-	"timed.pause_title": "Pauze: {name}",
 	"timed.problem_duration_invalid": "Kies een duur.",
 	"timed.problem_too_far": "Dat ligt te ver in de toekomst.",
 	"timed.problem_until_in_past": "Dit tijdstip ligt in het verleden.",
@@ -9933,7 +9865,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Automatische modus hervat",
 	"toast.moved": "Apparaat verplaatst",
 	"toast.names_reset": "Deconamen gewist",
-	"toast.paused": "Automatische modus gepauzeerd",
 	"toast.removed": "Apparaat verwijderd",
 	"toast.replaced": "Apparaat vervangen",
 	"toast.restored": "Groep hersteld",
@@ -9967,7 +9898,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Dashboards",
 	"tour.s_editor": "Stel onder ‘Wanneer’ voor elke lamp binnen een tijdvenster een vaste kleur en helderheid in, of een geleidelijke verandering.",
 	"tour.s_editor_title": "De groepseditor",
-	"tour.s_groups": "Vouw een groep uit om de apparaten erin te bekijken. Je kunt de hele groep handmatig of tijdelijk in- of uitschakelen, of de automatische regeling pauzeren.",
+	"tour.s_groups": "Hier zet je de automatische modus van elke groep aan of uit. Tik op de naam om de groep te bewerken.",
 	"tour.s_groups_title": "Groepen",
 	"tour.s_help": "Met deze knop open je de introductie op elk moment opnieuw.",
 	"tour.s_help_title": "Hulp",
@@ -9975,7 +9906,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Geschiedenis",
 	"tour.s_manual": "Schakelt iemand een apparaat met de hand, dan blijft die stand gelden tot het volgende geplande schakelmoment van dat apparaat.",
 	"tour.s_manual_title": "Handbediening",
-	"tour.s_names": "Geef elke stekker een tijdelijke naam zoals “Raamsterren”. Je kunt ze per groep of allemaal tegelijk resetten.",
+	"tour.s_names": "Geef elke stekker een tijdelijke naam zoals “Raamsterren”. In de editor kun je ze per groep resetten.",
 	"tour.s_names_title": "Deconamen",
 	"tour.s_overview": "Bekijk één schema per groep en de belangrijkste mededelingen.",
 	"tour.s_overview_title": "Het overzicht",
@@ -9985,7 +9916,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Seizoen beëindigen en starten",
 	"tour.s_statusline": "Meldingen laten je bijvoorbeeld weten welke apparaten niet bereikbaar zijn.",
 	"tour.s_statusline_title": "De statusregel",
-	"tour.s_temporary": "Voor oudejaarsavond of de deurbel: schakel voor een bepaalde duur of tot een tijdstip. Daarna geldt het plan weer; als de groep niet wordt aangestuurd, keren de apparaten terug naar hun vorige stand.",
+	"tour.s_temporary": "Deze schakelaar zet de groep voor een bepaalde duur of tot een tijdstip aan of uit. Daarna geldt het plan weer. Staat de automatische modus uit, dan schakelt hij alleen aan en uit.",
 	"tour.s_temporary_title": "Tijdelijk aan of uit",
 	"tour.s_timebar": "De balk geeft aan wanneer de groep volgens het schema aan staat.",
 	"tour.s_timebar_title": "De 24-uursbalk",
@@ -9999,7 +9930,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "het einde ligt niet na het begin",
 	"winskip.window_invalid": "de grenzen spreken elkaar tegen",
 	"winskip.window_too_long": "het venster zou langer dan 24 uur zijn"
-}, pi = /* @__PURE__ */ t({ default: () => mi }), mi = {
+}, vi = /* @__PURE__ */ t({ default: () => yi }), yi = {
 	"archive.auto_on": "Od razu włącz automatykę",
 	"archive.blocked_note": "Najpierw rozwiąż {n, plural, one {# konflikt} few {# konflikty} many {# konfliktów} other {# konfliktu}}.",
 	"archive.conflict_in": "{device} jest w grupie {group}",
@@ -10190,7 +10121,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Podgrupy ({n})",
 	"editor.subgroups_empty_short": "Brak – wszystko przełącza się razem",
 	"editor.subgroups_explain": "Podgrupy przełączają się razem z grupą i mogą tylko ograniczać – np. wcześniej się wyłączać albo mieć własną obecność.",
-	"editor.switch_now": "Przełącz teraz",
 	"editor.templates": "Szablony",
 	"editor.unnamed": "Grupa bez nazwy",
 	"editor.unsaved": "Niezapisane zmiany",
@@ -10223,25 +10153,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "nie powiodło się",
 	"exec.pending": "czeka na potwierdzenie",
 	"exec.unavailable": "nieosiągalne",
-	"group.actions": "Akcje",
 	"group.archive": "Archiwizuj",
 	"group.archive_sub": "Zwolnij urządzenia",
 	"group.automation": "Automatyka",
 	"group.automation_of": "Automatyka: {name}",
+	"group.automation_off": "wył.",
 	"group.automation_on": "wł.",
 	"group.automation_paused": "wstrzymana",
 	"group.copy_name": "{name} (kopia)",
 	"group.count_on": "wł. {on} z {total}",
 	"group.delete": "Usuń",
 	"group.duplicate": "Duplikuj",
-	"group.edit": "Edytuj grupę",
 	"group.manual": "Tryb ręczny",
 	"group.manual_of": "Ręczne włączanie lub wyłączanie {name}",
 	"group.more": "Więcej akcji: {name}",
 	"group.next": "Następne przełączenie: {when}",
 	"group.next_none": "Brak zaplanowanych przełączeń",
 	"group.open": "Otwórz grupę {name}",
-	"group.pause": "Wstrzymaj automatykę",
 	"group.save_template": "Zapisz jako szablon",
 	"group.unreachable": "Nieosiągalne: {n}",
 	"groups.count": "{n, plural, one {# grupa} few {# grupy} many {# grup} other {# grupy}}",
@@ -10408,6 +10336,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Utwórz grupę dla gniazdek i lampek dekoracyjnych, ustaw, kiedy mają świecić, a grupa zajmie się resztą.",
 	"overview.empty_title": "Brak grup dekoracji",
 	"overview.group_plan": "Harmonogram dla {name} na dzień {day}",
+	"overview.hold": "{reason, select, master_off {Automatyka wszystkich grup wyłączona} paused_until {Automatyka wstrzymana do {until}} off_season {Poza sezonem} subgroup_paused {Automatyka podgrupy wyłączona} other {Automatyka wyłączona}}. Tutaj tylko włączanie i wyłączanie, bez godziny zakończenia.",
 	"overview.master_off": "Automatyka jest wstrzymana: nic nie przełącza się automatycznie.",
 	"overview.no_devices": "W tej grupie nie ma jeszcze urządzeń.",
 	"overview.offline": "Urządzenie {device} jest offline.",
@@ -10424,6 +10353,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · co się działo",
 	"overview.sub_plan": "{date} · tylko plan",
 	"overview.sub_today": "{date} · dziś",
+	"overview.temp_all": "Tymczasowo {state, select, on {włączone} other {wyłączone}}: automatyka pominięta do {until}.",
+	"overview.temp_some": "Tymczasowo {state, select, on {włączone} other {wyłączone}} ({n, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}): automatyka pominięta dla {n, plural, one {niego} few {nich} many {nich} other {nich}} do {until}.",
 	"overview.today": "Dziś",
 	"overview.tomorrow": "Jutro",
 	"overview.yesterday": "Wczoraj",
@@ -10444,9 +10375,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Przy wyłączaniu odwróć kolejność",
 	"pattern.sequential": "Po kolei",
 	"pattern.simultaneous": "Wszystkie naraz",
-	"pause.dawn": "Do świtu (+ 30 min)",
-	"pause.days": "{n, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
-	"pause.until": "Do dnia\xA0…",
 	"presence.absent_after": "Nieobecność, jeśli nic nie wykryto przez",
 	"presence.add_helper": "Pomocnik",
 	"presence.add_motion": "Czujnik ruchu / obecności",
@@ -10532,7 +10460,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "Włączone: {n, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
 	"season.end": "Zakończ sezon",
 	"season.end_effect": "Wstrzymuje automatykę i usuwa nazwy dekoracji w wybranych grupach.",
-	"season.end_sub": "Wstrzymaj automatykę i usuń nazwy dekoracji",
 	"season.end_title": "Zakończ sezon: {occasion}",
 	"season.has_own_season": "Ma własny sezon i od {date} i tak sama przestaje działać; zakończenie wyłącza automatykę, więc w przyszłym roku nie ruszy sama.",
 	"season.none": "Brak pasujących grup.",
@@ -10545,9 +10472,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Urządzenia włączone ręcznie poza wszystkimi oknami wyłączają się o wschodzie słońca + 30\xA0min.",
 	"settings.docs": "Dokumentacja",
 	"settings.echo": "Okno echa",
+	"settings.echo_hint": "Przez ten czas po własnym poleceniu zgodna odpowiedź urządzenia liczy się jako potwierdzenie, a nie jako ręczne przełączenie. Zwiększ go, jeśli urządzenia reagują powoli.",
 	"settings.group_removed": "usunięta grupa",
 	"settings.history_days": "Historia (dni)",
-	"settings.names_all": "Usuń wszystkie nazwy dekoracji\xA0…",
+	"settings.history_days_hint": "Tak długo przełączenia i zmiany pozostają w historii. Starsze wpisy są usuwane.",
 	"settings.no_changes": "bez zmian",
 	"settings.restore": "Przywróć ten stan",
 	"settings.restore_affects": "Od razu przełączy: {devices}",
@@ -10559,6 +10487,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "Konfiguracja zmieniła się w międzyczasie – podgląd zaktualizowano.",
 	"settings.restore_text": "Przywróć stan z {time}: {summary}",
 	"settings.settle": "Czas uspokojenia po starcie",
+	"settings.settle_hint": "Czas oczekiwania po ponownym uruchomieniu Home Assistant, aby wszystkie urządzenia mogły się zgłosić. Potem automatyka wraca do zgodności z planem.",
 	"settings.state_off": "wył.",
 	"settings.state_on": "wł.",
 	"settings.title": "Ustawienia",
@@ -10592,16 +10521,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Rano i wieczorem",
 	"timed.custom": "Inne\xA0…",
 	"timed.date": "Data",
-	"timed.do_pause": "Wstrzymaj",
 	"timed.do_temporary": "Ustaw",
 	"timed.ends_at": "Koniec: {when}",
-	"timed.ends_dawn": "Koniec o świcie (wschód słońca + 30\xA0min)",
 	"timed.for": "Przez",
 	"timed.off": "Wył.",
 	"timed.on": "Wł.",
-	"timed.pause_btn": "Wstrzymaj do\xA0…",
-	"timed.pause_note": "Do tego czasu brak automatycznych poleceń; urządzenia zostają, jak są. Potem znów obowiązuje plan.",
-	"timed.pause_title": "Pauza: {name}",
 	"timed.problem_duration_invalid": "Wybierz czas trwania.",
 	"timed.problem_too_far": "To zbyt daleko w przyszłości.",
 	"timed.problem_until_in_past": "Ten moment już minął.",
@@ -10624,7 +10548,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Wznowiono automatykę",
 	"toast.moved": "Przeniesiono urządzenie",
 	"toast.names_reset": "Usunięto nazwy dekoracji",
-	"toast.paused": "Wstrzymano automatykę",
 	"toast.removed": "Usunięto urządzenie",
 	"toast.replaced": "Wymieniono urządzenie",
 	"toast.restored": "Przywrócono grupę",
@@ -10658,7 +10581,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Panele",
 	"tour.s_editor": "W sekcji „Kiedy” ustaw stały kolor i jasność lub stopniową zmianę dla każdego źródła światła w danym oknie czasowym.",
 	"tour.s_editor_title": "Edytor grupy",
-	"tour.s_groups": "Rozwiń grupę, aby wyświetlić jej urządzenia. Możesz ręcznie lub tymczasowo przełączyć całą grupę albo wstrzymać automatyczne sterowanie.",
+	"tour.s_groups": "Tutaj włączasz lub wyłączasz automatykę każdej grupy. Dotknij nazwy, aby edytować grupę.",
 	"tour.s_groups_title": "Grupy",
 	"tour.s_help": "Tym przyciskiem w każdej chwili ponownie otworzysz wprowadzenie.",
 	"tour.s_help_title": "Pomoc",
@@ -10666,7 +10589,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Historia",
 	"tour.s_manual": "Po ręcznym przełączeniu urządzenie zachowuje ten stan do swojego następnego zaplanowanego przełączenia.",
 	"tour.s_manual_title": "Tryb ręczny",
-	"tour.s_names": "Nadaj każdemu gniazdku tymczasową nazwę, np. „Gwiazdy w oknie”. Można je zresetować dla grupy albo wszystkie naraz.",
+	"tour.s_names": "Nadaj każdemu gniazdku tymczasową nazwę, np. „Gwiazdy w oknie”. W edytorze można je zresetować dla grupy.",
 	"tour.s_names_title": "Nazwy dekoracji",
 	"tour.s_overview": "Wyświetl jeden harmonogram dla każdej grupy oraz najważniejsze powiadomienia.",
 	"tour.s_overview_title": "Przegląd",
@@ -10676,7 +10599,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Koniec i start sezonu",
 	"tour.s_statusline": "Powiadomienia informują na przykład, które urządzenia są niedostępne.",
 	"tour.s_statusline_title": "Wiersz statusu",
-	"tour.s_temporary": "Na sylwestra albo w reakcji na dzwonek: włącz lub wyłącz na pewien czas albo do wskazanej godziny. Potem znów obowiązuje plan, a jeśli grupa nie jest sterowana, urządzenia wracają do poprzedniego stanu.",
+	"tour.s_temporary": "Ten przełącznik włącza lub wyłącza grupę na pewien czas albo do wskazanej godziny. Potem znów obowiązuje plan. Gdy automatyka jest wyłączona, tylko włącza i wyłącza.",
 	"tour.s_temporary_title": "Tymczasowo wł. lub wył.",
 	"tour.s_timebar": "Pasek pokazuje, kiedy grupa ma być włączona.",
 	"tour.s_timebar_title": "Pasek 24-godzinny",
@@ -10690,7 +10613,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "koniec nie jest po początku",
 	"winskip.window_invalid": "granice są sprzeczne",
 	"winskip.window_too_long": "okno byłoby dłuższe niż 24 godziny"
-}, hi = /* @__PURE__ */ t({ default: () => gi }), gi = {
+}, bi = /* @__PURE__ */ t({ default: () => xi }), xi = {
 	"archive.auto_on": "Ativar o modo automático imediatamente",
 	"archive.blocked_note": "Resolva primeiro {n, plural, one {# conflito} many {# conflitos} other {# conflitos}}.",
 	"archive.conflict_in": "{device} está em {group}",
@@ -10881,7 +10804,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Subgrupos ({n})",
 	"editor.subgroups_empty_short": "Nenhum – tudo é acionado junto",
 	"editor.subgroups_explain": "Subgrupos são acionados com o grupo e só podem restringir – por exemplo, terminar antes ou ter presença própria.",
-	"editor.switch_now": "Acionar agora",
 	"editor.templates": "Modelos",
 	"editor.unnamed": "Grupo sem nome",
 	"editor.unsaved": "Alterações não salvas",
@@ -10914,25 +10836,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "falhou",
 	"exec.pending": "aguardando confirmação",
 	"exec.unavailable": "inacessível",
-	"group.actions": "Ações",
 	"group.archive": "Arquivar",
 	"group.archive_sub": "Liberar dispositivos",
 	"group.automation": "Modo automático",
 	"group.automation_of": "Modo automático de {name}",
+	"group.automation_off": "desativado",
 	"group.automation_on": "ativo",
 	"group.automation_paused": "pausado",
 	"group.copy_name": "{name} (cópia)",
 	"group.count_on": "{on} de {total} ligados",
 	"group.delete": "Excluir",
 	"group.duplicate": "Duplicar",
-	"group.edit": "Editar grupo",
 	"group.manual": "Manual",
 	"group.manual_of": "Ligar ou desligar manualmente {name}",
 	"group.more": "Mais ações para {name}",
 	"group.next": "Próximo acionamento: {when}",
 	"group.next_none": "Nenhum acionamento planejado",
 	"group.open": "Abrir grupo {name}",
-	"group.pause": "Pausar",
 	"group.save_template": "Salvar como modelo",
 	"group.unreachable": "Inacessíveis: {n}",
 	"groups.count": "{n, plural, one {# grupo} many {# grupos} other {# grupos}}",
@@ -11099,6 +11019,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Crie um grupo para suas tomadas e luminárias de decoração, defina quando elas acendem e o grupo faz o resto.",
 	"overview.empty_title": "Ainda não há grupo de decoração",
 	"overview.group_plan": "Programação para {name} em {day}",
+	"overview.hold": "{reason, select, master_off {Modo automático de todos os grupos desativado} paused_until {Modo automático pausado até {until}} off_season {Fora da temporada} subgroup_paused {Modo automático do subgrupo desativado} other {Modo automático desativado}}. Aqui só é possível ligar ou desligar, sem horário de término.",
 	"overview.master_off": "O modo automático está pausado: nada é acionado automaticamente.",
 	"overview.no_devices": "Ainda não há dispositivos neste grupo.",
 	"overview.offline": "{device} está offline.",
@@ -11115,6 +11036,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · retrospectiva",
 	"overview.sub_plan": "{date} · só o plano",
 	"overview.sub_today": "{date} · hoje",
+	"overview.temp_all": "Temporariamente {state, select, on {ligado} other {desligado}}: modo automático suspenso até {until}.",
+	"overview.temp_some": "Temporariamente {state, select, on {ligado} other {desligado}} ({n, plural, one {# dispositivo} many {# dispositivos} other {# dispositivos}}): modo automático suspenso para {n, plural, one {ele} many {eles} other {eles}} até {until}.",
 	"overview.today": "Hoje",
 	"overview.tomorrow": "Amanhã",
 	"overview.yesterday": "Ontem",
@@ -11135,9 +11058,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Inverter a ordem ao desligar",
 	"pattern.sequential": "Um após o outro",
 	"pattern.simultaneous": "Todos juntos",
-	"pause.dawn": "Até o amanhecer (+30 min)",
-	"pause.days": "{n, plural, one {# dia} many {# dias} other {# dias}}",
-	"pause.until": "Até a data\xA0…",
 	"presence.absent_after": "Ausente se nada for detectado por",
 	"presence.add_helper": "Helper",
 	"presence.add_motion": "Sensor de movimento / presença",
@@ -11223,7 +11143,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# dispositivo ligado} many {# dispositivos ligados} other {# dispositivos ligados}}",
 	"season.end": "Encerrar temporada",
 	"season.end_effect": "Pausa o modo automático e exclui os nomes de decoração dos grupos escolhidos.",
-	"season.end_sub": "Pausar o modo automático e excluir os nomes de decoração",
 	"season.end_title": "Encerrar temporada: {occasion}",
 	"season.has_own_season": "O grupo tem temporada própria e para sozinho a partir de {date} de qualquer forma. Se você encerrar, o modo automático é desativado e o grupo não volta a iniciar sozinho no ano que vem.",
 	"season.none": "Nenhum grupo correspondente.",
@@ -11236,9 +11155,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Dispositivos ligados manualmente fora de todas as faixas desligam ao nascer do sol +30 minutos.",
 	"settings.docs": "Documentação",
 	"settings.echo": "Janela de eco",
+	"settings.echo_hint": "Durante esse tempo após um comando próprio, uma resposta correspondente do dispositivo conta como confirmação, e não como acionamento manual. Aumente se os dispositivos forem lentos.",
 	"settings.group_removed": "grupo excluído",
 	"settings.history_days": "Histórico (dias)",
-	"settings.names_all": "Excluir todos os nomes de decoração\xA0…",
+	"settings.history_days_hint": "Por quanto tempo acionamentos e alterações ficam no histórico. Registros mais antigos são excluídos.",
 	"settings.no_changes": "nenhuma alteração",
 	"settings.restore": "Restaurar este estado",
 	"settings.restore_affects": "Acionados imediatamente: {devices}",
@@ -11250,6 +11170,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "A configuração mudou nesse meio-tempo – prévia atualizada.",
 	"settings.restore_text": "Restaurar o estado de {time}: {summary}",
 	"settings.settle": "Tempo de estabilização após a inicialização",
+	"settings.settle_hint": "Tempo de espera após reiniciar o Home Assistant para que todos os dispositivos possam informar o estado. Depois, o modo automático volta a seguir o plano.",
 	"settings.state_off": "desligado",
 	"settings.state_on": "ligado",
 	"settings.title": "Configurações",
@@ -11283,16 +11204,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Manhã e noite",
 	"timed.custom": "Outro\xA0…",
 	"timed.date": "Data",
-	"timed.do_pause": "Pausar",
 	"timed.do_temporary": "Definir",
 	"timed.ends_at": "Termina: {when}",
-	"timed.ends_dawn": "Termina ao amanhecer (nascer do sol + 30 min)",
 	"timed.for": "Por",
 	"timed.off": "Desligado",
 	"timed.on": "Ligado",
-	"timed.pause_btn": "Pausar até\xA0…",
-	"timed.pause_note": "Até lá, nenhum comando automático; os dispositivos ficam como estão. Depois, o plano volta a valer.",
-	"timed.pause_title": "Pausa: {name}",
 	"timed.problem_duration_invalid": "Escolha uma duração.",
 	"timed.problem_too_far": "Isso está longe demais no futuro.",
 	"timed.problem_until_in_past": "O momento escolhido já passou.",
@@ -11315,7 +11231,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Modo automático retomado",
 	"toast.moved": "Dispositivo movido",
 	"toast.names_reset": "Nomes de decoração excluídos",
-	"toast.paused": "Modo automático pausado",
 	"toast.removed": "Dispositivo removido",
 	"toast.replaced": "Dispositivo substituído",
 	"toast.restored": "Grupo restaurado",
@@ -11349,7 +11264,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Dashboards",
 	"tour.s_editor": "Em “Quando”, defina uma cor e um brilho fixos ou uma mudança gradual para cada luz em uma faixa de horário.",
 	"tour.s_editor_title": "O editor de grupos",
-	"tour.s_groups": "Expanda um grupo para ver seus dispositivos. Você pode ligar ou desligar todo o grupo manualmente ou temporariamente, ou pausar o controle automático.",
+	"tour.s_groups": "Ative ou desative aqui o modo automático de cada grupo. Toque no nome para editar o grupo.",
 	"tour.s_groups_title": "Grupos",
 	"tour.s_help": "Abra a introdução de novo a qualquer momento com este botão.",
 	"tour.s_help_title": "Ajuda",
@@ -11357,7 +11272,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Histórico",
 	"tour.s_manual": "Se alguém ligar ou desligar um dispositivo manualmente, esse estado é respeitado até o próximo acionamento previsto para esse dispositivo.",
 	"tour.s_manual_title": "Operação manual",
-	"tour.s_names": "Dê a cada tomada um nome temporário, como “Estrelas da janela”. Eles podem ser redefinidos por grupo ou todos de uma vez.",
+	"tour.s_names": "Dê a cada tomada um nome temporário, como “Estrelas da janela”. No editor, você pode redefinir os nomes por grupo.",
 	"tour.s_names_title": "Nomes de decoração",
 	"tour.s_overview": "Veja uma programação por grupo e os avisos mais importantes.",
 	"tour.s_overview_title": "A visão geral",
@@ -11367,7 +11282,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Encerrar e iniciar uma temporada",
 	"tour.s_statusline": "As notificações informam, por exemplo, quais dispositivos estão inacessíveis.",
 	"tour.s_statusline_title": "A linha de status",
-	"tour.s_temporary": "Para o Réveillon ou uma campainha: ligue ou desligue por um tempo ou até um horário. Depois, volta o plano (ou o estado anterior, se o grupo não estiver sob controle).",
+	"tour.s_temporary": "Este interruptor liga ou desliga o grupo por um tempo ou até um horário. Depois, volta o plano. Se o modo automático estiver desativado, ele só liga e desliga.",
 	"tour.s_temporary_title": "Ligar ou desligar temporariamente",
 	"tour.s_timebar": "A barra mostra quando o grupo deve ficar ligado.",
 	"tour.s_timebar_title": "A barra de 24 horas",
@@ -11381,7 +11296,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "o fim não é depois do início",
 	"winskip.window_invalid": "os limites se contradizem",
 	"winskip.window_too_long": "a faixa teria mais de 24 horas"
-}, _i = /* @__PURE__ */ t({ default: () => vi }), vi = {
+}, Si = /* @__PURE__ */ t({ default: () => Ci }), Ci = {
 	"archive.auto_on": "Ativar já o modo automático",
 	"archive.blocked_note": "Resolva primeiro {n, plural, one {# conflito} many {# conflitos} other {# conflitos}}.",
 	"archive.conflict_in": "{device} está em {group}",
@@ -11572,7 +11487,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Subgrupos ({n})",
 	"editor.subgroups_empty_short": "Nenhum – tudo é comutado em conjunto",
 	"editor.subgroups_explain": "Os subgrupos são comutados com o grupo e só podem restringir – por exemplo, terminar mais cedo ou ter presença própria.",
-	"editor.switch_now": "Comutar agora",
 	"editor.templates": "Modelos",
 	"editor.unnamed": "Grupo sem nome",
 	"editor.unsaved": "Alterações não guardadas",
@@ -11605,25 +11519,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "falhou",
 	"exec.pending": "a aguardar confirmação",
 	"exec.unavailable": "inacessível",
-	"group.actions": "Ações",
 	"group.archive": "Arquivar",
 	"group.archive_sub": "Libertar dispositivos",
 	"group.automation": "Modo automático",
 	"group.automation_of": "Modo automático de {name}",
+	"group.automation_off": "desativado",
 	"group.automation_on": "ativo",
 	"group.automation_paused": "em pausa",
 	"group.copy_name": "{name} (cópia)",
 	"group.count_on": "{on} de {total} ligados",
 	"group.delete": "Eliminar",
 	"group.duplicate": "Duplicar",
-	"group.edit": "Editar grupo",
 	"group.manual": "Manual",
 	"group.manual_of": "Ligar ou desligar manualmente {name}",
 	"group.more": "Mais ações para {name}",
 	"group.next": "Próxima comutação: {when}",
 	"group.next_none": "Nenhuma comutação prevista",
 	"group.open": "Abrir o grupo {name}",
-	"group.pause": "Pausar",
 	"group.save_template": "Guardar como modelo",
 	"group.unreachable": "Inacessíveis: {n}",
 	"groups.count": "{n, plural, one {# grupo} many {# grupos} other {# grupos}}",
@@ -11790,6 +11702,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Crie um grupo para as suas tomadas e candeeiros de decoração, defina quando se acendem e o grupo faz o resto.",
 	"overview.empty_title": "Ainda não há grupos de decoração",
 	"overview.group_plan": "Programação para {name} em {day}",
+	"overview.hold": "{reason, select, master_off {Modo automático de todos os grupos desativado} paused_until {Modo automático em pausa até {until}} off_season {Fora de época} subgroup_paused {Modo automático do subgrupo desativado} other {Modo automático desativado}}. Aqui só é possível ligar ou desligar, sem hora de fim.",
 	"overview.master_off": "O modo automático está em pausa: nada é comutado automaticamente.",
 	"overview.no_devices": "Ainda não há dispositivos neste grupo.",
 	"overview.offline": "{device} está offline.",
@@ -11806,6 +11719,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · retrospetiva",
 	"overview.sub_plan": "{date} · só o plano",
 	"overview.sub_today": "{date} · hoje",
+	"overview.temp_all": "Temporariamente {state, select, on {ligado} other {desligado}}: modo automático suspenso até {until}.",
+	"overview.temp_some": "Temporariamente {state, select, on {ligado} other {desligado}} ({n, plural, one {# dispositivo} many {# dispositivos} other {# dispositivos}}): modo automático suspenso para {n, plural, one {este} many {estes} other {estes}} até {until}.",
 	"overview.today": "Hoje",
 	"overview.tomorrow": "Amanhã",
 	"overview.yesterday": "Ontem",
@@ -11826,9 +11741,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Inverter a ordem ao desligar",
 	"pattern.sequential": "Um após o outro",
 	"pattern.simultaneous": "Todos ao mesmo tempo",
-	"pause.dawn": "Até ao amanhecer (+30 min)",
-	"pause.days": "{n, plural, one {# dia} many {# dias} other {# dias}}",
-	"pause.until": "Até à data\xA0…",
 	"presence.absent_after": "Ausente se nada for detetado durante",
 	"presence.add_helper": "Auxiliar",
 	"presence.add_motion": "Sensor de movimento / presença",
@@ -11914,7 +11826,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# dispositivo ligado} many {# dispositivos ligados} other {# dispositivos ligados}}",
 	"season.end": "Terminar a época",
 	"season.end_effect": "Coloca o modo automático em pausa e elimina os nomes de decoração dos grupos escolhidos.",
-	"season.end_sub": "Pausar o modo automático e eliminar os nomes de decoração",
 	"season.end_title": "Terminar a época: {occasion}",
 	"season.has_own_season": "O grupo tem época própria e para sozinho a partir de {date} de qualquer forma. Se a terminar, o modo automático é desativado e o grupo não volta a iniciar sozinho no próximo ano.",
 	"season.none": "Nenhum grupo correspondente.",
@@ -11927,9 +11838,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Os dispositivos ligados manualmente fora de todas as janelas desligam-se ao nascer do sol +30 minutos.",
 	"settings.docs": "Documentação",
 	"settings.echo": "Janela de eco",
+	"settings.echo_hint": "Durante este tempo após um comando próprio, uma resposta correspondente do dispositivo conta como confirmação e não como comutação manual. Aumente-o se os dispositivos forem lentos.",
 	"settings.group_removed": "grupo eliminado",
 	"settings.history_days": "Histórico (dias)",
-	"settings.names_all": "Eliminar todos os nomes de decoração\xA0…",
+	"settings.history_days_hint": "Durante quanto tempo as comutações e alterações ficam no histórico. As entradas mais antigas são eliminadas.",
 	"settings.no_changes": "nenhuma alteração",
 	"settings.restore": "Restaurar este estado",
 	"settings.restore_affects": "Comutados de imediato: {devices}",
@@ -11941,6 +11853,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "A configuração mudou entretanto – pré-visualização atualizada.",
 	"settings.restore_text": "Restaurar o estado de {time}: {summary}",
 	"settings.settle": "Tempo de estabilização após o arranque",
+	"settings.settle_hint": "Tempo de espera após reiniciar o Home Assistant para que todos os dispositivos possam comunicar o estado. Depois, o modo automático volta a seguir o plano.",
 	"settings.state_off": "desligado",
 	"settings.state_on": "ligado",
 	"settings.title": "Definições",
@@ -11974,16 +11887,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Manhã e noite",
 	"timed.custom": "Outro\xA0…",
 	"timed.date": "Data",
-	"timed.do_pause": "Pausar",
 	"timed.do_temporary": "Definir",
 	"timed.ends_at": "Termina: {when}",
-	"timed.ends_dawn": "Termina ao amanhecer (nascer do sol + 30 min)",
 	"timed.for": "Durante",
 	"timed.off": "Desligado",
 	"timed.on": "Ligado",
-	"timed.pause_btn": "Pausar até\xA0…",
-	"timed.pause_note": "Até lá, nenhum comando automático; os dispositivos ficam como estão. Depois, o plano volta a aplicar-se.",
-	"timed.pause_title": "Pausa: {name}",
 	"timed.problem_duration_invalid": "Escolha uma duração.",
 	"timed.problem_too_far": "O momento escolhido está demasiado longe no futuro.",
 	"timed.problem_until_in_past": "O momento escolhido já passou.",
@@ -12006,7 +11914,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Modo automático retomado",
 	"toast.moved": "Dispositivo movido",
 	"toast.names_reset": "Nomes de decoração eliminados",
-	"toast.paused": "Modo automático em pausa",
 	"toast.removed": "Dispositivo removido",
 	"toast.replaced": "Dispositivo substituído",
 	"toast.restored": "Grupo restaurado",
@@ -12040,7 +11947,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Painéis",
 	"tour.s_editor": "Na secção «Quando», defina uma cor e uma luminosidade fixas ou uma variação gradual para cada luz numa janela horária.",
 	"tour.s_editor_title": "O editor de grupos",
-	"tour.s_groups": "Expanda um grupo para ver os dispositivos. Pode ligar ou desligar todo o grupo manual ou temporariamente, ou colocar o controlo automático em pausa.",
+	"tour.s_groups": "Ative ou desative aqui o modo automático de cada grupo. Toque no nome para editar o grupo.",
 	"tour.s_groups_title": "Grupos",
 	"tour.s_help": "Volte a abrir a introdução a qualquer momento com este botão.",
 	"tour.s_help_title": "Ajuda",
@@ -12048,7 +11955,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Histórico",
 	"tour.s_manual": "Se alguém ligar ou desligar um dispositivo manualmente, esse estado é respeitado até à próxima comutação prevista para esse dispositivo.",
 	"tour.s_manual_title": "Funcionamento manual",
-	"tour.s_names": "Dê a cada tomada um nome temporário, como “Estrelas da janela”. Podem ser repostos por grupo ou todos de uma vez.",
+	"tour.s_names": "Dê a cada tomada um nome temporário, como “Estrelas da janela”. No editor, pode repor os nomes por grupo.",
 	"tour.s_names_title": "Nomes de decoração",
 	"tour.s_overview": "Veja uma programação por grupo e os avisos mais importantes.",
 	"tour.s_overview_title": "A visão geral",
@@ -12058,7 +11965,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Terminar e iniciar uma época",
 	"tour.s_statusline": "As notificações informam-no, por exemplo, sobre quais os dispositivos que estão inacessíveis.",
 	"tour.s_statusline_title": "A linha de estado",
-	"tour.s_temporary": "Para a passagem de ano ou uma campainha: ligue ou desligue durante algum tempo ou até uma hora. Depois, volta o plano (ou o estado anterior, se o grupo não estiver sob controlo).",
+	"tour.s_temporary": "Este interruptor liga ou desliga o grupo durante algum tempo ou até uma hora específica. Depois, volta o plano. Se o modo automático estiver desativado, apenas liga e desliga.",
 	"tour.s_temporary_title": "Ligar ou desligar temporariamente",
 	"tour.s_timebar": "A barra mostra quando o grupo deve estar ligado.",
 	"tour.s_timebar_title": "A barra de 24 horas",
@@ -12072,7 +11979,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "o fim não é depois do início",
 	"winskip.window_invalid": "os limites contradizem-se",
 	"winskip.window_too_long": "a janela teria mais de 24 horas"
-}, yi = /* @__PURE__ */ t({ default: () => bi }), bi = {
+}, wi = /* @__PURE__ */ t({ default: () => Ti }), Ti = {
 	"archive.auto_on": "Slå på automatiken direkt",
 	"archive.blocked_note": "{n, plural, one {Lös # konflikt först.} other {Lös # konflikter först.}}",
 	"archive.conflict_in": "{device} finns i {group}",
@@ -12263,7 +12170,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "Undergrupper ({n})",
 	"editor.subgroups_empty_short": "Inga – allt växlar tillsammans",
 	"editor.subgroups_explain": "Undergrupper växlar med gruppen och kan bara begränsa – till exempel sluta tidigare eller ha egen närvaro.",
-	"editor.switch_now": "Växla nu",
 	"editor.templates": "Mallar",
 	"editor.unnamed": "Namnlös grupp",
 	"editor.unsaved": "Osparade ändringar",
@@ -12296,25 +12202,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "misslyckades",
 	"exec.pending": "väntar på bekräftelse",
 	"exec.unavailable": "inte nåbar",
-	"group.actions": "Åtgärder",
 	"group.archive": "Arkivera",
 	"group.archive_sub": "Frigör enheter",
 	"group.automation": "Automatik",
 	"group.automation_of": "Automatik för {name}",
+	"group.automation_off": "av",
 	"group.automation_on": "på",
 	"group.automation_paused": "pausad",
 	"group.copy_name": "{name} (kopia)",
 	"group.count_on": "{on} av {total} på",
 	"group.delete": "Radera",
 	"group.duplicate": "Duplicera",
-	"group.edit": "Redigera grupp",
 	"group.manual": "Manuellt",
 	"group.manual_of": "Slå på eller stäng av {name} manuellt",
 	"group.more": "Fler åtgärder för {name}",
 	"group.next": "Nästa växling: {when}",
 	"group.next_none": "Ingen växling planerad",
 	"group.open": "Öppna gruppen {name}",
-	"group.pause": "Pausa automatiken",
 	"group.save_template": "Spara som mall",
 	"group.unreachable": "{n} inte nåbara",
 	"groups.count": "{n, plural, one {# grupp} other {# grupper}}",
@@ -12481,6 +12385,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "Skapa en grupp för dina dekoruttag och -lampor, bestäm när de ska lysa, så sköter gruppen resten.",
 	"overview.empty_title": "Ingen dekorgrupp än",
 	"overview.group_plan": "Schema för {name} den {day}",
+	"overview.hold": "{reason, select, master_off {Automatiken är av för alla grupper} paused_until {Automatiken är pausad till {until}} off_season {Utanför säsongen} subgroup_paused {Automatiken är av för undergruppen} other {Automatiken är av}}. Här går det bara att slå på eller av, utan sluttid.",
 	"overview.master_off": "Automatiken är pausad: inget växlas automatiskt.",
 	"overview.no_devices": "Inga enheter i gruppen än.",
 	"overview.offline": "{device} är offline.",
@@ -12497,6 +12402,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · tillbakablick",
 	"overview.sub_plan": "{date} · bara plan",
 	"overview.sub_today": "{date} · i dag",
+	"overview.temp_all": "Tillfälligt {state, select, on {på} other {av}}: automatiken åsidosatt till {until}.",
+	"overview.temp_some": "{n, plural, one {# enhet} other {# enheter}} tillfälligt {state, select, on {på} other {av}}: automatiken åsidosatt för {n, plural, one {den} other {dem}} till {until}.",
 	"overview.today": "I dag",
 	"overview.tomorrow": "I morgon",
 	"overview.yesterday": "I går",
@@ -12517,9 +12424,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "Omvänd ordning vid avstängning",
 	"pattern.sequential": "En i taget",
 	"pattern.simultaneous": "Alla samtidigt",
-	"pause.dawn": "Till gryningen (+ 30 min)",
-	"pause.days": "{n, plural, one {# dag} other {# dagar}}",
-	"pause.until": "Till datum\xA0…",
 	"presence.absent_after": "Borta om inget upptäcks under",
 	"presence.add_helper": "Hjälpare",
 	"presence.add_motion": "Rörelse-/närvarosensor",
@@ -12605,7 +12509,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, one {# enhet är på} other {# enheter är på}}",
 	"season.end": "Avsluta säsong",
 	"season.end_effect": "Pausar automatiken och raderar dekornamnen i de valda grupperna.",
-	"season.end_sub": "Pausa automatiken och radera dekornamn",
 	"season.end_title": "Avsluta säsong: {occasion}",
 	"season.has_own_season": "Har en egen säsong och vilar ändå av sig själv från {date}; att avsluta stänger av automatiken, så den startar inte av sig själv nästa år.",
 	"season.none": "Inga matchande grupper.",
@@ -12618,9 +12521,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "Enheter som slagits på för hand utanför alla fönster stängs av vid soluppgång + 30\xA0min.",
 	"settings.docs": "Dokumentation",
 	"settings.echo": "Ekofönster",
+	"settings.echo_hint": "Så länge efter ett eget kommando räknas ett matchande svar från enheten som bekräftelse och inte som manuell växling. Öka värdet för långsamma enheter.",
 	"settings.group_removed": "raderad grupp",
 	"settings.history_days": "Historik (dagar)",
-	"settings.names_all": "Radera alla dekornamn\xA0…",
+	"settings.history_days_hint": "Så länge sparas växlingar och ändringar i historiken. Äldre poster tas bort.",
 	"settings.no_changes": "ingen ändring",
 	"settings.restore": "Återställ det här läget",
 	"settings.restore_affects": "Växlar direkt: {devices}",
@@ -12632,6 +12536,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "Konfigurationen ändrades under tiden – förhandsvisningen uppdaterad.",
 	"settings.restore_text": "Återställ läget från {time}: {summary}",
 	"settings.settle": "Väntetid efter start",
+	"settings.settle_hint": "Väntetid efter en omstart av Home Assistant så att alla enheter hinner rapportera. Därefter stämmer automatiken av mot planen.",
 	"settings.state_off": "av",
 	"settings.state_on": "på",
 	"settings.title": "Inställningar",
@@ -12665,16 +12570,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "Morgon och kväll",
 	"timed.custom": "Annat\xA0…",
 	"timed.date": "Datum",
-	"timed.do_pause": "Pausa",
 	"timed.do_temporary": "Ställ in",
 	"timed.ends_at": "Slutar {when}",
-	"timed.ends_dawn": "Slutar i gryningen (soluppgång + 30\xA0min)",
 	"timed.for": "Under",
 	"timed.off": "Av",
 	"timed.on": "På",
-	"timed.pause_btn": "Pausa till\xA0…",
-	"timed.pause_note": "Inga automatiska kommandon till dess; enheterna förblir som de är. Därefter gäller planen igen.",
-	"timed.pause_title": "Paus: {name}",
 	"timed.problem_duration_invalid": "Välj en varaktighet.",
 	"timed.problem_too_far": "Det ligger för långt fram.",
 	"timed.problem_until_in_past": "Tidpunkten har redan passerat.",
@@ -12697,7 +12597,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "Automatik återupptagen",
 	"toast.moved": "Enhet flyttad",
 	"toast.names_reset": "Dekornamn raderade",
-	"toast.paused": "Automatik pausad",
 	"toast.removed": "Enhet borttagen",
 	"toast.replaced": "Enhet ersatt",
 	"toast.restored": "Grupp återställd",
@@ -12731,7 +12630,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "Kontrollpaneler",
 	"tour.s_editor": "Under ”När” ställer du in en fast färg och ljusstyrka eller en gradvis förändring för varje lampa inom ett tidsfönster.",
 	"tour.s_editor_title": "Gruppredigeraren",
-	"tour.s_groups": "Expandera en grupp för att se dess enheter. Du kan slå på eller av hela gruppen manuellt eller tillfälligt, eller pausa automatiken.",
+	"tour.s_groups": "Här slår du på eller av automatiken för varje grupp. Tryck på namnet för att redigera gruppen.",
 	"tour.s_groups_title": "Grupper",
 	"tour.s_help": "Öppna introduktionen igen när som helst med den här knappen.",
 	"tour.s_help_title": "Hjälp",
@@ -12739,7 +12638,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "Historik",
 	"tour.s_manual": "Om någon växlar en enhet för hand behålls det läget till enhetens nästa schemalagda växling.",
 	"tour.s_manual_title": "Manuellt läge",
-	"tour.s_names": "Ge varje uttag ett tillfälligt namn, till exempel ”Fönsterstjärnor”. De kan återställas per grupp eller allt på en gång.",
+	"tour.s_names": "Ge varje uttag ett tillfälligt namn, till exempel ”Fönsterstjärnor”. I redigeraren kan de återställas per grupp.",
 	"tour.s_names_title": "Dekornamn",
 	"tour.s_overview": "Se ett schema per grupp och de viktigaste meddelandena.",
 	"tour.s_overview_title": "Översikten",
@@ -12749,7 +12648,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "Avsluta och starta säsong",
 	"tour.s_statusline": "Meddelanden informerar dig till exempel om vilka enheter som inte går att nå.",
 	"tour.s_statusline_title": "Statusraden",
-	"tour.s_temporary": "För nyårsafton eller dörrklockan: växla en stund eller till en viss tid. Sedan gäller planen igen; om gruppen inte styrs återgår enheterna till sina tidigare lägen.",
+	"tour.s_temporary": "Den här brytaren slår på eller av gruppen en stund eller till en viss tid. Sedan gäller planen igen. Om automatiken är av slår den bara på och av.",
 	"tour.s_temporary_title": "Tillfälligt på eller av",
 	"tour.s_timebar": "Stapeln visar när gruppen ska vara på enligt schemat.",
 	"tour.s_timebar_title": "24-timmarsstapeln",
@@ -12763,7 +12662,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_empty": "slutet ligger inte efter starten",
 	"winskip.window_invalid": "gränserna motsäger varandra",
 	"winskip.window_too_long": "fönstret skulle bli längre än 24 timmar"
-}, xi = /* @__PURE__ */ t({ default: () => Si }), Si = {
+}, Ei = /* @__PURE__ */ t({ default: () => Di }), Di = {
 	"archive.auto_on": "立即启用自动模式",
 	"archive.blocked_note": "{n, plural, other {请先解决#项冲突。}}",
 	"archive.conflict_in": "{device}已在{group}中",
@@ -12954,7 +12853,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"editor.subgroups": "子群组（{n}）",
 	"editor.subgroups_empty_short": "无，所有设备一起开关",
 	"editor.subgroups_explain": "子群组随所属群组运行，只能增加限制，例如提前关闭或单独设置在家规则。",
-	"editor.switch_now": "立即开关",
 	"editor.templates": "模板",
 	"editor.unnamed": "未命名群组",
 	"editor.unsaved": "未保存的更改",
@@ -12987,25 +12885,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"exec.failed": "失败",
 	"exec.pending": "等待确认",
 	"exec.unavailable": "无法连接",
-	"group.actions": "操作",
 	"group.archive": "归档",
 	"group.archive_sub": "释放设备",
 	"group.automation": "自动模式",
 	"group.automation_of": "{name}的自动模式",
+	"group.automation_off": "已关闭",
 	"group.automation_on": "已启用",
 	"group.automation_paused": "已暂停",
 	"group.copy_name": "{name}（副本）",
 	"group.count_on": "{on}/{total}台已开启",
 	"group.delete": "删除",
 	"group.duplicate": "创建副本",
-	"group.edit": "编辑群组",
 	"group.manual": "手动",
 	"group.manual_of": "手动开启或关闭{name}",
 	"group.more": "{name}的更多操作",
 	"group.next": "下次切换：{when}",
 	"group.next_none": "没有计划的切换",
 	"group.open": "打开群组{name}",
-	"group.pause": "暂停自动模式",
 	"group.save_template": "另存为模板",
 	"group.unreachable": "{n}台无法连接",
 	"groups.count": "{n, plural, other {#个群组}}",
@@ -13172,6 +13068,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.empty_text": "为装饰插座和灯光创建群组，设置开启时间，剩下的交给群组。",
 	"overview.empty_title": "暂无装饰群组",
 	"overview.group_plan": "{name}在{day}的日程安排",
+	"overview.hold": "{reason, select, master_off {所有群组的自动模式已关闭} paused_until {自动模式已暂停，持续至{until}} off_season {不在装饰季范围内} subgroup_paused {子群组的自动模式已关闭} other {自动模式已关闭}}。此处只能开启或关闭，不能设定结束时间。",
 	"overview.master_off": "自动模式已暂停，设备不会自动切换。",
 	"overview.no_devices": "此群组中暂无设备。",
 	"overview.offline": "{device} 处于离线状态。",
@@ -13188,6 +13085,8 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"overview.sub_past": "{date} · 回顾",
 	"overview.sub_plan": "{date} · 仅计划",
 	"overview.sub_today": "{date} · 今天",
+	"overview.temp_all": "临时{state, select, on {开启} other {关闭}}：自动模式暂不生效，持续至{until}。",
+	"overview.temp_some": "{n, plural, other {#台设备}}临时{state, select, on {开启} other {关闭}}：其自动模式暂不生效，持续至{until}。",
 	"overview.today": "今天",
 	"overview.tomorrow": "明天",
 	"overview.yesterday": "昨天",
@@ -13208,9 +13107,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"pattern.reverse": "关闭时反转顺序",
 	"pattern.sequential": "依次",
 	"pattern.simultaneous": "同时",
-	"pause.dawn": "暂停至清晨（日出后30分钟）",
-	"pause.days": "{n, plural, other {#天}}",
-	"pause.until": "暂停至指定日期…",
 	"presence.absent_after": "连续未检测到有人的时间达到以下时长后，视为不在家",
 	"presence.add_helper": "辅助元素",
 	"presence.add_motion": "运动/人体存在传感器",
@@ -13296,7 +13192,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"season.devices_on": "{n, plural, other {#台设备已开启}}",
 	"season.end": "结束装饰季",
 	"season.end_effect": "暂停所选群组的自动模式，并删除其装饰名称。",
-	"season.end_sub": "暂停自动模式并删除装饰名称",
 	"season.end_title": "结束装饰季：{occasion}",
 	"season.has_own_season": "此群组有独立的装饰季范围，本会从{date}起自动停止运行。现在结束装饰季会关闭自动模式，明年不会自动启动。",
 	"season.none": "没有符合条件的群组。",
@@ -13309,9 +13204,10 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.dawn_hint": "在所有时间段之外手动开启的设备，将在清晨（日出后30分钟）关闭。",
 	"settings.docs": "文档",
 	"settings.echo": "状态回报识别时限",
+	"settings.echo_hint": "在自身发出指令后的这段时间内，与指令一致的状态回报视为确认，而不是手动操作。设备响应较慢时请调高。",
 	"settings.group_removed": "已删除的群组",
 	"settings.history_days": "历史保留天数",
-	"settings.names_all": "删除所有装饰名称…",
+	"settings.history_days_hint": "开关记录和更改在历史中保留的天数，更早的条目会被删除。",
 	"settings.no_changes": "无更改",
 	"settings.restore": "恢复此版本",
 	"settings.restore_affects": "立即切换：{devices}",
@@ -13323,6 +13219,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"settings.restore_stale": "配置已变更，已更新预览。",
 	"settings.restore_text": "恢复{time}的版本：{summary}",
 	"settings.settle": "启动后等待稳定的时间",
+	"settings.settle_hint": "Home Assistant 重启后的等待时间，以便所有设备回报状态，之后自动模式会按计划校正。",
 	"settings.state_off": "关",
 	"settings.state_on": "开",
 	"settings.title": "设置",
@@ -13356,16 +13253,11 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"template.morning_evening": "早晚",
 	"timed.custom": "其他…",
 	"timed.date": "日期",
-	"timed.do_pause": "暂停",
 	"timed.do_temporary": "确认",
 	"timed.ends_at": "于{when}结束",
-	"timed.ends_dawn": "于清晨（日出后30分钟）结束",
 	"timed.for": "持续时长",
 	"timed.off": "关",
 	"timed.on": "开",
-	"timed.pause_btn": "暂停至…",
-	"timed.pause_note": "暂停期间不发送自动指令，设备保持当前状态。之后恢复按计划运行。",
-	"timed.pause_title": "暂停：{name}",
 	"timed.problem_duration_invalid": "请选择时长。",
 	"timed.problem_too_far": "所选时间距现在太远。",
 	"timed.problem_until_in_past": "所选时间已过。",
@@ -13388,7 +13280,6 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"toast.master_on": "自动模式已恢复",
 	"toast.moved": "已移动设备",
 	"toast.names_reset": "已删除装饰名称",
-	"toast.paused": "自动模式已暂停",
 	"toast.removed": "已移除设备",
 	"toast.replaced": "已替换设备",
 	"toast.restored": "已恢复群组",
@@ -13422,7 +13313,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_dashboard_title": "仪表盘",
 	"tour.s_editor": "在“运行时间”中，可为时间段内的每盏灯设置固定的颜色和亮度，也可设置渐变。",
 	"tour.s_editor_title": "群组编辑器",
-	"tour.s_groups": "展开群组可查看其中的设备。您可以手动或临时开启或关闭整个群组，也可以暂停自动控制。",
+	"tour.s_groups": "可在此开启或关闭每个群组的自动模式。点按名称即可编辑群组。",
 	"tour.s_groups_title": "群组",
 	"tour.s_help": "点击此按钮可随时重新打开介绍。",
 	"tour.s_help_title": "帮助",
@@ -13430,7 +13321,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_history_title": "历史",
 	"tour.s_manual": "手动开关设备后，该设备会保持当前状态，直到它的下次计划切换。",
 	"tour.s_manual_title": "手动模式",
-	"tour.s_names": "可给每个插座临时起个名字，例如“窗边星星灯”。可按群组或一次性删除名称。",
+	"tour.s_names": "可给每个插座临时起个名字，例如“窗边星星灯”。可在编辑器中按群组重置。",
 	"tour.s_names_title": "装饰名称",
 	"tour.s_overview": "查看每个组的日程安排以及最重要的通知。",
 	"tour.s_overview_title": "概览",
@@ -13440,7 +13331,7 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"tour.s_season_title": "结束和开始装饰季",
 	"tour.s_statusline": "通知会告知您，例如哪些设备无法连接。",
 	"tour.s_statusline_title": "状态说明",
-	"tour.s_temporary": "跨年夜或有人按门铃时，可开启或关闭装饰一段时间，或持续至指定时刻。到期后按计划运行；若群组不受控，则恢复先前的状态。",
+	"tour.s_temporary": "此开关可将群组开启或关闭一段时间，或持续至指定时刻，到期后按计划运行。若自动模式已关闭，则只进行开启或关闭。",
 	"tour.s_temporary_title": "临时开启或关闭",
 	"tour.s_timebar": "时间条显示群组计划开启的时段。",
 	"tour.s_timebar_title": "24小时时间轴",
@@ -13456,23 +13347,23 @@ var ti = /* @__PURE__ */ t({ default: () => ni }), ni = {
 	"winskip.window_too_long": "时间段将超过24小时"
 };
 // src/i18n/icu.ts
-function Ci(e, t) {
+function Oi(e, t) {
 	let n = 0;
 	for (let r = t; r < e.length; r++) if (e[r] === "{") n++;
 	else if (e[r] === "}" && --n === 0) return r;
 	return -1;
 }
-function wi(e) {
+function ki(e) {
 	let t = [], n = "", r = 0;
 	for (; r < e.length;) {
 		let i = e[r];
 		if (i === "{") {
-			let i = Ci(e, r);
+			let i = Oi(e, r);
 			if (i < 0) throw Error(`unbalanced braces in "${e}"`);
 			n && t.push({
 				kind: "text",
 				text: n
-			}), n = "", t.push(Ti(e.slice(r + 1, i))), r = i + 1;
+			}), n = "", t.push(Ai(e.slice(r + 1, i))), r = i + 1;
 		} else n += i, r++;
 	}
 	return n && t.push({
@@ -13480,7 +13371,7 @@ function wi(e) {
 		text: n
 	}), t;
 }
-function Ti(e) {
+function Ai(e) {
 	let t = e.indexOf(",");
 	if (t < 0) return {
 		kind: "arg",
@@ -13496,9 +13387,9 @@ function Ti(e) {
 		if (c >= s.length) break;
 		let t = s.indexOf("{", c);
 		if (t < 0) throw Error(`bad options in "{${e}}"`);
-		let n = s.slice(c, t).trim(), r = Ci(s, t);
+		let n = s.slice(c, t).trim(), r = Oi(s, t);
 		if (r < 0) throw Error(`unbalanced options in "{${e}}"`);
-		o.set(n, wi(s.slice(t + 1, r))), c = r + 1;
+		o.set(n, ki(s.slice(t + 1, r))), c = r + 1;
 	}
 	if (!o.has("other")) throw Error(`"other" missing in "{${e}}"`);
 	return {
@@ -13507,7 +13398,7 @@ function Ti(e) {
 		options: o
 	};
 }
-function Ei(e, t, n, r = (e) => e) {
+function ji(e, t, n, r = (e) => e) {
 	let i = (e, a) => e.map((e) => {
 		if (e.kind === "text") return r((e.text ?? "").replace(/#/g, a === void 0 ? "#" : "")).replace(/\uE000/g, a ?? "");
 		let o = t[e.name ?? ""];
@@ -13519,21 +13410,21 @@ function Ei(e, t, n, r = (e) => e) {
 		let u = new Intl.PluralRules(n).select(c);
 		return i(s.get(u) ?? s.get("other"), String(c));
 	}).join("");
-	return i(wi(e));
+	return i(ki(e));
 }
-var Di = Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
-	"./de.json": ti,
-	"./en.json": ri,
-	"./es.json": ai,
-	"./fr.json": si,
-	"./it.json": li,
-	"./nl.json": di,
-	"./pl.json": pi,
-	"./pt-BR.json": hi,
-	"./pt.json": _i,
-	"./sv.json": yi,
-	"./zh-Hans.json": xi
-})).map(([e, t]) => [e.slice(2, -5), t.default])), Oi = ii, ki = Object.fromEntries(Object.keys(Di).map((e) => [e.toLowerCase(), e])), Ai = "pseudo", ji = {
+var Mi = Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
+	"./de.json": oi,
+	"./en.json": ci,
+	"./es.json": ui,
+	"./fr.json": fi,
+	"./it.json": mi,
+	"./nl.json": gi,
+	"./pl.json": vi,
+	"./pt-BR.json": bi,
+	"./pt.json": Si,
+	"./sv.json": wi,
+	"./zh-Hans.json": Ei
+})).map(([e, t]) => [e.slice(2, -5), t.default])), Ni = li, Pi = Object.fromEntries(Object.keys(Mi).map((e) => [e.toLowerCase(), e])), Fi = "pseudo", Ii = {
 	a: "á",
 	e: "é",
 	i: "í",
@@ -13548,35 +13439,36 @@ var Di = Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
 	c: "ç",
 	n: "ñ"
 };
-function Mi(e) {
+function Li(e) {
 	return e.replace(/[A-Za-zÄÖÜäöü]/g, (e) => {
-		let t = ji[e] ?? e;
+		let t = Ii[e] ?? e;
 		return /[aeiouAEIOUäöüÄÖÜ]/.test(e) ? t + e.toLowerCase() : t;
 	});
 }
-function Ni(e) {
+function Ri(e) {
 	if (!e) return "en";
 	let t = e.toLowerCase();
-	return t === "pseudo" || t === "xx" ? Ai : ki[t] || (t.startsWith("zh") ? ki["zh-hans"] ?? "en" : ki[t.split("-")[0] ?? "en"] ?? "en");
+	return t === "pseudo" || t === "xx" ? Fi : Pi[t] || (t.startsWith("zh") ? Pi["zh-hans"] ?? "en" : Pi[t.split("-")[0] ?? "en"] ?? "en");
 }
-function Pi(e) {
-	let t = Ni(e), n = t === "pseudo" ? Oi : Di[t] ?? Oi, r = t === "pseudo" ? "en" : t === "pt" ? "pt-PT" : t, i = t === "pseudo" ? Mi : void 0;
+function zi(e) {
+	let t = Ri(e), n = t === "pseudo" ? Ni : Mi[t] ?? Ni, r = t === "pseudo" ? "en" : t === "pt" ? "pt-PT" : t, i = t === "pseudo" ? Li : void 0;
 	return (e, t = {}) => {
-		let a = n[e] ?? Oi[e];
-		return a === void 0 ? e : Ei(a, t, r, i);
+		let a = n[e] ?? Ni[e];
+		return a === void 0 ? e : ji(a, t, r, i);
 	};
 }
 // src/nav.ts
-function Fi(e, t = {}) {
-	t.replace ? history.replaceState(history.state, "", e) : history.pushState(history.state, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: t.replace ?? !1 } }));
+function Bi(e, t = {}) {
+	let n = history.state ? { ...history.state } : null;
+	n && delete n.dsSheet, t.replace ? history.replaceState(n, "", e) : history.pushState(n, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: t.replace ?? !1 } }));
 }
-function Ii(e) {
+function Vi(e) {
 	e.dispatchEvent(new CustomEvent("hass-toggle-menu", {
 		bubbles: !0,
 		composed: !0
 	}));
 }
-function Li(e) {
+function Hi(e) {
 	let [t, n] = e.split("/").filter(Boolean).map(decodeURIComponent);
 	switch (t) {
 		case "groups": return { view: "groups" };
@@ -13593,7 +13485,7 @@ function Li(e) {
 		default: return { view: "overview" };
 	}
 }
-function Ri(e, t) {
+function Ui(e, t) {
 	let n = e.replace(/\/$/, "");
 	switch (t.view) {
 		case "overview": return n;
@@ -13603,11 +13495,11 @@ function Ri(e, t) {
 	}
 }
 // src/api.ts
-var zi = class extends Error {
+var Wi = class extends Error {
 	constructor(e, t) {
 		super(t), this.code = e;
 	}
-}, Bi = class {
+}, Gi = class {
 	constructor(e) {
 		this.hass = e, this.state = () => this.call("state"), this.search = (e, t = 50) => this.call("device/search", {
 			query: e,
@@ -13666,7 +13558,7 @@ var zi = class extends Error {
 		}), this.seasonStart = (e, t) => this.call("season/start", {
 			occasion: e,
 			group_ids: t
-		}), this.commandSwitch = (e) => this.call("command/switch", e), this.commandTemporary = (e) => this.call("command/temporary", e), this.commandPause = (e) => this.call("command/pause", e), this.commandClear = (e) => this.call("command/clear_override", e), this.commandAutomation = (e, t, n) => this.call("command/automation", {
+		}), this.commandSwitch = (e) => this.call("command/switch", e), this.commandTemporary = (e) => this.call("command/temporary", e), this.commandClear = (e) => this.call("command/clear_override", e), this.commandAutomation = (e, t, n) => this.call("command/automation", {
 			group_id: e,
 			enabled: t,
 			...n ? { subgroup_id: n } : {}
@@ -13687,7 +13579,7 @@ var zi = class extends Error {
 			});
 		} catch (e) {
 			let t = e;
-			throw new zi(t.code ?? "error", t.message ?? String(e));
+			throw new Wi(t.code ?? "error", t.message ?? String(e));
 		}
 	}
 	subscribe(e) {
@@ -13695,7 +13587,7 @@ var zi = class extends Error {
 	}
 };
 // src/store.ts
-function Vi(e, t) {
+function Ki(e, t) {
 	if (t.type === "snapshot") return t.state;
 	if (t.type === "closed" || !e) return e;
 	let { groups: n, removed_groups: r, ...i } = t;
@@ -13711,9 +13603,9 @@ function Vi(e, t) {
 	for (let e of r ?? []) delete a.groups[e];
 	return a;
 }
-var Hi = class {
+var qi = class {
 	constructor(e) {
-		this.state = null, this.status = "loading", this.error = "", this.unsub = null, this.generation = 0, this.listeners = /* @__PURE__ */ new Set(), this.api = new Bi(e);
+		this.state = null, this.status = "loading", this.error = "", this.unsub = null, this.generation = 0, this.listeners = /* @__PURE__ */ new Set(), this.api = new Gi(e);
 	}
 	onChange(e) {
 		return this.listeners.add(e), () => this.listeners.delete(e);
@@ -13729,7 +13621,7 @@ var Hi = class {
 		this.disconnect(!1);
 		try {
 			let t = await this.api.subscribe((t) => {
-				e === this.generation && (t.type === "closed" ? this.connect() : (this.state = Vi(this.state, t), this.status = "ready", this.emit()));
+				e === this.generation && (t.type === "closed" ? this.connect() : (this.state = Ki(this.state, t), this.status = "ready", this.emit()));
 			});
 			e === this.generation ? this.unsub = t : t();
 		} catch (t) {
@@ -13740,7 +13632,7 @@ var Hi = class {
 	disconnect(e = !0) {
 		e && this.generation++, this.unsub?.(), this.unsub = null;
 	}
-}, Ui = "decor-scheduler-panel", $ = class extends w {
+}, Ji = "decor-scheduler-panel", $ = class extends S {
 	constructor(...e) {
 		super(...e), this.narrow = !1, this.route = {
 			prefix: "/decor-scheduler",
@@ -13748,13 +13640,13 @@ var Hi = class {
 		}, this.wide = !1, this.version = 0, this.toasts = [], this.tourOpen = !1, this.deviceTarget = null, this.demo = !1, this.clock = Date.now(), this.clocked = null, this.dirty = !1, this.toastId = 0, this.wasConnected = !0, this.tourChecked = !1, this.beforeUnload = (e) => {
 			this.dirty && e.preventDefault();
 		}, this.onPop = () => {
-			if (!(this.dirty || this.kept) || history.state?.dsSheet) return;
+			if (!(this.dirty || this.kept)) return;
 			let e = location.pathname, t = this.pendingEditorPath || this.kept?.path || "";
-			t && e !== t && (history.pushState(history.state, "", t), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } })), this.dialogs?.openDiscard(() => this.leave(() => Fi(e))));
+			t && e !== t && (Bi(t), this.dialogs?.openDiscard(() => this.leave(() => Bi(e))));
 		}, this.pendingEditorPath = "", this.kept = null, this.leaving = !1, this.lastEditorPath = "";
 	}
 	static {
-		this.styles = [j, c`
+		this.styles = [k, c`
       :host {
         display: block;
         /* ha-panel-custom has auto height and pads the panel by the safe area (status and gesture bar, e.g. in the
@@ -13991,7 +13883,7 @@ var Hi = class {
 	}
 	willUpdate(e) {
 		if (e.has("hass") && this.hass?.user?.is_admin) {
-			if (!this.store) this.store = new Hi(this.hass), this.unsubStore = this.store.onChange(() => this.version += 1), this.store.connect();
+			if (!this.store) this.store = new qi(this.hass), this.unsubStore = this.store.onChange(() => this.version += 1), this.store.connect();
 			else {
 				this.store.setHass(this.hass);
 				let e = this.hass.connected !== !1;
@@ -14009,13 +13901,13 @@ var Hi = class {
 	fmt() {
 		let e = this.hass.locale?.time_format;
 		return {
-			lang: Ni(this.hass.language),
+			lang: Ri(this.hass.language),
 			tz: this.hass.config?.time_zone,
 			hour12: e === "12" || e !== "24" && void 0
 		};
 	}
 	currentRoute() {
-		return Li(this.route.path);
+		return Hi(this.route.path);
 	}
 	withClock(e) {
 		let t = Math.floor(this.clock / 6e4);
@@ -14034,11 +13926,11 @@ var Hi = class {
 	makeCtx() {
 		let e = this.store;
 		if (!e?.state) return null;
-		let t = this.fmt(), n = Pi(this.hass.language), r = this.withClock(e.state), i = this.demo ? $r(r, r.now) : r, a = this.demo ? Wi(e, () => this.toast(n("tour.demo_note"))) : e.api;
+		let t = this.fmt(), n = zi(this.hass.language), r = this.withClock(e.state), i = this.demo ? ii(r, r.now) : r, a = this.demo ? Yi(e, () => this.toast(n("tour.demo_note"))) : e.api;
 		return {
 			t: n,
 			fmt: t,
-			today: I(i.now, t),
+			today: P(i.now, t),
 			hass: this.hass,
 			api: a,
 			state: i,
@@ -14092,7 +13984,7 @@ var Hi = class {
 		this.deviceTarget = null, this.currentRoute().view === "device" && this.go({ view: "search" }, { replace: !0 });
 	}
 	go(e, t = {}) {
-		let n = () => Fi(Ri(this.route.prefix || "/decor-scheduler", e), t);
+		let n = () => Bi(Ui(this.route.prefix || "/decor-scheduler", e), t);
 		this.dirty && this.currentRoute().view === "group" ? this.dialogs?.openDiscard(() => this.leave(n)) : n();
 	}
 	updated() {
@@ -14128,83 +14020,83 @@ var Hi = class {
 		];
 	}
 	render() {
-		if (!this.hass) return x;
-		let e = Pi(this.hass.language), t = this.store;
-		if (!this.hass.user?.is_admin) return y`<div class="center"><h2>${e("panel.admin_only")}</h2></div>`;
-		if (!t || t.status === "loading") return y`<div class="center"><p class="muted">${e("common.loading")}</p></div>`;
-		if (t.status === "error" || !t.state) return y`<div class="center"><h2>${e("panel.error")}</h2><p class="muted wrap">${t.error}</p><button class="btn primary" @click=${() => void t.connect()}>${e("panel.retry")}</button></div>`;
+		if (!this.hass) return b;
+		let e = zi(this.hass.language), t = this.store;
+		if (!this.hass.user?.is_admin) return v`<div class="center"><h2>${e("panel.admin_only")}</h2></div>`;
+		if (!t || t.status === "loading") return v`<div class="center"><p class="muted">${e("common.loading")}</p></div>`;
+		if (t.status === "error" || !t.state) return v`<div class="center"><h2>${e("panel.error")}</h2><p class="muted wrap">${t.error}</p><button class="btn primary" @click=${() => void t.connect()}>${e("panel.retry")}</button></div>`;
 		let n = this.makeCtx();
-		if (!n) return x;
+		if (!n) return b;
 		let r = this.currentRoute(), i = r.view === "group" ? "groups" : r.view === "device" ? "search" : r.view, a = n.state.master;
-		return y`<div class="shell" lang=${Ni(this.hass.language) === "pseudo" ? "en" : Ni(this.hass.language)}>
-      ${this.demo ? y`<div class="demo">${e("tour.demo_banner")}</div>` : x}
+		return v`<div class="shell" lang=${Ri(this.hass.language) === "pseudo" ? "en" : Ri(this.hass.language)}>
+      ${this.demo ? v`<div class="demo">${e("tour.demo_banner")}</div>` : b}
       <header class="top">
-        ${this.wide ? x : y`<button class="icon-btn" aria-label=${e("panel.menu")} @click=${(e) => Ii(e.currentTarget)}>${A("menu")}</button>`}
+        ${this.wide ? b : v`<button class="icon-btn" aria-label=${e("panel.menu")} @click=${(e) => Vi(e.currentTarget)}>${O("menu")}</button>`}
         <span class="title">${e("panel.title")}</span>
         <nav class="tabs" aria-label=${e("panel.title")}>
-          ${this.tabs().map((t) => y`<button aria-current=${i === t.view ? "page" : "false"} data-tour=${`nav-${t.view}`} @click=${() => this.go({ view: t.view })}>${e(t.key)}</button>`)}
+          ${this.tabs().map((t) => v`<button aria-current=${i === t.view ? "page" : "false"} data-tour=${`nav-${t.view}`} @click=${() => this.go({ view: t.view })}>${e(t.key)}</button>`)}
         </nav>
         <span class="grow" style="flex:1 1 auto"></span>
         <span class="sun">${this.sunText(e)}</span>
-        <span class="searchfield"><button @click=${() => this.go({ view: "search" })}>${A("search", !0)}${e("search.short")}</button></span>
+        <span class="searchfield"><button @click=${() => this.go({ view: "search" })}>${O("search", !0)}${e("search.short")}</button></span>
         <button class="chip ${a ? "" : "paused"}" data-tour="master" @click=${() => n.openSheet("master")} aria-label=${e("master.title")}>
-          ${a ? y`<i></i><span class="chiptext">${e("master.running")}</span>` : y`${A("pause", !0)}<span class="chiptext">${e("master.paused")}</span>`}
+          ${a ? v`<i></i><span class="chiptext">${e("master.running")}</span>` : v`${O("pause", !0)}<span class="chiptext">${e("master.paused")}</span>`}
         </button>
-        <button class="icon-btn" data-tour="help" data-action="help" aria-label=${e("settings.tour")} @click=${() => this.tourOpen = !0}>${A("help")}</button>
-        <button class="icon-btn" data-action="settings" data-tour="settings" aria-label=${e("settings.title")} @click=${() => n.openSheet("settings")}>${A("more")}</button>
+        <button class="icon-btn" data-tour="help" data-action="help" aria-label=${e("settings.tour")} @click=${() => this.tourOpen = !0}>${O("help")}</button>
+        <button class="icon-btn" data-action="settings" data-tour="settings" aria-label=${e("settings.title")} @click=${() => n.openSheet("settings")}>${O("more")}</button>
       </header>
       <main>${this.view(n, r)}</main>
       <nav class="bottom" aria-label=${e("panel.title")}>
-        ${this.tabs().map((t) => y`<button aria-current=${i === t.view ? "page" : "false"} data-tour=${`nav-${t.view}`} @click=${() => this.go({ view: t.view })}>
-            <span class="pillbg">${A(t.icon)}</span><span>${e(t.key)}</span>
+        ${this.tabs().map((t) => v`<button aria-current=${i === t.view ? "page" : "false"} data-tour=${`nav-${t.view}`} @click=${() => this.go({ view: t.view })}>
+            <span class="pillbg">${O(t.icon)}</span><span>${e(t.key)}</span>
           </button>`)}
       </nav>
     </div>
     <ds-dialogs .ctx=${n}></ds-dialogs>
     <ds-device-sheet .ctx=${n} .target=${this.deviceTarget} @device-closed=${() => this.closeDevice()}></ds-device-sheet>
-    ${this.tourOpen ? y`<ds-tour
+    ${this.tourOpen ? v`<ds-tour
           .ctx=${n}
           .host=${this}
           .goTo=${(e) => this.tourGo(n, e)}
           .onFinish=${() => this.endTour()}
-        ></ds-tour>` : x}
-    <div class="toasts" role="status" aria-live="polite">${this.toasts.map((e) => y`<div class="toast ${e.kind}">${e.text}</div>`)}</div>`;
+        ></ds-tour>` : b}
+    <div class="toasts" role="status" aria-live="polite">${this.toasts.map((e) => v`<div class="toast ${e.kind}">${e.text}</div>`)}</div>`;
 	}
 	view(e, t) {
 		switch (t.view) {
-			case "groups": return y`<ds-groups .ctx=${e} ?wide=${this.wide}></ds-groups>`;
-			case "search": return y`<ds-search .ctx=${e}></ds-search>`;
-			case "history": return y`<ds-history .ctx=${e}></ds-history>`;
-			case "group": return y`<ds-group-editor .ctx=${e}></ds-group-editor>`;
+			case "groups": return v`<ds-groups .ctx=${e} ?wide=${this.wide}></ds-groups>`;
+			case "search": return v`<ds-search .ctx=${e}></ds-search>`;
+			case "history": return v`<ds-history .ctx=${e}></ds-history>`;
+			case "group": return v`<ds-group-editor .ctx=${e}></ds-group-editor>`;
 			case "device": return queueMicrotask(() => {
 				t.id && !this.deviceTarget && (this.deviceTarget = { entityId: t.id });
-			}), y`<ds-search .ctx=${e}></ds-search>`;
-			default: return y`<ds-overview .ctx=${e}></ds-overview>`;
+			}), v`<ds-search .ctx=${e}></ds-search>`;
+			default: return v`<ds-overview .ctx=${e}></ds-overview>`;
 		}
 	}
 	sunText(e) {
 		let t = this.hass.states["sun.sun"], n = this.fmt(), r = t?.attributes?.next_rising, i = t?.attributes?.next_setting;
-		return !r || !i ? "" : y`<span title=${e("edge.sunrise")}>☀ ↑ ${F(r, n)}</span>
-      <span title=${e("edge.sunset")}>☀ ↓ ${F(i, n)}</span>`;
+		return !r || !i ? "" : v`<span title=${e("edge.sunrise")}>☀ ↑ ${M(r, n)}</span>
+      <span title=${e("edge.sunset")}>☀ ↓ ${M(i, n)}</span>`;
 	}
 	tourGo(e, t) {
 		let n = this.store?.state;
 		n && Object.keys(n.groups).length !== 0 || this.demo || (this.demo = !0);
-		let r = ei(t, this.demo, n);
-		Fi(Ri(this.route.prefix || "/decor-scheduler", r));
+		let r = ai(t, this.demo, n);
+		Bi(Ui(this.route.prefix || "/decor-scheduler", r));
 	}
 	endTour() {
-		this.tourOpen = !1, this.demo && (this.demo = !1, Fi(Ri(this.route.prefix || "/decor-scheduler", { view: "overview" })));
+		this.tourOpen = !1, this.demo && (this.demo = !1, Bi(Ui(this.route.prefix || "/decor-scheduler", { view: "overview" })));
 	}
 };
-O([E({ attribute: !1 })], $.prototype, "hass", void 0), O([E({
+E([w({ attribute: !1 })], $.prototype, "hass", void 0), E([w({
 	type: Boolean,
 	reflect: !0
-})], $.prototype, "narrow", void 0), O([E({ attribute: !1 })], $.prototype, "route", void 0), O([E({ attribute: !1 })], $.prototype, "panel", void 0), O([E({
+})], $.prototype, "narrow", void 0), E([w({ attribute: !1 })], $.prototype, "route", void 0), E([w({ attribute: !1 })], $.prototype, "panel", void 0), E([w({
 	type: Boolean,
 	reflect: !0
-})], $.prototype, "wide", void 0), O([D()], $.prototype, "version", void 0), O([D()], $.prototype, "toasts", void 0), O([D()], $.prototype, "tourOpen", void 0), O([D()], $.prototype, "deviceTarget", void 0), O([D()], $.prototype, "demo", void 0), O([D()], $.prototype, "clock", void 0), O([qe("ds-dialogs")], $.prototype, "dialogs", void 0), $ = O([T(Ui)], $);
-function Wi(e, t) {
+})], $.prototype, "wide", void 0), E([T()], $.prototype, "version", void 0), E([T()], $.prototype, "toasts", void 0), E([T()], $.prototype, "tourOpen", void 0), E([T()], $.prototype, "deviceTarget", void 0), E([T()], $.prototype, "demo", void 0), E([T()], $.prototype, "clock", void 0), E([Ye("ds-dialogs")], $.prototype, "dialogs", void 0), $ = E([C(Ji)], $);
+function Yi(e, t) {
 	return new Proxy(e.api, { get(e, n, r) {
 		let i = Reflect.get(e, n, r);
 		return typeof i == "function" ? n === "tour" || n === "setHass" ? i.bind(e) : async () => {
