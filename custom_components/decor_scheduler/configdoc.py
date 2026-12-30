@@ -60,6 +60,7 @@ DOC_SUBGROUP_SCHEMA = pb.Schema(
         pb.Optional("early_end", default={}): {str: EARLY_END_SCHEMA},
         pb.Optional("presence", default="inherit"): pb.In(["inherit", "own", "none"]),
         pb.Optional("presence_config", default=None): pb.Any(None, PRESENCE_SCHEMA),
+        pb.Optional("rules_enabled"): bool,  # fehlt = true
     }
 )
 

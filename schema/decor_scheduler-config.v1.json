@@ -1229,6 +1229,11 @@
                       "type": "null"
                     }
                   ]
+                },
+                "rules_enabled": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "false: the rules of this subgroup (windows, early end, presence) are kept but ignored, its devices follow the main group. Omitted when true."
                 }
               }
             },

@@ -16,12 +16,12 @@ export function occasionHead(t: Translate, occasion: string, count: number, acti
   </div>`;
 }
 
-/** Großer Schalter am rechten Rand einer Gruppe (Übersicht: von Hand, Gruppen: Automatik), Zustand darunter. */
+/** Großer Schalter am rechten Rand einer Gruppe (Übersicht: von Hand, Gruppen: Automatik), Zustand und Zweck darunter. */
 export function groupSwitch(p: {
   kind: "manual" | "automation";
   label: string;
-  text: string;
-  state: string;
+  /** Beschriftung unter dem Schalter. */
+  text: unknown;
   on: boolean;
   disabled?: boolean;
   change: (input: HTMLInputElement) => void;
@@ -29,6 +29,6 @@ export function groupSwitch(p: {
   return html`<label class="group-switch" data-tour=${p.kind}>
     <span class="switch"><input type="checkbox" role="switch" .checked=${live(p.on)} ?disabled=${p.disabled ?? false} aria-label=${p.label}
       @change=${(e: Event) => p.change(e.target as HTMLInputElement)} /></span>
-    <span>${p.text} <b>${p.state}</b></span>
+    <span class="wrap">${p.text}</span>
   </label>`;
 }

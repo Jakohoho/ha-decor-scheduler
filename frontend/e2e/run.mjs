@@ -104,6 +104,14 @@ const openSheet = async (p, view, id) => {
   await sheet.locator("dialog[open]").waitFor();
   return sheet;
 };
+/** Untergruppe im Editor aufklappen (öffnet bei Bedarf den Block). */
+const openSub = async (p, id) => {
+  const block = p.locator('ds-group-editor details[data-block="subgroups"]');
+  if (!(await block.evaluate((el) => el.open))) await block.locator("summary").first().click();
+  const sub = p.locator(`ds-group-editor details[data-subgroup="${id}"]`);
+  if (!(await sub.evaluate((el) => el.open))) await sub.locator("summary").first().click();
+  return sub;
+};
 /** Ändert eine Gruppe im Mock und schickt sie wie das Backend an das Panel. */
 const patchGroup = async (p, id, patch) => {
   await p.evaluate(([gid, x]) => {
@@ -250,7 +258,7 @@ async function functional() {
   await guard("2e. Speicherleiste im Editor verdeckt am Ende nichts", async () => {
     const p = await newPage(390, 800);
     await open(p, { route: "/group/stube" });
-    await openBlock(p, "subgroups");
+    await openSub(p, "balkon");
     await p.locator('ds-group-editor [data-subgroup="balkon"] select[data-early="abend"]').selectOption("at");
     await p.locator("ds-group-editor .savebar").waitFor();
     const m = await p.evaluate(() => {
@@ -657,7 +665,7 @@ async function functional() {
     await page.evaluate((u) => { for (const m of window.__mock.state.groups.stube.members) m.temporary = m.subgroup_id ? { state: true, until: u, user_id: null, restore: false } : null; }, until);
     await patchGroup(page, "stube", { automation: { enabled: true, paused_until: null, subgroups: { balkon: false }, hold: null } });
     const temp = card(page).locator('[data-control="temporary"]');
-    check(/^1 device: On – temporarily until/.test(await temp.innerText()) && !(await temp.locator("button").count()), "Pausierte Untergruppe: Hinweis ohne „Zurück zur Automatik“", await temp.innerText());
+    check(/^Balkon: On – temporarily until/.test(await temp.innerText()) && !(await temp.locator("button").count()), "Pausierte Untergruppe: Hinweis ohne „Zurück zur Automatik“", await temp.innerText());
     await page.context().close();
   });
   await guard("15ac. Geräte-Blatt: Gruppe verschwindet, während „Vorübergehend“ offen ist", async () => {
@@ -752,32 +760,236 @@ async function functional() {
     check(duplicate?.group_id === "stube" && duplicate?.name?.includes("Weihnachten Stube"), "Editor dupliziert die Gruppe und öffnet die Kopie");
     await page.context().close();
   });
-  await guard("16. Schalten je Untergruppe (an/aus/vorübergehend)", async () => {
-  page = await newPage();
-  await open(page, { route: "/group/stube" });
-  await page.locator('ds-group-editor details[data-block="subgroups"] summary').click();
-  const auto = page.locator('ds-group-editor [data-subgroup="balkon"] .switch input');
-  const shape = await auto.boundingBox();
-  check(Math.round(shape.width) === 52 && Math.round(shape.height) === 32, "Automatikschalter der Untergruppe hat die Form eines Schalters", JSON.stringify(shape));
-  await auto.click();
-  await page.waitForTimeout(150);
-  const sub = await calls(page, "command/automation");
-  check(sub.length === 1 && sub[0].subgroup_id === "balkon" && sub[0].enabled === false && !(await auto.isChecked()), "Automatik der Untergruppe → command/automation mit subgroup_id", JSON.stringify(sub[0]));
-  const box = 'ds-group-editor [data-subgroup-switch="balkon"]';
-  await page.locator(`${box} [data-action="sub-off"]`).click();
-  await page.waitForTimeout(200);
-  const sw = await calls(page, "command/switch");
-  check(sw.length === 1 && sw[0].subgroup_id === "balkon" && sw[0].state === false && !sw[0].member_ids, "Untergruppe aus → command/switch mit subgroup_id", JSON.stringify(sw[0]));
-  await page.locator(`${box} [data-action="sub-temporary"]`).click();
-  const sheet = "ds-group-editor ds-timed-sheet ds-sheet[open]";
-  await page.waitForSelector(`${sheet} dialog[open]`);
-  await page.locator(`${sheet} .btn.chip`).filter({ hasText: /^30\smin$/ }).click();
-  await page.locator(`${sheet} [data-timed-confirm]`).click();
-  await page.waitForTimeout(400);
-  const tmp = await calls(page, "command/temporary");
-  check(tmp.length === 1 && tmp[0].subgroup_id === "balkon" && tmp[0].duration_s === 1800, "Untergruppe vorübergehend → command/temporary mit subgroup_id", JSON.stringify(tmp[0]));
-  check(!(await page.locator("ds-group-editor .savebar").count()), "Schalten ändert den Entwurf nicht");
-  await page.context().close();
+  await guard("16. Übersicht: Geräte nach Untergruppen, Untergruppe als Ganzes schalten", async () => {
+    page = await newPage();
+    await open(page);
+    check(/^On now\s+switch by hand$/.test((await card(page).locator(".group-switch").innerText()).trim()), "Schalter sagt, was gilt und wozu er da ist", await card(page).locator(".group-switch").innerText());
+    await card(page).locator("ds-group-head button.head").click();
+    const order = await card(page).locator(".parts [data-device], .parts [data-part]").evaluateAll((els) => els.map((e) => e.dataset.part ?? e.dataset.device));
+    check(order.join() === "light.fenster,light.baum,light.kette,balkon,light.balkon", "Erst Geräte ohne Untergruppe, darunter die Untergruppe mit ihren Geräten", order.join());
+    const part = card(page).locator('[data-part="balkon"]');
+    const sw = part.locator(".part-head").getByRole("switch", { name: "Switch Balkon on or off by hand" });
+    const was = await sw.isChecked();
+    const sheet = page.locator("ds-overview ds-timed-sheet ds-sheet[open]");
+    await sw.click();
+    await sheet.locator("dialog[open]").waitFor();
+    check(/Temporarily: Balkon/.test(await sheetText(page, "ds-overview ds-timed-sheet ds-sheet[open]")) && (await calls(page, "command/temporary")).length === 0, "Fragt wie bei der Gruppe nach der Endzeit, mit dem Namen der Untergruppe");
+    await sheet.locator(".btn.chip").filter({ hasText: /^30\smin$/ }).click();
+    await sheet.locator("[data-timed-confirm]").click();
+    await sheet.waitFor({ state: "detached" });
+    const tmp = await calls(page, "command/temporary");
+    check(tmp.length === 1 && tmp[0].group_id === "stube" && tmp[0].subgroup_id === "balkon" && tmp[0].state === !was && tmp[0].duration_s === 1800, "→ command/temporary mit subgroup_id", JSON.stringify(tmp[0]));
+    await page.waitForTimeout(200);
+    check((await sw.isChecked()) === !was && (await manualSwitch(page).isChecked()), "Nur die Untergruppe folgt, der Schalter der Gruppe zeigt weiter an");
+    const notes = card(page).locator("details.notes");
+    check(!(await notes.count()) || !/balkon/.test(await notes.evaluate((el) => window.__deepText(el))), "Die Geräte der Untergruppe stehen nicht noch einmal bei den Hinweisen");
+    const note = card(page).locator('[data-control="temporary"]');
+    check(/^Balkon temporarily (on|off): automation overridden until/.test(await note.innerText()), "Hinweis nennt die Untergruppe", await note.innerText());
+    await note.locator('[data-action="clear"]').click();
+    await note.waitFor({ state: "detached" });
+
+    // Automatik der Untergruppe aus: Hinweis und direkt schalten, Hauptgruppe fragt weiterhin
+    await patchGroup(page, "stube", { automation: { enabled: true, paused_until: null, subgroups: { balkon: false }, hold: null } });
+    check(/Automation of the subgroup off/.test(await part.locator('[data-control="hold"]').innerText()), "Hinweis an der Untergruppe ohne Automatik");
+    const now = await sw.isChecked();
+    await sw.click();
+    await page.waitForTimeout(200);
+    const direct = await calls(page, "command/switch");
+    check(direct.length === 1 && direct[0].subgroup_id === "balkon" && direct[0].state === !now && !(await sheet.count()), "Ohne Automatik schaltet die Untergruppe direkt", JSON.stringify(direct[0]));
+    await manualSwitch(page).click();
+    await sheet.locator("dialog[open]").waitFor();
+    check(true, "Die Gruppe fragt weiterhin nach der Endzeit");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    await patchGroup(page, "stube", { automation: { enabled: false, paused_until: null, subgroups: { balkon: false }, hold: "paused" } });
+    check(!(await part.locator('[data-control="hold"]').count()) && (await card(page).locator('[data-control="hold"]').count()) === 1, "Ist die ganze Gruppe angehalten, steht der Grund nur einmal da");
+    await page.context().close();
+  });
+  await guard("16aa. Untergruppe: Zuordnung ändert sich währenddessen, Handbetrieb gemeinsam beenden", async () => {
+    page = await newPage();
+    await open(page);
+    await card(page).locator("ds-group-head button.head").click();
+    const part = card(page).locator('[data-part="balkon"]');
+    const sheet = page.locator("ds-overview ds-timed-sheet ds-sheet[open]");
+    await part.locator(".part-head").getByRole("switch").click();
+    await sheet.locator("dialog[open]").waitFor();
+    await page.evaluate(() => { for (const m of window.__mock.state.groups.stube.members) m.subgroup_id = m.entity_id === "light.fenster" ? "balkon" : null; });
+    await patchGroup(page, "stube", {});
+    await sheet.waitFor({ state: "detached" });
+    check((await calls(page, "command/temporary")).length === 0, "Andere Geräte in der Untergruppe: Dialog schließt, nichts wird geschaltet");
+    check(!(await part.locator('[data-action="part-clear"]').count()), "Ohne Handbetrieb kein Knopf");
+    await page.evaluate(() => { const m = window.__mock.state.groups.stube.members.find((x) => x.subgroup_id === "balkon"); m.override = { state: true, since: new Date().toISOString(), until: null, source: "user", user_id: null }; });
+    await patchGroup(page, "stube", {});
+    await part.locator('[data-action="part-clear"]').click();
+    await page.waitForTimeout(150);
+    const clear = await calls(page, "command/clear_override");
+    check(clear.length === 1 && clear[0].subgroup_id === "balkon" && !clear[0].member_ids && !(await part.locator('[data-action="part-clear"]').count()), "Untergruppe gemeinsam zurück zur Automatik", JSON.stringify(clear[0]));
+    await page.context().close();
+  });
+  await guard("16b. Editor: Untergruppen einklappbar, zwei klar getrennte Schalter, Geräte zuordnen", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube" });
+    await page.locator('ds-group-editor details[data-block="subgroups"] > summary').click();
+    const sub = page.locator('ds-group-editor details[data-subgroup="balkon"]');
+    check(!(await sub.evaluate((el) => el.open)) && !(await sub.locator("input").first().isVisible()), "Untergruppen sind zunächst eingeklappt");
+    check(/Balkon\s+1 device · Ends early/.test(await sub.locator("summary").innerText()), "Kopfzeile fasst Geräte und Regeln zusammen", await sub.locator("summary").innerText());
+    await openSub(page, "balkon");
+    check(!(await sub.locator('[data-action="sub-on"], [data-action="sub-off"], [data-action="sub-temporary"]').count()) && !(await page.locator("ds-group-editor ds-timed-sheet").count()), "Schalten gibt es hier nicht mehr");
+    const rules = sub.locator('[data-switch="rules"]');
+    const auto = sub.locator('[data-switch="automation"]');
+    for (const x of [rules, auto]) { const b = await x.boundingBox(); check(Math.round(b.width) === 52 && Math.round(b.height) === 32, "Schalter hat die richtige Form", JSON.stringify(b)); }
+    const text = await sub.innerText();
+    check(/Apply its own rules\s+Off: this subgroup's own rules.*switch exactly like the main group/.test(text) && /Switch devices on and off automatically\s+Off: the automation no longer switches any device/.test(text), "Beide Schalter sind beschrieben");
+
+    // Automatik: sofort, ohne Entwurf
+    await auto.click();
+    await page.waitForTimeout(150);
+    const cmd = await calls(page, "command/automation");
+    check(cmd.length === 1 && cmd[0].subgroup_id === "balkon" && cmd[0].enabled === false && !(await auto.isChecked()) && !(await page.locator("ds-group-editor .savebar").count()), "Automatik der Geräte → command/automation, wirkt sofort", JSON.stringify(cmd[0]));
+    check(/Automation off/.test(await sub.locator("summary").innerText()), "Kopfzeile zeigt „Automatik aus“");
+    await auto.click();
+
+    // Regeln: Teil des Entwurfs, gespeichert mit rules_enabled
+    await rules.click();
+    await page.waitForSelector("ds-group-editor .savebar");
+    check(/Rules ignored/.test(await sub.locator("summary").innerText()) && (await calls(page, "command/automation")).length === 2, "Kopfzeile zeigt „Regeln ignoriert“, kein Sofortbefehl");
+    await rules.click();
+    await page.waitForTimeout(100);
+    check(!(await page.locator("ds-group-editor .savebar").count()), "Zurückgeschaltet ist nichts mehr zu speichern");
+    await rules.click();
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await page.waitForTimeout(300);
+    const upd = await calls(page, "group/update");
+    const saved = upd[0]?.group.subgroups.find((x) => x.id === "balkon");
+    check(upd.length === 1 && saved.rules_enabled === false && saved.early_end.abend?.minutes === 120, "Speichern: Regeln ruhen, bleiben aber erhalten", JSON.stringify(saved));
+    check(await sub.evaluate((el) => el.open), "Untergruppe bleibt nach dem Speichern aufgeklappt");
+
+    // Neue Untergruppe: offen, mit Hinweis zum Zuordnen; Automatik erst nach dem Speichern
+    await page.getByRole("button", { name: "Subgroup", exact: true }).click();
+    const fresh = page.locator("ds-group-editor details.sub").last();
+    check((await fresh.evaluate((el) => el.open)) && /Assign them above under/.test(await fresh.locator("[data-assign-hint]").innerText()), "Neue Untergruppe ist offen und erklärt das Zuordnen");
+    check((await fresh.locator('[data-switch="automation"]').isDisabled()) && /Available once the subgroup is saved/.test(await fresh.innerText()), "Automatik erst nach dem Speichern schaltbar, mit Grund");
+    await fresh.locator('[data-action="sub-assign"]').click();
+    await page.waitForTimeout(200);
+    const devices = page.locator('ds-group-editor details[data-block="devices"]');
+    const box = await devices.boundingBox();
+    check((await devices.evaluate((el) => el.open)) && box.y >= 0 && box.y < 400, "„Geräte zuordnen“ öffnet die Geräte und springt hin", JSON.stringify(box));
+    await page.context().close();
+  });
+  await guard("16bb. Editor: Sofort-Schalter nur bei gespeicherter Zuordnung", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube" });
+    const sub = await openSub(page, "balkon");
+    const auto = sub.locator('[data-switch="automation"]');
+    check(await auto.isEnabled(), "Gespeicherte Zuordnung: schaltbar");
+    await openBlock(page, "devices");
+    await page.locator('ds-group-editor [data-member="m0"] select').selectOption("balkon");
+    check((await auto.isDisabled()) && /Available once the subgroup is saved/.test(await sub.innerText()), "Zuordnung geändert: erst speichern, sonst träfe er andere Geräte als angezeigt");
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await page.waitForTimeout(300);
+    check(await auto.isEnabled(), "Nach dem Speichern wieder schaltbar");
+    await page.context().close();
+  });
+  await guard("16bd. Editor: „Verwerfen“ setzt auch Auswahlfelder und die Vorlagen-Rückfrage zurück", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube" });
+    const sub = await openSub(page, "balkon");
+    const presence = sub.locator('select[aria-label="Presence of the subgroup"]');
+    const early = sub.locator('select[data-early="abend"]');
+    await openBlock(page, "devices");
+    const assign = page.locator('ds-group-editor [data-member="m0"] select');
+    await presence.selectOption("none");
+    await early.selectOption("none");
+    await assign.selectOption("balkon");
+    await openBlock(page, "when");
+    await page.locator('ds-group-editor [data-template="morning_evening"]').click();
+    await page.getByRole("button", { name: "Undo", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Discard", exact: true }).click();
+    await page.waitForTimeout(150);
+    const values = await Promise.all([presence, early, assign].map((x) => x.inputValue()));
+    check(values.join() === "inherit,before_end,", "Auswahlfelder zeigen wieder den gespeicherten Stand", values.join());
+    check(!(await page.getByRole("button", { name: "Undo", exact: true }).count()), "„Rückgängig“ der verworfenen Vorlage ist weg");
+    await page.context().close();
+  });
+  await guard("16bc. Anwesenheit: Fremde Änderung bei offener Auswahl trifft nie die falsche Quelle", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube", many: "1" });
+    await openBlock(page, "presence");
+    const block = page.locator('ds-group-editor details[data-block="presence"]');
+    const picker = page.locator("ds-group-editor ds-entity-picker ds-sheet[open]");
+    const remote = (sources) => page.evaluate((list) => {
+      const g = window.__mock.state.groups.stube;
+      g.config.presence.sources = list;
+      g.revision += 1;
+      for (const s of window.__mock.subs) if (s.active) s.cb({ type: "delta", revision: ++window.__mock.state.revision, groups: { stube: structuredClone(g) } });
+    }, sources);
+    const motion = (id) => ({ entity_id: id, kind: "motion", absent_after_min: 90 });
+    await remote([motion("binary_sensor.melder_1")]);
+    await block.locator('[data-source="binary_sensor.melder_1"] .pick').click();
+    await picker.locator("dialog[open]").waitFor();
+    await remote([motion("binary_sensor.melder_2"), motion("binary_sensor.melder_1")]);
+    await page.waitForTimeout(150);
+    check(await picker.locator('[data-entity="binary_sensor.melder_2"]').isDisabled(), "Inzwischen verwendete Entität ist gesperrt");
+    await picker.locator('[data-entity="binary_sensor.melder_3"]').click();
+    await picker.waitFor({ state: "detached" });
+    const now = await block.locator("[data-source]").evaluateAll((els) => els.map((e) => e.dataset.source));
+    check(now.join() === "binary_sensor.melder_2,binary_sensor.melder_3", "Ersetzt wird die gewählte Quelle, nicht die an ihrer alten Stelle", now.join());
+    await page.getByRole("button", { name: "Discard", exact: true }).click();
+    await block.locator('[data-source="binary_sensor.melder_1"] .pick').click();
+    await picker.locator("dialog[open]").waitFor();
+    await remote([motion("binary_sensor.melder_2")]);
+    await picker.waitFor({ state: "detached" });
+    check(!(await page.evaluate(() => history.state?.dsSheet)), "Quelle inzwischen entfernt: Auswahl schließt sauber");
+    // Untergruppe wird anderswo auf „wie die Gruppe“ gestellt: Ihre Quellen sind nicht mehr sichtbar, also auch nicht wählbar
+    const own = (presence) => page.evaluate((mode) => {
+      const g = window.__mock.state.groups.stube;
+      const sub = g.config.subgroups.find((x) => x.id === "balkon");
+      Object.assign(sub, { presence: mode, presence_config: { mode: "only_when_present", early_off_at: null, sources: [{ entity_id: "binary_sensor.melder_1", kind: "motion", absent_after_min: 90 }] } });
+      g.revision += 1;
+      for (const s of window.__mock.subs) if (s.active) s.cb({ type: "delta", revision: ++window.__mock.state.revision, groups: { stube: structuredClone(g) } });
+    }, presence);
+    await own("own");
+    const sub = await openSub(page, "balkon");
+    await sub.locator('[data-source="binary_sensor.melder_1"] .pick').click();
+    await picker.locator("dialog[open]").waitFor();
+    await own("inherit");
+    await picker.waitFor({ state: "detached" });
+    check(!(await page.locator("ds-group-editor .savebar").count()), "Eigene Anwesenheit inzwischen abgewählt: Auswahl schließt, nichts geändert");
+    await page.context().close();
+  });
+  await guard("16c. Anwesenheit: Entität über die Suche wählen", async () => {
+    page = await newPage();
+    await open(page, { route: "/group/stube", many: "1" });
+    await openBlock(page, "presence");
+    const block = page.locator('ds-group-editor details[data-block="presence"]');
+    const picker = page.locator("ds-group-editor ds-entity-picker ds-sheet[open]");
+    check((await block.locator("select").count()) === 0 && (await block.locator('[data-source="person.alex"] .pick').innerText()).includes("Alex"), "Quelle zeigt Name statt langer Auswahlliste");
+    await block.locator('[data-add-source="motion"]').click();
+    await picker.locator("dialog[open]").waitFor();
+    check((await picker.locator("li").count()) === 50 && /91 more matches/.test(await picker.innerText()), "Lange Liste ist begrenzt und sagt, wie viele fehlen", String(await picker.locator("li").count()));
+    await page.keyboard.press("Escape");
+    await picker.waitFor({ state: "detached" });
+    check((await block.locator("[data-source]").count()) === 1 && !(await page.locator("ds-group-editor .savebar").count()), "Abbrechen legt keine leere Quelle an");
+    await block.locator('[data-add-source="motion"]').click();
+    await picker.locator('input[type="search"]').fill("stube präsenz");
+    check((await picker.locator("li").count()) === 1, "Suche findet über mehrere Wörter");
+    await picker.locator('[data-entity="binary_sensor.stube_praesenz"]').evaluate((b) => { b.click(); b.click(); });
+    await picker.waitFor({ state: "detached" });
+    const added = block.locator('[data-source="binary_sensor.stube_praesenz"]');
+    check((await added.count()) === 1 && /Präsenzmelder Stube/.test(await added.innerText()), "Gewählte Entität ist als Quelle eingetragen, auch bei Doppelklick nur einmal");
+    await added.locator(".pick").click();
+    await picker.locator("dialog[open]").waitFor();
+    check(await picker.locator('[data-entity="binary_sensor.stube_praesenz"]').isDisabled(), "Schon verwendete Entität ist nicht doppelt wählbar");
+    await picker.locator('input[type="search"]').fill("gibtsnicht");
+    check(/Nothing found/.test(await picker.innerText()), "Ohne Treffer: Hinweis");
+    await picker.locator('input[type="search"]').fill("melder 077");
+    await picker.locator("li button").click();
+    await picker.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+    await page.waitForTimeout(300);
+    const src = (await calls(page, "group/update"))[0]?.group.presence.sources;
+    check(src?.length === 2 && src[1].entity_id === "binary_sensor.melder_77" && src[1].kind === "motion" && src[1].absent_after_min === 90, "Ausgetauscht und gespeichert", JSON.stringify(src));
+    await page.context().close();
   });
   await guard("17. Gerät ersetzen (Editor je Gerät, Geräte-Blatt bei fehlendem Gerät)", async () => {
   page = await newPage();
@@ -889,7 +1101,7 @@ async function functional() {
   check(done.length === 1 && done[0].member_id === "m1" && done[0].group_id === "stube" && !done[0].only_main, "Ausführung mit demselben Umfang wie die Vorschau (Fehler confirmNames behoben)", JSON.stringify(done[0]));
   check(!(await page.locator(sheet).count()) && !(await page.locator("ds-group-editor .savebar").count()), "Blatt zu, kein ungespeicherter Entwurf");
   check((await page.locator('ds-group-editor [data-member="m1"] input[type=text]').inputValue()) === "", "Name im Editor geleert");
-  await page.locator('ds-group-editor details[data-block="subgroups"] summary').click();
+  await openSub(page, "balkon");
   await page.locator('ds-group-editor [data-action="sub-names"]').click();
   await page.waitForSelector(`${sheet} dialog[open]`);
   check((await calls(page, "names/reset")).at(-1).subgroup_id === "balkon" && (await radio(2).isChecked()), "Untergruppen-Block: eigenes Zurücksetzen vorbelegt");
@@ -898,7 +1110,7 @@ async function functional() {
   await guard("20. Untergruppe: frühes Ende per Sonnenzeit ± min", async () => {
   page = await newPage();
   await open(page, { route: "/group/stube" });
-  await page.locator('ds-group-editor details[data-block="subgroups"] summary').click();
+  await openSub(page, "balkon");
   const sub = 'ds-group-editor [data-subgroup="balkon"]';
   await page.locator(`${sub} select[data-early="abend"]`).selectOption("at");
   await page.locator(`${sub} ds-edge select`).first().selectOption("sunset");
@@ -1141,10 +1353,10 @@ async function functional() {
     page = await newPage();
     await open(page, { route: "/group/stube" });
     await openBlock(page, "presence");
-    await openBlock(page, "subgroups");
+    await openSub(page, "balkon");
     const grpRadios = page.locator('ds-group-editor details[data-block="presence"] input[type="radio"]');
     await grpRadios.nth(1).check();
-    await page.locator('ds-group-editor [data-subgroup="balkon"] select').last().selectOption("own");
+    await page.locator('ds-group-editor [data-subgroup="balkon"] select[aria-label="Presence of the subgroup"]').selectOption("own");
     const subRadios = page.locator('ds-group-editor [data-subgroup="balkon"] input[type="radio"]');
     check((await grpRadios.nth(1).isChecked()) && (await subRadios.nth(1).isChecked()), "F8: Gruppe und Untergruppe bleiben beide markiert");
     await grpRadios.nth(1).focus();
@@ -1260,8 +1472,12 @@ const SCENES = [
   { id: "groups-long", params: { route: "/groups", long: "1" }, setup: async (p) => { await patchGroup(p, "flur", { occasion: "weihnachten" }); await patchGroup(p, "stube", { status: "paused", automation: { enabled: true, paused_until: new Date(Date.now() + 86400000).toISOString(), subgroups: {}, hold: "paused_until" } }); } },
   { id: "filter-sheet", params: { route: "/history" }, setup: async (p) => { await openSheet(p, "ds-history", "filter"); } },
   { id: "editor-more", params: { route: "/group/stube" }, setup: async (p) => { await editorMore(p); } },
-  { id: "editor", params: { route: "/group/stube" }, setup: async (p) => p.evaluate(() => window.__deepAll("details.block").forEach((d) => (d.open = true))) },
-  { id: "editor-long", params: { route: "/group/stube", long: "1" }, setup: async (p) => p.evaluate(() => window.__deepAll("details.block").forEach((d) => (d.open = true))) },
+  { id: "editor", params: { route: "/group/stube" }, setup: async (p) => p.evaluate(() => window.__deepAll("details.block, details.sub").forEach((d) => (d.open = true))) },
+  { id: "editor-long", params: { route: "/group/stube", long: "1" }, setup: async (p) => p.evaluate(() => window.__deepAll("details.block, details.sub").forEach((d) => (d.open = true))) },
+  { id: "editor-subgroups", params: { route: "/group/stube" }, setup: async (p) => { await openSub(p, "balkon"); await p.locator('ds-group-editor [data-switch="rules"]').click(); await p.locator('ds-group-editor details[data-block="subgroups"]').evaluate((e) => e.scrollIntoView()); } },
+  { id: "editor-subgroup-new", params: { route: "/group/stube" }, setup: async (p) => { await openBlock(p, "subgroups"); await p.locator('ds-group-editor details[data-block="subgroups"] .inner > .btn').last().click(); await p.locator("ds-group-editor details.sub").last().evaluate((e) => e.scrollIntoView()); } },
+  { id: "entity-picker", params: { route: "/group/stube", many: "1" }, setup: async (p) => { await openBlock(p, "presence"); await p.locator('ds-group-editor [data-add-source="motion"]').click(); await p.waitForSelector("ds-group-editor ds-entity-picker ds-sheet[open] dialog[open]"); } },
+  { id: "overview-subgroup-off", params: { route: "" }, setup: async (p) => { await patchGroup(p, "stube", { automation: { enabled: true, paused_until: null, subgroups: { balkon: false }, hold: null } }); await card(p).locator("ds-group-head button.head").click(); await card(p).locator('[data-part="balkon"]').scrollIntoViewIfNeeded(); } },
   { id: "search", params: { route: "/search" } },
   { id: "history", params: { route: "/history" } },
   { id: "device-sheet", params: { route: "" }, setup: async (p) => { await openBaumNotice(p); await p.waitForSelector("ds-device-sheet ds-sheet[open] dialog[open]"); } },
@@ -1275,7 +1491,7 @@ const SCENES = [
   { id: "device-missing", params: { route: "", missing: "1" }, setup: async (p) => { await openMissingDevice(p); await p.waitForSelector('ds-device-sheet [data-action="replace"]'); await p.locator('ds-device-sheet [data-action="replace"]').scrollIntoViewIfNeeded(); } },
   { id: "restore-sheet", params: { route: "/groups", restore: "conflict" }, setup: async (p) => { await p.locator("ds-groups details.archive summary").click(); await p.locator("ds-groups .arch .btn").first().click(); await p.waitForSelector("ds-groups ds-sheet#restore[open] dialog[open]"); await p.waitForTimeout(150); } },
   { id: "names-sheet", params: { route: "/group/stube", subname: "1" }, setup: async (p) => { await openBlock(p, "devices"); await p.locator('ds-group-editor [data-action="names"]').click(); await p.waitForSelector("ds-group-editor ds-sheet#names[open] dialog[open]"); } },
-  { id: "editor-subgroup-sun", params: { route: "/group/stube" }, setup: async (p) => { await openBlock(p, "subgroups"); await p.locator('ds-group-editor [data-subgroup="balkon"] select[data-early="abend"]').selectOption("at"); await p.locator('ds-group-editor [data-subgroup="balkon"] ds-edge select').first().selectOption("sunset"); await p.locator('ds-group-editor [data-subgroup="balkon"] ds-edge').scrollIntoViewIfNeeded(); } },
+  { id: "editor-subgroup-sun", params: { route: "/group/stube" }, setup: async (p) => { await openSub(p, "balkon"); await p.locator('ds-group-editor [data-subgroup="balkon"] select[data-early="abend"]').selectOption("at"); await p.locator('ds-group-editor [data-subgroup="balkon"] ds-edge select').first().selectOption("sunset"); await p.locator('ds-group-editor [data-subgroup="balkon"] ds-edge').scrollIntoViewIfNeeded(); } },
   { id: "template-ask", params: { route: "/group/stube" }, setup: async (p) => { await openBlock(p, "when"); await p.locator('ds-group-editor [data-template="all_night"]').click(); await p.waitForSelector("ds-group-editor ds-sheet#template[open] dialog[open]"); } },
   { id: "editor-help", params: { route: "/group/stube" }, setup: async (p) => { for (const b of ["devices", "when", "how", "presence", "subgroups", "preview"]) await p.locator(`ds-group-editor [data-help="${b}"]`).click(); await p.locator('ds-group-editor [data-helptext="devices"]').scrollIntoViewIfNeeded(); } },
   { id: "tour-intro", params: { route: "", tour: "1" } },

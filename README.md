@@ -8,12 +8,13 @@ next year, and the groups know their times again.
 
 - **Groups** with occasion (Christmas, Easter, Halloween, …), devices, time windows (fixed time or sunrise/sunset ± minutes,
   limits, weekdays per window), optional season period and switching pattern (all at once, one after another, random).
-- **Subgroups** may end earlier than the main part and have their own presence rule.
+- **Subgroups** may skip windows, end earlier than the main group and have their own presence rule. Their rules can be
+  ignored for a while, or the automation of their devices switched off completely.
 - **Presence**: only when someone is home, or switch off early at a set time when someone is home. Sources: persons and
   device trackers, motion sensors, helpers. Missing data never changes the plan – the schedule applies.
 - **Never enforced**: if someone switches a device by hand, it stays that way until the next switching point
   (manual operation, at most 48 h).
-- **Temporarily on/off** for a group with an end time, right from the overview; pause with end time (action),
+- **Temporarily on/off** for a group or subgroup with an end time, right from the overview; pause with end time (action),
   master switch, archive, history, configuration history with undo.
 - **Panel** (admins only): overview by occasion with the plan of the day, a switch per group and quick switches for its devices, groups,
   search & diagnosis (why is this device on?), history. Works on phone and desktop, light and dark theme, in 11 languages (en, de, fr, nl, es, zh-Hans, it, pl, pt-BR, pt, sv).

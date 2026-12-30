@@ -172,6 +172,8 @@ export interface SubgroupDoc {
   early_end: Record<string, EarlyEnd>;
   presence: "inherit" | "own" | "none";
   presence_config?: PresenceDoc | null;
+  /** `false`: eigene Regeln ruhen, die Geräte laufen wie die Hauptgruppe. Fehlt sonst. */
+  rules_enabled?: boolean;
 }
 
 export interface MemberDoc {

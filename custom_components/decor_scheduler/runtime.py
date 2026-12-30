@@ -1492,7 +1492,9 @@ class DecorRuntime:
                 elif view is not None and not view.available and self.engine.decision(group.id, m.id, now).target:
                     result.append(("offline", m.entity_id))
         result.extend(("member_conflict", e) for e in sorted({c.entity_id for c in self.member_conflicts}))
-        for entity_id in sorted(self._tracked_sources()):
+        for entity_id in sorted(
+            {s.entity_id for g in self.engine.groups.values() for c in g.active_presence() for s in c.sources}
+        ):
             view_s = self.engine.sources.get(entity_id)
             if view_s is None or view_s.state in _MISSING_STATES:
                 result.append(("source", entity_id))

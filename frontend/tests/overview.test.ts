@@ -43,6 +43,7 @@ describe("Anwesenheit in der Übersicht", () => {
     expect(hasPresence(group("none", [{ ...subgroup, presence: "none" }]))).toBe(false);
     expect(hasPresence(group("only_when_present"))).toBe(true);
     expect(hasPresence(group("none", [subgroup]))).toBe(true);
+    expect(hasPresence(group("none", [{ ...subgroup, rules_enabled: false }]))).toBe(false);
     expect(presenceAffects("early_end")).toBe(false);
     expect(presenceAffects("early_off_present")).toBe(true);
     expect(presenceAffects("away")).toBe(true);

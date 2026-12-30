@@ -274,6 +274,10 @@ export const shared = css`
     outline: 2px solid var(--ds-accent);
     outline-offset: 2px;
   }
+  /* Kopfzeilen schließen bündig mit ihrer Karte ab, außen wäre der Rahmen abgeschnitten */
+  summary:focus-visible {
+    outline-offset: -2px;
+  }
   .switch {
     position: relative;
     display: inline-flex;

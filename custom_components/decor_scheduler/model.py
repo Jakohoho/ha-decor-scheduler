@@ -218,6 +218,7 @@ class Subgroup:
     early_end: Mapping[str, EarlyEndSpec] = field(default_factory=dict)
     presence_mode: Literal["inherit", "own", "none"] = "inherit"
     presence: PresenceConfig | None = None
+    rules_enabled: bool = True  # False: eigene Regeln ruhen, die Geräte laufen wie der Hauptteil
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,6 +244,26 @@ class Group:
         if subgroup_id is None:
             return None
         return next((s for s in self.subgroups if s.id == subgroup_id), None)
+
+    def rules(self, part_id: str | None) -> Subgroup | None:
+        """Untergruppe, deren eigene Regeln gelten (None = Regeln des Hauptteils)."""
+        sub = self.subgroup(part_id)
+        return sub if sub is not None and sub.rules_enabled else None
+
+    def active_presence(self) -> list[PresenceConfig]:
+        """Anwesenheitseinstellungen, die gerade gelten (ohne abgewählte und ruhende)."""
+        own = [s.presence for s in self.subgroups if s.rules_enabled and s.presence_mode == "own" and s.presence]
+        return [c for c in (self.presence, *own) if c.mode is not PresenceMode.NONE]
+
+    def rule_parts(self) -> list[tuple[str | None, list[Member]]]:
+        """Teile mit gemeinsamen Regeln: Hauptgruppe samt Untergruppen mit ruhenden Regeln, dann die übrigen."""
+        ordered = sorted(self.members, key=lambda m: (m.order, m.id))
+        ruled = [s.id for s in self.subgroups if s.rules_enabled]
+        parts: list[tuple[str | None, list[Member]]] = [
+            (None, [m for m in ordered if self.rules(m.subgroup_id) is None])
+        ]
+        parts += [(sid, [m for m in ordered if m.subgroup_id == sid]) for sid in ruled]
+        return [(part, members) for part, members in parts if members]
 
     def member(self, member_id: str) -> Member | None:
         return next((m for m in self.members if m.id == member_id), None)

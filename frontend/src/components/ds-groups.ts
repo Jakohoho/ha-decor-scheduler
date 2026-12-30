@@ -125,8 +125,7 @@ export class DsGroups extends DsBase {
         ${groupSwitch({
           kind: "automation",
           label: t("group.automation_of", { name: g.name }),
-          text: t("group.automation"),
-          state: t(auto ? "group.automation_on" : until ? "group.automation_paused" : "group.automation_off"),
+          text: html`${t("group.automation")} <b>${t(auto ? "group.automation_on" : until ? "group.automation_paused" : "group.automation_off")}</b>`,
           on: auto,
           change: (input) => void this.setAutomation(g.id, input.checked),
         })}

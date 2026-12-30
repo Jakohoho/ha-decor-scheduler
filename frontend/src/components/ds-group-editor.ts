@@ -4,13 +4,12 @@ import { DsBase } from "./base";
 import { icon } from "./icon";
 import "./ds-inputs";
 import "./ds-sheet";
-import "./ds-timed";
 import "./ds-device-picker";
+import { entityName } from "./ds-entity-picker";
 import { pruneLightProfiles } from "./ds-light-profiles";
 import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { DevicePick } from "./ds-device-picker";
-import type { TimedConfirm } from "./ds-timed";
 import { displayName, groupCounts } from "../derive";
 import { isOn } from "../overview";
 import { fmtOffset, fmtTime } from "../format";
@@ -163,24 +162,127 @@ export class DsGroupEditor extends DsBase {
       .preview-errors {
         padding: 8px 14px;
       }
-      .inner {
-        padding: 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
+      /* Aufbau in drei Ebenen: Block (offen: farbiger Kopf) → getönte Fläche → weiße Abschnitte mit eigener Kopfzeile */
+      details.block {
+        overflow: clip;
       }
-      .item {
-        border: 1px solid var(--ds-line);
-        border-radius: 12px;
+      details.block[open] > summary {
+        background: var(--ds-accent-soft);
+      }
+      .inner {
         padding: 12px;
         display: flex;
         flex-direction: column;
+        gap: 14px;
+        background: color-mix(in srgb, var(--ds-text) 4%, var(--ds-card));
+      }
+      .sect,
+      details.sub {
+        border: 1px solid var(--ds-line);
+        border-radius: 12px;
+        background: var(--ds-card);
+        overflow: clip;
+      }
+      .sect > header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 4px 4px 4px 12px;
+        border-bottom: 1px solid var(--ds-line);
+        background: color-mix(in srgb, var(--ds-accent) 6%, var(--ds-card));
+      }
+      .sect > header .title {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .sect > .body {
+        display: flex;
+        flex-direction: column;
+        padding: 0 12px;
+      }
+      /* Zusammengehörige Einstellungen als Zeile, dazwischen Linien */
+      .sect > .body > .line {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 0;
+      }
+      .sect > .body > .line + .line {
+        border-top: 1px solid var(--ds-line);
+      }
+      .sect > .body > .member-row {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-end;
+      }
+      .member-row .field {
+        min-width: 9rem;
+      }
+      .tools {
+        display: flex;
+        flex: none;
+      }
+      .icon-btn[disabled] {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .line > b.cap {
+        font-size: 0.875rem;
+      }
+      details.sub {
+        border-inline-start: 4px solid var(--ds-accent);
+      }
+      details.sub > summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 56px;
+        padding: 10px 12px;
+      }
+      details.sub > summary::-webkit-details-marker {
+        display: none;
+      }
+      details.sub[open] > summary {
+        border-bottom: 1px solid var(--ds-line);
+        background: var(--ds-accent-soft);
+      }
+      details.sub > .inner {
+        gap: 12px;
+      }
+      details[open] > summary > svg.icon:last-child {
+        transform: rotate(180deg);
+      }
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      label.opt {
+        display: flex;
+        align-items: flex-start;
         gap: 10px;
       }
-      .item[data-window] {
-        background: color-mix(in srgb, var(--ds-accent) 6%, var(--ds-card));
-        border-color: color-mix(in srgb, var(--ds-accent) 24%, var(--ds-line));
-        border-inline-start: 4px solid var(--ds-accent);
+      label.opt .switch {
+        height: 32px;
+      }
+      .source {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .source .pick {
+        flex: 1 1 auto;
+        min-width: 0;
+        justify-content: space-between;
+        text-align: start;
+        border-radius: 12px;
+        padding: 6px 12px;
+        font-weight: 400;
       }
       .occasion {
         position: relative;
@@ -249,9 +351,6 @@ export class DsGroupEditor extends DsBase {
         font-weight: 600;
         font-size: 0.8125rem;
       }
-      .lock {
-        opacity: 0.6;
-      }
     `,
   ];
 
@@ -277,8 +376,10 @@ export class DsGroupEditor extends DsBase {
   @state() private namesDialog: { names: { member_id: string; entity_id: string; decor_name: string }[]; scope: NamesScope; busy: boolean } | null = null;
   @state() private textDialog = "";
   @state() private remoteChanged = false;
-  /** Offenes Blatt „Vorübergehend“ für eine Untergruppe. */
-  @state() private timed: { subgroupId: string; heading: string; initialState: boolean } | null = null;
+  /** Aufgeklappte Untergruppen. */
+  @state() private openSubs = new Set<string>();
+  /** Entität für eine Anwesenheitsquelle der Gruppe (`sub` null) oder Untergruppe wählen; `current` wird ersetzt, null = neu. */
+  @state() private entityPick: { sub: string | null; kind: SourceDoc["kind"]; current: string | null } | null = null;
   groupId = "";
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
@@ -305,6 +406,7 @@ export class DsGroupEditor extends DsBase {
     if (!this.draft) {
       this.open = new Set<Disclosure>(this.needsSetup(g) ? ["devices", "when"] : []);
       this.helpOpen = new Set();
+      this.openSubs = new Set();
       this.preview = [];
       this.previewIssues = [];
       this.previewMode = "today";
@@ -321,6 +423,7 @@ export class DsGroupEditor extends DsBase {
       this.schedule();
       return;
     }
+    this.undoWindows = null; // gehört zum bisherigen Entwurf
     this.draft = structuredClone(g.config);
     this.base = JSON.stringify(g.config);
     this.baseRevision = g.revision;
@@ -415,6 +518,7 @@ export class DsGroupEditor extends DsBase {
       return;
     }
     this.savedAt = res.revision;
+    this.undoWindows = null; // „Bis zum Speichern lässt sich das rückgängig machen“
     this.base = sentJson;
     this.baseRevision = res.group_revision ?? res.revision;
     this.remoteChanged = false;
@@ -441,6 +545,11 @@ export class DsGroupEditor extends DsBase {
       </summary>
       <div class="inner">${this.helpText(id)}${body()}</div>
     </details>`;
+  }
+
+  /** Abschnitt mit Kopfzeile; `body` sind Zeilen (`.line`), rechts im Kopf optional ein Knopf oder Hinweis. */
+  private sect(title: unknown, body: unknown, end: unknown = nothing, level: 2 | 3 = 2): TemplateResult {
+    return html`<section class="sect"><header><div class="title wrap" role="heading" aria-level=${level}>${title}</div>${end}</header><div class="body">${body}</div></section>`;
   }
 
   /** Kurze „?“-Hilfe je Block (8.5): klappt einen Erklärtext auf (und den Block, falls zu). */
@@ -510,27 +619,29 @@ export class DsGroupEditor extends DsBase {
   private memberRow(d: GroupDoc, m: MemberDoc, i: number, total: number, view?: GroupView): TemplateResult {
     const { t } = this.ctx;
     const hass = this.ctx.hass.states[m.entity_id];
-    const live = view?.members.find((x) => x.id === m.id);
-    const ha = (hass?.attributes?.friendly_name as string | undefined) ?? live?.name ?? m.entity_id;
-    return html`<div class="item" data-member=${m.id}>
-      <label class="field">${t("editor.decor_name")}
+    const known = view?.members.find((x) => x.id === m.id);
+    const ha = (hass?.attributes?.friendly_name as string | undefined) ?? known?.name ?? m.entity_id;
+    const name = m.decor_name || ha;
+    return html`<div data-member=${m.id}>${this.sect(name, html`
+      <label class="field line">${t("editor.decor_name")}
         <input type="text" .value=${m.decor_name} placeholder=${ha} @change=${(e: Event) => this.mutate((x) => { const t0 = x.members.find((y) => y.id === m.id); if (t0) t0.decor_name = (e.target as HTMLInputElement).value.trim(); })} />
+        <span class="small muted wrap">${ha} · <span class="nb">${m.entity_id}</span>${hass ? nothing : html` · <b class="tone-error">${t("editor.device_missing")}</b>`}</span>
       </label>
-      <div class="small muted wrap">${ha} · <span class="nb">${m.entity_id}</span>${hass ? nothing : html` · <b class="tone-error">${t("editor.device_missing")}</b>`}</div>
-      <div class="row" style="flex-wrap:wrap">
+      <div class="line member-row">
         ${d.subgroups.length
-          ? html`<label class="field grow" style="min-width:150px">${t("editor.subgroup")}
-              <select @change=${(e: Event) => this.mutate((x) => { const t0 = x.members.find((y) => y.id === m.id); if (t0) t0.subgroup_id = (e.target as HTMLSelectElement).value || null; })}>
+          ? html`<label class="field grow">${t("editor.subgroup")}
+              <select .value=${live(m.subgroup_id ?? "")} @change=${(e: Event) => this.mutate((x) => { const t0 = x.members.find((y) => y.id === m.id); if (t0) t0.subgroup_id = (e.target as HTMLSelectElement).value || null; })}>
                 <option value="" ?selected=${!m.subgroup_id}>${t("editor.main_part")}</option>
-                ${d.subgroups.map((s) => html`<option value=${s.id} ?selected=${m.subgroup_id === s.id}>${s.name || t("editor.subgroup_unnamed")}</option>`)}
+                ${repeat(d.subgroups, (s) => s.id, (s) => html`<option value=${s.id} ?selected=${m.subgroup_id === s.id}>${s.name || t("editor.subgroup_unnamed")}</option>`)}
               </select></label>`
           : nothing}
-        <button class="icon-btn" aria-label=${t("editor.move_up")} ?disabled=${i === 0} @click=${() => this.moveMember(m.id, -1)}>${icon("up")}</button>
-        <button class="icon-btn" aria-label=${t("editor.move_down")} ?disabled=${i === total - 1} @click=${() => this.moveMember(m.id, 1)}>${icon("down")}</button>
-        ${live ? html`<button class="icon-btn" data-action="replace" aria-label=${t("replace.btn_of", { name: m.decor_name || ha })} @click=${() => this.openPicker(m)}>${icon("swap")}</button>` : nothing}
-        <button class="icon-btn" aria-label=${t("editor.remove_device", { name: m.decor_name || ha })} @click=${() => void this.removeMember(m)}>${icon("delete")}</button>
-      </div>
-    </div>`;
+        <span class="tools">
+          <button class="icon-btn" aria-label=${t("editor.move_up")} ?disabled=${i === 0} @click=${() => this.moveMember(m.id, -1)}>${icon("up")}</button>
+          <button class="icon-btn" aria-label=${t("editor.move_down")} ?disabled=${i === total - 1} @click=${() => this.moveMember(m.id, 1)}>${icon("down")}</button>
+          ${known ? html`<button class="icon-btn" data-action="replace" aria-label=${t("replace.btn_of", { name })} @click=${() => this.openPicker(m)}>${icon("swap")}</button>` : nothing}
+        </span>
+      </div>`,
+      html`<button class="icon-btn" aria-label=${t("editor.remove_device", { name })} @click=${() => void this.removeMember(m)}>${icon("delete")}</button>`)}</div>`;
   }
 
   private moveMember(id: string, delta: number): void {
@@ -655,8 +766,7 @@ export class DsGroupEditor extends DsBase {
     const { t, state: st } = this.ctx;
     const preset = st.occasions.find((o) => o.id === d.occasion)?.season ?? null;
     return this.block("when", "clock", t("editor.when"), this.windowSummary(d), () => html`
-      <div>
-        <div class="small muted" style="margin-bottom:6px">${t("editor.templates")}</div>
+      ${this.sect(t("editor.templates"), html`<div class="line">
         <div class="seg">
           ${st.templates
             .map((tpl) => ({ tpl, windows: templateWindows(tpl) }))
@@ -666,17 +776,17 @@ export class DsGroupEditor extends DsBase {
             )}
         </div>
         ${this.undoWindows ? html`<div class="banner info" style="margin-top:8px"><span class="grow wrap">${t("toast.template_applied")}</span><button class="btn" @click=${() => this.undoTemplate()}>${t("common.undo")}</button></div>` : nothing}
-      </div>
+      </div>`)}
       ${repeat(d.windows, (w) => w.id, (w) => this.windowItem(d, w))}
       <button class="btn" @click=${() => this.mutate((x) => x.windows.push(newWindow()))}>${icon("plus")}${t("editor.add_window")}</button>
-      <div class="item">
+      ${this.sect(t("editor.season_title"), html`<div class="line">
         <label class="cb"><input type="checkbox" .checked=${!!d.season} @change=${(e: Event) => this.toggleSeason((e.target as HTMLInputElement).checked, preset)} /><span><b>${t("editor.season")}</b><br /><span class="small muted">${t("editor.season_hint")}</span></span></label>
         ${d.season
           ? html`${this.dateSpec(t("editor.season_from"), d.season.start, (s) => this.mutate((x) => x.season && (x.season.start = s)))}
               ${this.dateSpec(t("editor.season_to"), d.season.end, (s) => this.mutate((x) => x.season && (x.season.end = s)))}
               ${preset ? html`<button class="btn ghost" @click=${() => this.mutate((x) => (x.season = structuredClone(preset)))}>${t("editor.season_suggest")}</button>` : nothing}`
           : nothing}
-      </div>
+      </div>`)}
       <label class="cb"><input type="checkbox" .checked=${this.advanced} @change=${(e: Event) => (this.advanced = (e.target as HTMLInputElement).checked)} /><span>${t("editor.advanced")}</span></label>`);
   }
 
@@ -748,17 +858,15 @@ export class DsGroupEditor extends DsBase {
     const upd = (fn: (x: WindowDoc) => void): void => this.mutate((g) => { const t0 = g.windows.find((y) => y.id === w.id); if (t0) fn(t0); });
     const days = weekdayNames(hass.language);
     const set = new Set(w.weekdays ?? [0, 1, 2, 3, 4, 5, 6]);
-    return html`<div class="item" data-window=${w.id}>
-      <div class="row">
-        <label class="field grow">${t("editor.window_name")}<input type="text" .value=${w.label} @change=${(e: Event) => upd((x) => (x.label = (e.target as HTMLInputElement).value))} /></label>
-        <button class="icon-btn" aria-label=${t("editor.remove_window")} @click=${() => this.mutate((g) => removeWindow(g, w.id))}>${icon("delete")}</button>
-      </div>
-      <div><span class="small muted">${t("editor.start")}</span>
+    const computed = this.computed(w);
+    return html`<div data-window=${w.id}>${this.sect(html`${w.label || t("editor.window_unnamed")} <span class="small muted">${this.edgeText(w.start)}–${this.edgeText(w.end)}</span>`, html`
+      <label class="field line">${t("editor.window_name")}<input type="text" .value=${w.label} @change=${(e: Event) => upd((x) => (x.label = (e.target as HTMLInputElement).value))} /></label>
+      <div class="line"><b class="cap">${t("editor.start")}</b>
         <ds-edge .t=${t} .edge=${w.start} ?advanced=${this.advanced} label=${t("editor.start")} @edge-changed=${(e: CustomEvent<Edge>) => upd((x) => (x.start = e.detail))}></ds-edge></div>
-      <div><span class="small muted">${t("editor.end")}</span>
-        <ds-edge .t=${t} .edge=${w.end} ?advanced=${this.advanced} label=${t("editor.end")} @edge-changed=${(e: CustomEvent<Edge>) => upd((x) => (x.end = e.detail))}></ds-edge></div>
-      <label class="cb"><input type="checkbox" .checked=${w.end_next_day} @change=${(e: Event) => upd((x) => (x.end_next_day = (e.target as HTMLInputElement).checked))} /><span>${t("editor.end_next_day")}</span></label>
-      <div class="wd" role="group" aria-label=${t("editor.weekdays")}>
+      <div class="line"><b class="cap">${t("editor.end")}</b>
+        <ds-edge .t=${t} .edge=${w.end} ?advanced=${this.advanced} label=${t("editor.end")} @edge-changed=${(e: CustomEvent<Edge>) => upd((x) => (x.end = e.detail))}></ds-edge>
+      <label class="cb"><input type="checkbox" .checked=${w.end_next_day} @change=${(e: Event) => upd((x) => (x.end_next_day = (e.target as HTMLInputElement).checked))} /><span>${t("editor.end_next_day")}</span></label></div>
+      <div class="line"><b class="cap">${t("editor.weekdays")}</b><div class="wd" role="group" aria-label=${t("editor.weekdays")}>
         ${days.map(
           (name, i) => html`<button class="btn chip" aria-pressed=${set.has(i)} @click=${() => upd((x) => {
             const cur = new Set(x.weekdays ?? [0, 1, 2, 3, 4, 5, 6]);
@@ -766,8 +874,7 @@ export class DsGroupEditor extends DsBase {
             x.weekdays = cur.size === 7 ? null : [...cur].sort();
           })}>${name}</button>`,
         )}
-      </div>
-      <div class="computed">${this.computed(w)}</div>
+      </div>${computed ? html`<div class="computed">${computed}</div>` : nothing}</div>
       <ds-light-profiles .t=${t} .profiles=${w.light_profiles ?? {}}
         .lights=${d.members.filter((m) => m.entity_id.startsWith("light.")).map((m) => ({
           id: m.id,
@@ -777,8 +884,8 @@ export class DsGroupEditor extends DsBase {
           const { id, points } = e.detail;
           if (points.length) x.light_profiles = { ...x.light_profiles, [id]: points };
           else if (x.light_profiles) delete x.light_profiles[id];
-        })}></ds-light-profiles>
-    </div>`;
+        })}></ds-light-profiles>`,
+      html`<button class="icon-btn" aria-label=${t("editor.remove_window")} @click=${() => this.mutate((g) => removeWindow(g, w.id))}>${icon("delete")}</button>`)}</div>`;
   }
 
   private dateSpec(label: string, spec: DateSpec, onChange: (s: DateSpec) => void): TemplateResult {
@@ -788,7 +895,7 @@ export class DsGroupEditor extends DsBase {
     return html`<div class="stack" style="gap:6px" role="group" aria-label=${label}>
       <span class="small muted">${label}</span>
       <div class="row" style="flex-wrap:wrap">
-        <select style="width:auto;min-width:9rem" aria-label=${label} @change=${(e: Event) => {
+        <select style="width:auto;min-width:9rem" aria-label=${label} .value=${live(kind)} @change=${(e: Event) => {
           const v = (e.target as HTMLSelectElement).value;
           onChange(v === "fixed" ? { type: "fixed", month: 12, day: 1 } : { type: "movable", anchor: v as "advent_1" | "easter_sunday", offset_days: 0 });
         }}>
@@ -816,20 +923,19 @@ export class DsGroupEditor extends DsBase {
     const modeText = (s: StepDoc): string => t(`pattern.${s.mode}`);
     const summary = `${t("editor.on")}: ${modeText(d.pattern.on)} · ${t("editor.off")}: ${d.pattern.off.like_on ? t("pattern.like_on") : modeText(d.pattern.off)}`;
     return this.block("how", "list", t("editor.how"), summary, () => html`
-      ${this.stepEditor(t("editor.on"), d.pattern.on, (fn) => this.mutate((x) => fn(x.pattern.on)), false)}
-      <label class="cb"><input type="checkbox" .checked=${!!d.pattern.off.like_on} @change=${(e: Event) => this.mutate((x) => (x.pattern.off.like_on = (e.target as HTMLInputElement).checked))} /><span>${t("pattern.off_like_on")}</span></label>
+      ${this.sect(t("editor.on"), html`<div class="line">${this.stepEditor(t("editor.on"), d.pattern.on, (fn) => this.mutate((x) => fn(x.pattern.on)), false)}</div>`)}
+      ${this.sect(t("editor.off"), html`<div class="line"><label class="cb"><input type="checkbox" .checked=${!!d.pattern.off.like_on} @change=${(e: Event) => this.mutate((x) => (x.pattern.off.like_on = (e.target as HTMLInputElement).checked))} /><span>${t("pattern.off_like_on")}</span></label>
       ${d.pattern.off.like_on ? nothing : this.stepEditor(t("editor.off"), d.pattern.off, (fn) => this.mutate((x) => fn(x.pattern.off)), true)}
       ${this.advanced
         ? html`<label class="cb"><input type="checkbox" .checked=${!!d.pattern.off.reverse} @change=${(e: Event) => this.mutate((x) => (x.pattern.off.reverse = (e.target as HTMLInputElement).checked))} /><span>${t("pattern.reverse")}</span></label>`
-        : nothing}`);
+        : nothing}</div>`)}`);
   }
 
   private stepEditor(title: string, s: StepDoc, edit: (fn: (x: StepDoc) => void) => void, off: boolean): TemplateResult {
     const { t } = this.ctx;
     const fmtS = (v: number): string => (v >= 60 && v % 60 === 0 ? `${v / 60}\u00a0min` : `${v}\u00a0s`);
     const iv = s.interval ?? { type: "fixed" as const, seconds: 30 };
-    return html`<div class="item">
-      <b>${title}</b>
+    return html`<div class="stack">
       <div class="seg" role="group" aria-label=${title}>
         ${(["simultaneous", "sequential", "random"] as const).map(
           (m) => html`<button class="btn chip" aria-pressed=${s.mode === m} @click=${() => edit((x) => { x.mode = m; if (m !== "simultaneous" && !x.interval) x.interval = { type: "fixed", seconds: 30 }; })}>${t(`pattern.${m}`)}</button>`,
@@ -859,68 +965,109 @@ export class DsGroupEditor extends DsBase {
   private presenceSummary(p: PresenceDoc): string {
     const { t } = this.ctx;
     if (p.mode === "none") return t("presence.none_summary");
-    const src = this.shortList(p.sources, (s) => String(this.ctx.hass.states[s.entity_id]?.attributes?.friendly_name ?? s.entity_id));
+    const src = this.shortList(p.sources, (s) => entityName(this.ctx.hass.states, s.entity_id));
     return `${t(`presence.${p.mode}`)}${src ? ` · ${src}` : ""}`;
   }
 
   private presenceBlock(d: GroupDoc): TemplateResult {
     const { t } = this.ctx;
     return this.block("presence", "walk", t("editor.presence"), this.presenceSummary(d.presence), () =>
-      this.presenceEditor(d.presence, "presence:group", (fn) => this.mutate((x) => fn(x.presence))),
+      this.presenceEditor(d.presence, null, (fn) => this.mutate((x) => fn(x.presence))),
     );
   }
 
-  private presenceEditor(p: PresenceDoc, radioName: string, edit: (fn: (x: PresenceDoc) => void) => void): TemplateResult {
+  private presenceEditor(p: PresenceDoc, sub: string | null, edit: (fn: (x: PresenceDoc) => void) => void): TemplateResult {
     const { t } = this.ctx;
+    const radioName = sub === null ? "presence:group" : `presence:sub:${sub}`;
+    const level = sub === null ? 2 : 3;
     return html`
-      <div class="stack" role="radiogroup" aria-label=${t("editor.presence")}>
+      ${this.sect(t("presence.rule"), html`<div class="line" role="radiogroup" aria-label=${t("editor.presence")}>
         ${(["none", "only_when_present", "early_off_when_present"] as const).map(
           (m) => html`<label class="cb"><input type="radio" name=${radioName} .checked=${live(p.mode === m)} @change=${() => edit((x) => { x.mode = m; if (m === "early_off_when_present" && !x.early_off_at) x.early_off_at = { type: "time", time: "22:30", not_before: null, not_after: null }; })} /><span><b>${t(`presence.${m}`)}</b><br /><span class="small muted">${t(`presence.${m}_hint`)}</span></span></label>`,
         )}
       </div>
       ${p.mode === "early_off_when_present"
-        ? html`<div><span class="small muted">${t("presence.early_off_at")}</span>
+        ? html`<div class="line"><b class="cap">${t("presence.early_off_at")}</b>
             <ds-edge .t=${t} .edge=${p.early_off_at ?? { type: "time", time: "22:30" }} label=${t("presence.early_off_at")} @edge-changed=${(e: CustomEvent<Edge>) => edit((x) => (x.early_off_at = e.detail))}></ds-edge></div>`
-        : nothing}
+        : nothing}`, nothing, level)}
       ${p.mode !== "none"
-        ? html`<div class="stack">
-              <b>${t("presence.sources")}</b>
-              ${p.sources.map((s, i) => this.sourceRow(s, i, edit))}
-              <div class="seg">
-                ${(["tracker", "motion", "helper"] as const).map((k) => html`<button class="btn" @click=${() => edit((x) => x.sources.push({ entity_id: "", kind: k, ...(k === "motion" ? { absent_after_min: 90 } : {}), ...(k === "helper" ? { present_when_on: true } : {}) }))}>${icon("plus", true)}${t(`presence.add_${k}`)}</button>`)}
-              </div>
-              ${!p.sources.length ? html`<p class="small tone-warn">${t("presence.need_source")}</p>` : nothing}
-              <p class="small muted">${t("presence.bedroom_hint")}</p>
-            </div>`
+        ? this.sect(t("presence.sources"), html`
+              ${p.sources.map((s, i) => this.sourceRow(s, i, sub, edit))}
+              <div class="line">
+                ${!p.sources.length ? html`<p class="small tone-warn">${t("presence.need_source")}</p>` : nothing}
+                <div class="seg">
+                  ${(["tracker", "motion", "helper"] as const).map((k) => html`<button class="btn" data-add-source=${k} @click=${() => (this.entityPick = { sub, kind: k, current: null })}>${icon("plus", true)}${t(`presence.add_${k}`)}</button>`)}
+                </div>
+                <p class="small muted wrap">${t("presence.bedroom_hint")}</p>
+              </div>`, nothing, level)
         : nothing}`;
   }
 
-  private sourceRow(s: SourceDoc, i: number, edit: (fn: (x: PresenceDoc) => void) => void): TemplateResult {
+  private sourceRow(s: SourceDoc, i: number, sub: string | null, edit: (fn: (x: PresenceDoc) => void) => void): TemplateResult {
     const { t, hass } = this.ctx;
-    const domains = SOURCE_DOMAINS[s.kind];
-    const options = Object.values(hass.states).filter((x) => domains.includes(x.entity_id.split(".")[0] ?? "")).sort((a, b) => a.entity_id.localeCompare(b.entity_id));
     const upd = (fn: (x: SourceDoc) => void): void => edit((p) => { const t0 = p.sources[i]; if (t0) fn(t0); });
-    return html`<div class="item">
-      <div class="row"><b class="grow">${t(`presence.kind_${s.kind}`)}</b>
-        <button class="icon-btn" aria-label=${t("presence.remove_source")} @click=${() => edit((p) => p.sources.splice(i, 1))}>${icon("delete")}</button></div>
-      <label class="field">${t("presence.entity")}
-        <select @change=${(e: Event) => upd((x) => (x.entity_id = (e.target as HTMLSelectElement).value))}>
-          <option value="" ?selected=${!s.entity_id}>${t("presence.choose")}</option>
-          ${options.map((o) => html`<option value=${o.entity_id} ?selected=${o.entity_id === s.entity_id}>${(o.attributes.friendly_name as string | undefined) ?? o.entity_id}</option>`)}
-        </select></label>
+    const name = entityName(hass.states, s.entity_id);
+    return html`<div class="line" data-source=${s.entity_id}>
+      <b class="cap">${t(`presence.kind_${s.kind}`)}</b>
+      <div class="source">
+        <button class="btn pick" aria-label=${t("presence.change", { name: name || t("presence.choose") })} @click=${() => (this.entityPick = { sub, kind: s.kind, current: s.entity_id })}>
+          <span class="grow">${name ? html`<b class="wrap">${name}</b>${name === s.entity_id ? nothing : html`<br /><span class="small muted wrap">${s.entity_id}</span>`}` : t("presence.choose")}</span>${icon("search", true)}
+        </button>
+        <button class="icon-btn" aria-label=${t("presence.remove_source_of", { name })} @click=${() => edit((p) => p.sources.splice(i, 1))}>${icon("delete")}</button>
+      </div>
       ${s.kind === "motion"
         ? html`<div class="row" style="flex-wrap:wrap"><span class="small muted">${t("presence.absent_after")}</span>
             <ds-stepper .value=${s.absent_after_min ?? 90} .min=${5} .max=${720} .step=${5} unit="min" @value-changed=${(e: CustomEvent<number>) => upd((x) => (x.absent_after_min = e.detail))}></ds-stepper></div>`
         : nothing}
       ${s.kind === "helper"
         ? html`<label class="field">${t("presence.present_when")}
-            <select @change=${(e: Event) => upd((x) => (x.present_when_on = (e.target as HTMLSelectElement).value === "on"))}>
+            <select .value=${live(s.present_when_on === false ? "off" : "on")} @change=${(e: Event) => upd((x) => (x.present_when_on = (e.target as HTMLSelectElement).value === "on"))}>
               <option value="on" ?selected=${s.present_when_on !== false}>${t("presence.when_on")}</option>
               <option value="off" ?selected=${s.present_when_on === false}>${t("presence.when_off")}</option>
             </select></label>`
         : nothing}
       ${s.kind === "tracker" ? html`<p class="small muted">${t("presence.tracker_note")}</p>` : nothing}
     </div>`;
+  }
+
+  /** Anwesenheit, für die gerade gewählt wird – aus dem aktuellen Entwurf, er kann sich inzwischen geändert haben. */
+  private pickTarget(d: GroupDoc | null): PresenceDoc | null {
+    const pick = this.entityPick;
+    if (!pick || !d) return null;
+    const sub = d.subgroups.find((s) => s.id === pick.sub);
+    const p = pick.sub === null ? d.presence : sub?.presence === "own" ? sub.presence_config : null;
+    if (!p || p.mode === "none" || (pick.current !== null && !p.sources.some((s) => s.entity_id === pick.current && s.kind === pick.kind))) return null;
+    return p;
+  }
+
+  private applyPick(entity: string): void {
+    const pick = this.entityPick;
+    if (!pick) return;
+    const { kind } = pick;
+    this.mutate((x) => {
+      const p = this.pickTarget(x);
+      if (!p || p.sources.some((s) => s.entity_id === entity)) return;
+      const cur = p.sources.find((s) => s.entity_id === pick.current && s.kind === kind);
+      if (cur) cur.entity_id = entity;
+      else p.sources.push({ entity_id: entity, kind, ...(kind === "motion" ? { absent_after_min: 90 } : {}), ...(kind === "helper" ? { present_when_on: true } : {}) });
+    });
+  }
+
+  protected updated(): void {
+    // Quelle, Untergruppe oder Gruppe inzwischen weg: Auswahl ordentlich schließen
+    if (this.entityPick && !this.pickTarget(this.draft)) this.shadowRoot?.querySelector("ds-entity-picker")?.close();
+  }
+
+  private renderEntityPicker(): TemplateResult {
+    const { t } = this.ctx;
+    const pick = this.entityPick;
+    const used = new Set(this.pickTarget(this.draft)?.sources.map((s) => s.entity_id));
+    return html`<ds-entity-picker .ctx=${this.ctx} ?open=${!!pick} heading=${pick ? t(`presence.kind_${pick.kind}`) : ""}
+      .domains=${pick ? SOURCE_DOMAINS[pick.kind] : []} .used=${used} @picker-closed=${() => (this.entityPick = null)}
+      @entity-picked=${(e: CustomEvent<string>) => {
+        this.applyPick(e.detail);
+        (e.target as HTMLElementTagNameMap["ds-entity-picker"]).close();
+      }}></ds-entity-picker>`;
   }
 
   // ------------------------------------------------------------ Untergruppen
@@ -930,79 +1077,122 @@ export class DsGroupEditor extends DsBase {
     const summary = d.subgroups.length ? this.shortList(d.subgroups, (s) => s.name || t("editor.subgroup_unnamed")) : t("editor.subgroups_empty_short");
     return this.block("subgroups", "group", t("editor.subgroups", { n: d.subgroups.length }), summary, () => html`
       ${!d.subgroups.length ? html`<p class="muted">${t("editor.subgroups_explain")}</p>` : nothing}
-      ${d.subgroups.map((s) => this.subgroupItem(d, s))}
-      <button class="btn" @click=${() => this.mutate((x) => x.subgroups.push({ id: rid(), name: "", excluded_windows: [], early_end: {}, presence: "inherit", presence_config: null }))}>${icon("plus")}${t("editor.add_subgroup")}</button>`);
+      ${repeat(d.subgroups, (s) => s.id, (s) => this.subgroupItem(d, s))}
+      <button class="btn" @click=${() => this.addSubgroup()}>${icon("plus")}${t("editor.add_subgroup")}</button>`);
+  }
+
+  private addSubgroup(): void {
+    const id = rid();
+    this.mutate((x) => x.subgroups.push({ id, name: "", excluded_windows: [], early_end: {}, presence: "inherit", presence_config: null }));
+    this.openSubs = new Set(this.openSubs).add(id);
+  }
+
+  private removeSubgroup(id: string): void {
+    this.mutate((g) => {
+      g.subgroups = g.subgroups.filter((y) => y.id !== id);
+      g.members.forEach((m) => { if (m.subgroup_id === id) m.subgroup_id = null; });
+    });
+  }
+
+  /** Kurzfassung der eigenen Regeln: „ohne Früh · Früher aus · Nur wenn jemand da ist“. */
+  private rulesSummary(d: GroupDoc, s: SubgroupDoc): string {
+    const { t } = this.ctx;
+    const without = d.windows.filter((w) => s.excluded_windows.includes(w.id)).map((w) => w.label || t("editor.window_unnamed"));
+    const parts = [
+      without.length ? t("editor.sub_without", { windows: without.join(", ") }) : "",
+      d.windows.some((w) => s.early_end[w.id] && !s.excluded_windows.includes(w.id)) ? t("editor.early_end") : "",
+      s.presence === "own" && s.presence_config ? this.presenceSummary(s.presence_config) : s.presence === "none" ? `${t("editor.presence")}: ${t("editor.presence_none")}` : "",
+    ].filter(Boolean);
+    return parts.join(" · ") || t("editor.sub_no_rules");
+  }
+
+  private showDevices(): void {
+    this.toggleBlock("devices", true);
+    void this.updateComplete.then(() => this.shadowRoot?.querySelector('[data-block="devices"]')?.scrollIntoView({ block: "start" }));
   }
 
   private subgroupItem(d: GroupDoc, s: SubgroupDoc): TemplateResult {
     const { t } = this.ctx;
     const view = this.view();
     const upd = (fn: (x: SubgroupDoc) => void): void => this.mutate((g) => { const t0 = g.subgroups.find((y) => y.id === s.id); if (t0) fn(t0); });
-    const saved = !!view?.config.subgroups.some((x) => x.id === s.id);
+    // Der Automatikschalter wirkt sofort auf die gespeicherte Zuordnung, deshalb nur, wenn sie dem Entwurf entspricht
+    const devices = (doc?: GroupDoc): string => (doc?.members ?? []).filter((m) => m.subgroup_id === s.id).map((m) => m.entity_id).sort().join();
+    const known = !!view?.config.subgroups.some((x) => x.id === s.id);
+    const saved = known && devices(view?.config) === devices(d);
     const auto = view?.automation.subgroups[s.id] ?? true;
-    const count = d.members.filter((m) => m.subgroup_id === s.id).length;
-    return html`<div class="item" data-subgroup=${s.id}>
-      <div class="row">
-        <label class="field grow">${t("editor.subgroup_name")}<input type="text" .value=${s.name} @change=${(e: Event) => upd((x) => (x.name = (e.target as HTMLInputElement).value))} /></label>
-        <button class="icon-btn" aria-label=${t("editor.remove_subgroup")} @click=${() => this.mutate((g) => { g.subgroups = g.subgroups.filter((y) => y.id !== s.id); g.members.forEach((m) => { if (m.subgroup_id === s.id) m.subgroup_id = null; }); })}>${icon("delete")}</button>
+    const rules = s.rules_enabled !== false;
+    const members = d.members.filter((m) => m.subgroup_id === s.id).sort((a, b) => a.order - b.order);
+    const name = s.name || t("editor.subgroup_unnamed");
+    const deviceName = (m: MemberDoc): string => m.decor_name || ((this.ctx.hass.states[m.entity_id]?.attributes?.friendly_name as string | undefined) ?? m.entity_id);
+    const ignored = rules ? nothing : html`<span class="pill warn">${t("editor.sub_rules_ignored")}</span>`;
+    return html`<details class="sub" data-subgroup=${s.id} ?open=${this.openSubs.has(s.id)} @toggle=${(e: Event) => {
+      const next = new Set(this.openSubs);
+      if ((e.currentTarget as HTMLDetailsElement).open) next.add(s.id);
+      else next.delete(s.id);
+      if (next.size !== this.openSubs.size) this.openSubs = next;
+    }}>
+      <summary>
+        <span class="grow block-summary"><b class="wrap">${name}</b>
+          <span class="small muted summary-text">${t("editor.devices_n", { n: members.length })} · ${this.rulesSummary(d, s)}</span>
+          ${rules && auto ? nothing : html`<span class="pills" style="margin-top:6px">${ignored}${auto ? nothing : html`<span class="pill warn">${t("group.automation")} ${t("group.automation_off")}</span>`}</span>`}
+        </span>
+        ${icon("chevronDown")}
+      </summary>
+      <div class="inner">
+        ${this.sect(t("editor.sub_general"), html`
+          <label class="field line">${t("editor.subgroup_name")}<input type="text" .value=${s.name} @change=${(e: Event) => upd((x) => (x.name = (e.target as HTMLInputElement).value))} /></label>
+          <div class="line"><b class="cap">${t("editor.devices", { n: members.length })}</b>
+            ${members.length
+              ? html`<div class="pills">${members.map((m) => html`<span class="pill wrap">${deviceName(m)}</span>`)}</div>`
+              : html`<p class="small muted wrap" data-assign-hint>${t("editor.sub_assign_hint")}</p>`}
+            <div class="seg">
+              <button class="btn" data-action="sub-assign" @click=${() => this.showDevices()}>${icon("bulb", true)}${t("editor.sub_assign")}</button>
+              ${known && members.length ? html`<button class="btn ghost" data-action="sub-names" @click=${() => void this.resetNames({ kind: "subgroup", id: s.id })}>${t("names.reset_subgroup")}</button>` : nothing}
+            </div>
+          </div>`,
+          html`<button class="icon-btn" aria-label=${t("editor.remove_subgroup_of", { name })} @click=${() => this.removeSubgroup(s.id)}>${icon("delete")}</button>`, 3)}
+        ${this.sect(t("group.automation"), html`
+          <label class="opt line" style="flex-direction:row"><span class="switch"><input type="checkbox" role="switch" data-switch="rules" .checked=${live(rules)} @change=${(e: Event) => {
+            const on = (e.target as HTMLInputElement).checked;
+            upd((x) => { if (on) delete x.rules_enabled; else x.rules_enabled = false; });
+          }} /></span><span><b>${t("editor.sub_rules_on")}</b><br /><span class="small muted">${t("editor.sub_rules_hint")}</span></span></label>
+          <label class="opt line" style="flex-direction:row"><span class="switch"><input type="checkbox" role="switch" data-switch="automation" .checked=${live(auto)} ?disabled=${!saved} @change=${async (e: Event) => {
+            await this.ctx.run(this.ctx.api.commandAutomation(this.groupId, (e.target as HTMLInputElement).checked, s.id));
+            this.requestUpdate();
+            if (this.isDirty()) this.schedule(); // die Speicherleiste nennt, was beim Speichern schaltet
+          }} /></span><span><b>${t("editor.sub_auto_on")}</b><br /><span class="small muted">${t("editor.sub_auto_hint")} ${t(saved ? "editor.sub_auto_now" : "editor.sub_auto_unsaved")}</span></span></label>`, nothing, 3)}
+        ${d.windows.length ? this.sect(t("editor.subgroup_windows"), d.windows.map((w) => this.subgroupWindow(s, w, upd)), ignored, 3) : nothing}
+        ${this.sect(t("editor.subgroup_presence"), html`<div class="line">
+          <select aria-label=${t("editor.subgroup_presence")} .value=${live(s.presence)} @change=${(e: Event) => upd((x) => { const v = (e.target as HTMLSelectElement).value as SubgroupDoc["presence"]; x.presence = v; if (v === "own" && !x.presence_config) x.presence_config = { mode: "only_when_present", early_off_at: null, sources: [] }; })}>
+            <option value="inherit" ?selected=${s.presence === "inherit"}>${t("editor.presence_inherit")}</option>
+            <option value="own" ?selected=${s.presence === "own"}>${t("editor.presence_own")}</option>
+            <option value="none" ?selected=${s.presence === "none"}>${t("editor.presence_none")}</option>
+          </select></div>`, ignored, 3)}
+        ${s.presence === "own" && s.presence_config ? this.presenceEditor(s.presence_config, s.id, (fn) => upd((x) => x.presence_config && fn(x.presence_config))) : nothing}
       </div>
-      <p class="small muted">${t("editor.subgroup_devices", { n: count })}</p>
-      ${saved && count ? html`<button class="btn ghost" data-action="sub-names" @click=${() => void this.resetNames({ kind: "subgroup", id: s.id })}>${t("names.reset_subgroup")}</button>` : nothing}
-      ${saved
-        ? html`<label class="cb"><span class="switch"><input type="checkbox" role="switch" .checked=${live(auto)} @change=${async (e: Event) => { await this.ctx.run(this.ctx.api.commandAutomation(this.groupId, (e.target as HTMLInputElement).checked, s.id)); this.requestUpdate(); }} /></span><span>${t("editor.subgroup_automation")}</span></label>
-            ${this.subgroupSwitch(s)}`
-        : nothing}
-      ${d.windows.length
-        ? html`<div class="stack" style="gap:4px"><b class="small">${t("editor.subgroup_windows")}</b>
-            ${d.windows.map((w) => {
-              const excluded = s.excluded_windows.includes(w.id);
-              const early = s.early_end[w.id];
-              return html`<div class="stack" style="gap:6px">
-                <label class="cb"><input type="checkbox" .checked=${!excluded} @change=${(e: Event) => upd((x) => { const on = (e.target as HTMLInputElement).checked; x.excluded_windows = on ? x.excluded_windows.filter((i) => i !== w.id) : [...x.excluded_windows, w.id]; })} /><span class="wrap">${w.label || t("editor.window_unnamed")} (${this.edgeText(w.start)}–${this.edgeText(w.end)})</span></label>
-                ${excluded
-                  ? nothing
-                  : html`<div class="row" style="flex-wrap:wrap;padding-inline-start:36px"><span class="small muted">${t("editor.early_end")}</span>
-                      <select style="width:auto" aria-label=${t("editor.early_end")} data-early=${w.id} @change=${(e: Event) => upd((x) => { const v = (e.target as HTMLSelectElement).value; if (v === "none") delete x.early_end[w.id]; else if (v === "before_end") x.early_end[w.id] = { type: "before_end", minutes: 60 }; else x.early_end[w.id] = { type: "time", time: "22:00" }; })}>
-                        <option value="none" ?selected=${!early}>${t("editor.early_none")}</option>
-                        <option value="before_end" ?selected=${early?.type === "before_end"}>${t("editor.early_before_end")}</option>
-                        <option value="at" ?selected=${early?.type === "time" || early?.type === "sun"}>${t("editor.early_at")}</option>
-                      </select>
-                      ${early?.type === "before_end" ? html`<ds-stepper .value=${early.minutes ?? 0} .min=${0} .max=${600} .step=${15} unit="min" @value-changed=${(e: CustomEvent<number>) => upd((x) => (x.early_end[w.id] = { type: "before_end", minutes: e.detail }))}></ds-stepper>` : nothing}
-                      ${early && early.type !== "before_end"
-                        ? html`<ds-edge .t=${t} .edge=${early as Edge} label=${t("editor.early_end")} @edge-changed=${(e: CustomEvent<Edge>) => upd((x) => (x.early_end[w.id] = earlyFromEdge(e.detail)))}></ds-edge>`
-                        : nothing}
-                    </div>`}
-              </div>`;
-            })}</div>`
-        : nothing}
-      <label class="field">${t("editor.subgroup_presence")}
-        <select @change=${(e: Event) => upd((x) => { const v = (e.target as HTMLSelectElement).value as SubgroupDoc["presence"]; x.presence = v; if (v === "own" && !x.presence_config) x.presence_config = { mode: "only_when_present", early_off_at: null, sources: [] }; })}>
-          <option value="inherit" ?selected=${s.presence === "inherit"}>${t("editor.presence_inherit")}</option>
-          <option value="own" ?selected=${s.presence === "own"}>${t("editor.presence_own")}</option>
-          <option value="none" ?selected=${s.presence === "none"}>${t("editor.presence_none")}</option>
-        </select></label>
-      ${s.presence === "own" && s.presence_config ? this.presenceEditor(s.presence_config, `presence:sub:${s.id}`, (fn) => upd((x) => x.presence_config && fn(x.presence_config))) : nothing}
-    </div>`;
+    </details>`;
   }
 
-  /** Schalten nur für die Geräte dieser Untergruppe (4.7): an/aus, vorübergehend, zurück zur Automatik. */
-  private subgroupSwitch(s: SubgroupDoc): TemplateResult | typeof nothing {
-    const { t, api } = this.ctx;
-    const live = (this.view()?.members ?? []).filter((m) => m.subgroup_id === s.id);
-    if (!live.length) return nothing;
-    const scope = { group_id: this.groupId, subgroup_id: s.id };
-    const name = s.name || t("editor.subgroup_unnamed");
-    const on = live.filter(isOn).length;
-    return html`<div class="stack" style="gap:6px" data-subgroup-switch=${s.id}>
-      <span class="small muted wrap">${t("editor.subgroup_switch", { on, total: live.length })}</span>
-      <div class="seg">
-        <button class="btn chip" data-action="sub-on" @click=${() => void this.ctx.run(api.commandSwitch({ ...scope, state: true }), t("toast.switched_on"))}>${t("device.turn_on")}</button>
-        <button class="btn chip" data-action="sub-off" @click=${() => void this.ctx.run(api.commandSwitch({ ...scope, state: false }), t("toast.switched_off"))}>${t("device.turn_off")}</button>
-        <button class="btn chip" data-action="sub-temporary" @click=${() => (this.timed = { subgroupId: s.id, heading: t("timed.temporary_title", { name }), initialState: on === 0 })}>${t("timed.temporary_btn")}</button>
-        ${live.some((m) => m.override || m.temporary)
-          ? html`<button class="btn chip" data-action="sub-clear" @click=${() => void this.ctx.run(api.commandClear(scope), t("toast.cleared"))}>${icon("hand", true)}${t("device.clear")}</button>`
-          : nothing}
-      </div>
+  /** Ein Fenster der Gruppe aus Sicht der Untergruppe: nutzen oder nicht, auf Wunsch früher aus. */
+  private subgroupWindow(s: SubgroupDoc, w: WindowDoc, upd: (fn: (x: SubgroupDoc) => void) => void): TemplateResult {
+    const { t } = this.ctx;
+    const excluded = s.excluded_windows.includes(w.id);
+    const early = s.early_end[w.id];
+    return html`<div class="line">
+      <label class="cb"><input type="checkbox" .checked=${!excluded} @change=${(e: Event) => upd((x) => { const on = (e.target as HTMLInputElement).checked; x.excluded_windows = on ? x.excluded_windows.filter((i) => i !== w.id) : [...x.excluded_windows, w.id]; })} /><span class="wrap"><b>${w.label || t("editor.window_unnamed")}</b> <span class="small muted">${this.edgeText(w.start)}–${this.edgeText(w.end)}</span></span></label>
+      ${excluded
+        ? nothing
+        : html`<div class="row" style="flex-wrap:wrap;padding-inline-start:36px"><span class="small muted">${t("editor.early_end")}</span>
+            <select style="width:auto" aria-label=${t("editor.early_end")} data-early=${w.id} .value=${live(!early ? "none" : early.type === "before_end" ? "before_end" : "at")} @change=${(e: Event) => upd((x) => { const v = (e.target as HTMLSelectElement).value; if (v === "none") delete x.early_end[w.id]; else if (v === "before_end") x.early_end[w.id] = { type: "before_end", minutes: 60 }; else x.early_end[w.id] = { type: "time", time: "22:00" }; })}>
+              <option value="none" ?selected=${!early}>${t("editor.early_none")}</option>
+              <option value="before_end" ?selected=${early?.type === "before_end"}>${t("editor.early_before_end")}</option>
+              <option value="at" ?selected=${early?.type === "time" || early?.type === "sun"}>${t("editor.early_at")}</option>
+            </select>
+            ${early?.type === "before_end" ? html`<ds-stepper .value=${early.minutes ?? 0} .min=${0} .max=${600} .step=${15} unit="min" @value-changed=${(e: CustomEvent<number>) => upd((x) => (x.early_end[w.id] = { type: "before_end", minutes: e.detail }))}></ds-stepper>` : nothing}
+            ${early && early.type !== "before_end"
+              ? html`<ds-edge .t=${t} .edge=${early as Edge} label=${t("editor.early_end")} @edge-changed=${(e: CustomEvent<Edge>) => upd((x) => (x.early_end[w.id] = earlyFromEdge(e.detail)))}></ds-edge>`
+              : nothing}
+          </div>`}
     </div>`;
   }
 
@@ -1109,14 +1299,6 @@ export class DsGroupEditor extends DsBase {
     </ds-sheet>`;
   }
 
-  private async confirmTimed(e: CustomEvent<TimedConfirm>): Promise<void> {
-    const cur = this.timed;
-    if (!cur) return;
-    const { api, t } = this.ctx;
-    const call = api.commandTemporary({ group_id: this.groupId, subgroup_id: cur.subgroupId, state: e.detail.state, ...e.detail.params });
-    e.detail.done(!!(await this.ctx.run(call.then(() => true), t("toast.temporary"))));
-  }
-
   private async showText(): Promise<void> {
     const res = await this.ctx.run(this.ctx.api.groupText(this.groupId));
     if (res) this.textDialog = typeof res === "string" ? res : res.text;
@@ -1127,7 +1309,7 @@ export class DsGroupEditor extends DsBase {
     const fields = html`<div class="row" style="flex-wrap:wrap">
         <label class="field grow" style="min-width:200px">${t("editor.name")}<input type="text" .value=${d.name} @change=${(e: Event) => this.mutate((x) => (x.name = (e.target as HTMLInputElement).value))} /></label>
         <label class="field occasion" style="min-width:180px">${t("editor.occasion")}
-          <select @change=${(e: Event) => this.mutate((x) => (x.occasion = (e.target as HTMLSelectElement).value))}>
+          <select .value=${live(d.occasion)} @change=${(e: Event) => this.mutate((x) => (x.occasion = (e.target as HTMLSelectElement).value))}>
             ${OCCASIONS.map((o) => html`<option value=${o} ?selected=${d.occasion === o}>${t(`occasion.${o}`)}</option>`)}
           </select></label>
       </div>`;
@@ -1182,9 +1364,7 @@ export class DsGroupEditor extends DsBase {
         : nothing}
     </div>
     ${this.renderPicker(d)} ${this.renderMore(g)}
-    <ds-timed-sheet .ctx=${this.ctx} ?open=${!!this.timed} .initialState=${this.timed?.initialState ?? true} heading=${this.timed?.heading ?? ""}
-      @timed-closed=${() => (this.timed = null)} @timed-confirm=${(e: CustomEvent<TimedConfirm>) => void this.confirmTimed(e)}></ds-timed-sheet>
-    ${this.renderNames()} ${this.renderTemplateAsk()}
+    ${this.renderEntityPicker()} ${this.renderNames()} ${this.renderTemplateAsk()}
     <ds-sheet id="text" ?open=${!!this.textDialog} heading=${t("editor.as_text")} closeLabel=${t("common.close")} @sheet-closed=${() => (this.textDialog = "")}>
       <pre class="wrap" style="white-space:pre-wrap;margin:0;font:inherit">${this.textDialog}</pre>
     </ds-sheet>`;

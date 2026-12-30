@@ -237,6 +237,62 @@ await guard("Navigation und Bedienung (Pixel 7)", async () => {
   await page.context().close();
 });
 
+// 2a) Untergruppen gegen echtes Backend: schalten, Regeln ignorieren, Automatik aus
+await guard("Untergruppen (Pixel 7)", async () => {
+  const before = await ws((call) => call("decor_scheduler/state"));
+  const gid = before.group_order.find((g) => before.groups[g].name === "Haus B Fenster");
+  const original = before.groups[gid].config;
+  const group = async () => (await ws((call) => call("decor_scheduler/state"))).groups[gid];
+  const update = async (config) => { const g = await group(); await ws((call) => call("decor_scheduler/group/update", { group: config, revision: g.revision })); };
+  // Fenster rund um jetzt, das nur die Hauptgruppe nutzt
+  const clock = (h) => new Date(Date.now() + h * 3600000).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+  const [start, end] = [clock(-1), clock(2)];
+  const edge = (time) => ({ type: "time", time, not_before: null, not_after: null });
+  const ids = original.members.slice(-2).map((m) => m.id);
+  await update({ ...original, presence: { mode: "none", early_off_at: null, sources: [] },
+    windows: [{ id: "jetzt", label: "Jetzt", start: edge(start), end: edge(end), end_next_day: end < start, weekdays: null }],
+    subgroups: [{ id: "probe", name: "Probe", excluded_windows: ["jetzt"], early_end: {}, presence: "inherit", presence_config: null }],
+    members: original.members.map((m) => ({ ...m, subgroup_id: ids.includes(m.id) ? "probe" : null })) });
+  const page = await newPage(PROFILES.pixel7);
+  try {
+    const states = async () => { const g = await group(); return [false, true].map((x) => g.members.filter((m) => ids.includes(m.id) === x).map((m) => m.state).join()); };
+    const settled = async (main, sub) => { for (let i = 0; i < 20; i++) { const [a, b] = await states(); if (a === `${main},${main}` && b === `${sub},${sub}`) return true; await page.waitForTimeout(500); } return false; };
+    check(await settled("on", "off"), "Ausgangslage: Hauptgruppe an, Untergruppe lässt das Fenster aus", JSON.stringify(await states()));
+
+    await openPanel(page);
+    const card = page.locator(`ds-overview [data-group="${gid}"]`);
+    await card.locator("ds-group-head button.head").click();
+    const part = card.locator('[data-part="probe"]');
+    check((await card.locator(".parts > .devices li").count()) === 2 && (await part.locator("li").count()) === 2, "Übersicht: zwei Geräte ohne Untergruppe, darunter die Untergruppe");
+    await part.locator(".part-head").getByRole("switch").click();
+    await page.locator("ds-overview ds-timed-sheet [data-timed-confirm]").click();
+    check(await settled("on", "on"), "Untergruppe als Ganzes vorübergehend an, Hauptgruppe unberührt", JSON.stringify(await states()));
+    check(/^Probe vorübergehend an: Automatik überschrieben bis/.test(await card.locator('[data-control="temporary"]').innerText()), "Hinweis nennt die Untergruppe und das Ende");
+    await card.locator('[data-action="clear"]').click();
+    check(await settled("on", "off"), "Zurück zur Automatik: Die eigenen Regeln gelten wieder");
+
+    await page.goto(`${URL}/decor-scheduler/group/${gid}`);
+    await page.waitForFunction(() => window.__deepAll("ds-group-editor").length > 0, null, { timeout: 15000 });
+    await page.waitForTimeout(800);
+    await page.locator('ds-group-editor details[data-block="subgroups"] > summary').click();
+    const sub = page.locator('ds-group-editor details[data-subgroup="probe"]');
+    await sub.locator("summary").first().click();
+    await sub.locator('[data-switch="rules"]').click();
+    await page.getByRole("button", { name: "Speichern", exact: true }).last().click();
+    check(await settled("on", "on"), "Eigene Regeln ignoriert: Geräte laufen wie die Hauptgruppe", JSON.stringify(await states()));
+    check((await group()).config.subgroups[0].rules_enabled === false && (await group()).config.subgroups[0].excluded_windows.join() === "jetzt", "Regeln bleiben im Backend gespeichert");
+    await page.screenshot({ path: join(outDir, "editor-untergruppe-pixel7.png") });
+    await sub.locator('[data-switch="automation"]').click();
+    await page.waitForTimeout(1500);
+    const off = await group();
+    check(off.automation.subgroups.probe === false && off.members.filter((m) => ids.includes(m.id)).every((m) => m.decision.code === "not_controlled") && off.automation.hold === null, "Geräte nicht mehr automatisch: nur diese Untergruppe ist angehalten");
+  } finally {
+    await ws((call) => call("decor_scheduler/command/automation", { group_id: gid, subgroup_id: "probe", enabled: true })).catch(() => undefined);
+    await update(original);
+    await page.context().close();
+  }
+});
+
 // 2b) Companion App randlos (Pixel 10): untere Leiste sofort sichtbar; Gerät in der Übersicht schalten
 await guard("Pixel 10 randlos: untere Leiste und Schalten in der Übersicht", async () => {
   const page = await newPage({ ...devices["Pixel 7"], viewport: { width: 412, height: 923 } });

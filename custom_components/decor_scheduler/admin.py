@@ -841,7 +841,10 @@ def group_text(rt: DecorRuntime, group_id: str) -> str:
     lines.append(f"pattern on: {doc['pattern']['on']['mode']}, off: {doc['pattern']['off']['mode']}")
     lines.append(f"presence: {doc['presence']['mode']}")
     for s in doc["subgroups"]:
-        lines.append(f"subgroup {s['name'] or s['id']}: presence={s['presence']}, early_end={list(s['early_end'])}")
+        lines.append(
+            f"subgroup {s['name'] or s['id']}: presence={s['presence']}, early_end={list(s['early_end'])}"
+            + ("" if s.get("rules_enabled", True) else " (rules ignored)")
+        )
     for m in doc["members"]:
         lines.append(f"device {m['entity_id']} as '{m['decor_name']}' in {m['subgroup_id'] or 'main'}")
     return "\n".join(lines)

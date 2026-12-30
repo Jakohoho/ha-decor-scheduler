@@ -42,6 +42,10 @@ const mock = createMock(fixture, {
   fail: q.get("fail") || "",
   echoMs: Number(q.get("echo") || 0),
 });
+if (q.get("many") === "1") {
+  // So viele Entitäten wie in einem echten Haus (Auswahl der Anwesenheitsquelle)
+  for (let i = 1; i <= 140; i++) mock.hass.states[`binary_sensor.melder_${i}`] = { entity_id: `binary_sensor.melder_${i}`, state: "off", attributes: { friendly_name: `Melder ${String(i).padStart(3, "0")}` } };
+}
 document.body.className = q.get("theme") === "dark" ? "dark" : "light";
 window.__calls = mock.calls;
 window.__mock = mock;

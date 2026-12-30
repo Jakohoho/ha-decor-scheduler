@@ -135,12 +135,35 @@ export function byOccasion(state: DecorState): { occasion: string; groups: Group
   return order.map((occasion) => ({ occasion, groups: map.get(occasion) ?? [] }));
 }
 
+/** Teil einer Gruppe: Hauptgruppe (`id` null) oder Untergruppe. */
+export interface GroupPart {
+  id: string | null;
+  name: string;
+  members: MemberView[];
+}
+
+/** Geräte nach Teilen: erst die ohne Untergruppe, dann je Untergruppe in der Reihenfolge der Einstellungen. Leere Teile entfallen. */
+export function groupParts(g: GroupView): GroupPart[] {
+  const known = new Set(g.config.subgroups.map((s) => s.id));
+  return [
+    { id: null, name: g.name, members: g.members.filter((m) => m.subgroup_id === null || !known.has(m.subgroup_id)) },
+    ...g.config.subgroups.map((s) => ({ id: s.id, name: s.name, members: g.members.filter((m) => m.subgroup_id === s.id) })),
+  ].filter((p) => p.members.length);
+}
+
+/** Steuert die Automatik diesen Teil gerade nicht (Gruppe angehalten oder Automatik der Untergruppe aus)? */
+export function isHeld(g: GroupView, part: string | null): boolean {
+  return g.automation.hold !== null || (part !== null && g.automation.subgroups[part] === false);
+}
+
 export interface TemporaryLine {
   state: boolean;
   until: string;
   memberIds: string[];
   /** Gilt für alle vorhandenen Geräte der Gruppe. */
   all: boolean;
+  /** Gilt für genau diese Untergruppe (alle ihre vorhandenen Geräte, sonst keins). */
+  part: string | null;
   /** Die Automatik steuert diese Geräte gerade nicht: Danach gilt wieder der Zustand davor, nicht der Plan. */
   held: boolean;
 }
@@ -160,13 +183,20 @@ export function temporaryLines(g: GroupView): TemporaryLine[] {
   const members = g.members.filter((m) => m.exists);
   for (const { id, subgroup_id: part, temporary: x } of members) {
     if (!x) continue;
-    // Steuert die Automatik mindestens ein Gerät (hold leer), kann nur noch die Untergruppe pausiert sein
-    const held = g.automation.hold !== null || (part !== null && g.automation.subgroups[part] === false);
+    const held = isHeld(g, part);
     const key = `${temporaryKey(x)}:${held}`;
-    const line = lines.get(key) ?? { state: x.state, until: x.until, memberIds: [], all: false, held };
+    const line = lines.get(key) ?? { state: x.state, until: x.until, memberIds: [], all: false, part: null, held };
     line.memberIds.push(id);
     line.all = line.memberIds.length === members.length;
     lines.set(key, line);
+  }
+  const parts = groupParts(g).filter((p) => p.id !== null);
+  for (const line of lines.values()) {
+    const same = (p: GroupPart): boolean => {
+      const ids = p.members.filter((m) => m.exists).map((m) => m.id);
+      return ids.length === line.memberIds.length && ids.every((id) => line.memberIds.includes(id));
+    };
+    line.part = line.all ? null : (parts.find(same)?.id ?? null);
   }
   return [...lines.values()].sort((a, b) => Date.parse(a.until) - Date.parse(b.until));
 }

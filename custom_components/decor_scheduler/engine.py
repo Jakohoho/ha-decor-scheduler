@@ -489,11 +489,7 @@ class Engine:
     def _e_points(self, group: Group, first: datetime, last: datetime) -> list[tuple[datetime, list[str]]]:
         """Uhrzeit E je Teil, gestaffelt mit dem Aus-Muster (5.6); ein Eintrag je Schritt in [first, last]."""
         points: list[tuple[datetime, list[str]]] = []
-        parts: list[str | None] = [None, *(s.id for s in group.subgroups)]
-        for part in parts:
-            members = group.part_members(part)
-            if not members:
-                continue
+        for part, members in group.rule_parts():
             cfg = effective_presence(group, members[0])
             if cfg.mode is not PresenceMode.EARLY_OFF_WHEN_PRESENT or cfg.early_off_at is None:
                 continue
@@ -511,8 +507,7 @@ class Engine:
     def _source_deadlines(self, now: datetime) -> list[datetime]:
         result: list[datetime] = []
         for group in self.groups.values():
-            configs = [group.presence, *(s.presence for s in group.subgroups if s.presence is not None)]
-            for cfg in configs:
+            for cfg in group.active_presence():
                 for s in cfg.sources:
                     view = self.sources.get(s.entity_id)
                     if view is None or view.last_changed is None or view.state in ("on", "home", None):
@@ -703,6 +698,17 @@ class Engine:
         return ""
 
     # -------------------------------------------------------------- Anwesenheit
+
+    def _restart_presence(self, key: Key, now: datetime) -> None:
+        """Neues Gerät oder andere Anwesenheitsregel: vom jetzigen Stand aus weiterzählen, nicht vom alten."""
+        found = self._member(key)
+        if found is None or effective_presence(*found).mode is PresenceMode.NONE:
+            self._last_presence.pop(key, None)
+            self._last_certain.pop(key, None)
+            return
+        self._last_presence[key] = status = self._presence(*found, now)
+        if status is not PresenceStatus.UNKNOWN:  # sonst geht gerade jemand: Das letzte sichere „da“ zählt weiter
+            self._last_certain[key] = status
 
     def _sync_presence(self, now: datetime, out: list[Command], *, initial: bool = False) -> None:
         for key in self._all_keys():
@@ -1216,6 +1222,8 @@ class Engine:
         if old is None:
             self.groups[new.id] = new
             self._sync_control(now)
+            for key in self._keys(new):
+                self._restart_presence(key, now)
             self._reconcile_group(new, now, out, "added")
             return self._finalize(out)
         merged = self.merged_group(new)
@@ -1232,6 +1240,12 @@ class Engine:
             changed = member is not None and (
                 prev is None or replace(prev, decor_name="") != replace(member, decor_name="")
             )
+            if member and (
+                prev is None
+                or prev.entity_id != member.entity_id
+                or effective_presence(old, prev) != effective_presence(merged, member)
+            ):
+                self._restart_presence(key, now)
             if changed or self._schedule_changed(old, merged):
                 self._reconcile(key, now, out, "config_saved")
         return self._finalize(out)
@@ -1387,6 +1401,8 @@ class Engine:
         self._remember_season_end(group, now)
         out: list[Command] = []
         self._sync_control(now)
+        for key in self._keys(self.groups[group_id]):
+            self._restart_presence(key, now)
         if automation_on:
             self._reconcile_group(self.groups[group_id], now, out, "restored")
         return self._finalize(out)

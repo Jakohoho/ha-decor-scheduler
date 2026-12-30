@@ -184,7 +184,7 @@ def raw_early_end(spec: EarlyEndSpec, window: Window, resolved: ResolvedWindow, 
 
 
 def _pieces(group: Group, part_id: str | None, resolved: Iterable[ResolvedWindow], ctx: PlanContext) -> list[Piece]:
-    sub = group.subgroup(part_id)
+    sub = group.rules(part_id)
     pieces: list[Piece] = []
     for rw in resolved:
         if rw.skipped is not None or rw.start is None or rw.end is None:
@@ -453,11 +453,7 @@ def plan_edges(group: Group, start: datetime, end: datetime, ctx: PlanContext) -
     Einschaltschritte ab Fensterende entfallen; Ausschaltschritte ab dem nächsten Fensterbeginn desselben Geräts auch.
     """
     events: dict[tuple[bool, datetime, str], _Event] = {}
-    parts: list[str | None] = [None, *(s.id for s in group.subgroups)]
-    for part in parts:
-        members = group.part_members(part)
-        if not members:
-            continue
+    for part, members in group.rule_parts():
         spans = part_spans(group, part, start - timedelta(days=1), end + timedelta(days=1), ctx)
         for i, span in enumerate(spans):
             next_start = spans[i + 1].start if i + 1 < len(spans) else None
@@ -567,7 +563,7 @@ class Decision:
 
 def effective_presence(group: Group, member: Member) -> PresenceConfig:
     """Wirksame Anwesenheitseinstellung (Untergruppe: wie Gruppe / eigene / keine)."""
-    sub = group.subgroup(member.subgroup_id)
+    sub = group.rules(member.subgroup_id)
     if sub is None or sub.presence_mode == "inherit":
         return group.presence
     if sub.presence_mode == "own" and sub.presence is not None:
@@ -590,7 +586,7 @@ def early_off_time(config: PresenceConfig, span: Span, ctx: PlanContext) -> date
 
 
 def _not_in_window(group: Group, member: Member, now: datetime, ctx: PlanContext) -> Decision:
-    sub = group.subgroup(member.subgroup_id)
+    sub = group.rules(member.subgroup_id)
     today = local_date(now, ctx.tz)
     if sub is not None:
         group_span = _span_at(part_spans(group, None, now, now, ctx), now)
@@ -807,7 +803,10 @@ def validate_group(group: Group, ctx: PlanContext, sample_year: int = 2026) -> l
     check_presence(group.presence, "presence")
     for s in group.subgroups:
         if s.presence is not None:
-            check_presence(s.presence, f"subgroups.{s.id}.presence", active=s.presence_mode == "own")
+            # Ruhende Regeln dürfen unvollständig sein; beim Wiedereinschalten wird alles geprüft
+            check_presence(
+                s.presence, f"subgroups.{s.id}.presence", active=s.presence_mode == "own" and s.rules_enabled
+            )
         for wid, spec_end in s.early_end.items():
             early_path = f"subgroups.{s.id}.early_end.{wid}"
             if isinstance(spec_end, BeforeEnd):
@@ -831,7 +830,8 @@ def validate_group(group: Group, ctx: PlanContext, sample_year: int = 2026) -> l
         for wid, ok in ever_valid.items():
             if not ok:
                 issues.append(Issue(f"windows.{wid}", "window_never_valid", "warning"))
-    for s in group.subgroups:
+    active_rules = [s for s in group.subgroups if s.rules_enabled]
+    for s in active_rules:
         for wid, spec in s.early_end.items():
             window = group.window(wid)
             assert window is not None
@@ -844,11 +844,7 @@ def validate_group(group: Group, ctx: PlanContext, sample_year: int = 2026) -> l
                         break
     for cfg, path in [
         (group.presence, "presence"),
-        *(
-            (s.presence, f"subgroups.{s.id}.presence")
-            for s in group.subgroups
-            if s.presence_mode == "own" and s.presence
-        ),
+        *((s.presence, f"subgroups.{s.id}.presence") for s in active_rules if s.presence_mode == "own" and s.presence),
     ]:
         if cfg is not None and cfg.mode is PresenceMode.EARLY_OFF_WHEN_PRESENT:
             hit = False

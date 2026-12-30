@@ -37,7 +37,7 @@ export function isOn(member: MemberView): boolean {
 
 export function hasPresence(g: GroupView): boolean {
   return g.config.presence.mode !== "none" ||
-    g.config.subgroups.some((s) => s.presence === "own" && s.presence_config != null && s.presence_config.mode !== "none");
+    g.config.subgroups.some((s) => s.rules_enabled !== false && s.presence === "own" && s.presence_config != null && s.presence_config.mode !== "none");
 }
 
 export function presenceAffects(code: string): boolean {

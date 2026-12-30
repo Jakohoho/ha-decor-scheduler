@@ -137,7 +137,7 @@ export function createMock(fixture, opts = {}) {
       const hit = g.members.filter((x) => (m.member_ids ? m.member_ids.includes(x.id) : m.subgroup_id ? x.subgroup_id === m.subgroup_id : true) && x.exists && x.state !== "unavailable");
       const echo = opts.echoMs ?? 0;
       for (const x of g.members) if (hit.includes(x)) x.temporary = null; // neuester Befehl gilt
-      if (echo >= 0) setTimeout(() => { for (const x of hit) x.state = m.state ? "on" : "off"; bump(g); }, echo);
+      if (echo >= 0) setTimeout(() => { for (const x of hit) x.state = m.state ? "on" : "off"; push(); }, echo);
       return null;
     },
     "command/temporary": (m) => {
@@ -150,25 +150,25 @@ export function createMock(fixture, opts = {}) {
         x.override = null;
         x.decision = { target: m.state, stage: 2, code: "temporary", until, notes: [], extra: {} };
       }
-      bump(g);
+      push();
       const echo = opts.echoMs ?? 0;
-      if (echo >= 0) setTimeout(() => { for (const x of hit) if (x.state !== "unavailable") x.state = m.state ? "on" : "off"; bump(g); }, echo);
+      if (echo >= 0) setTimeout(() => { for (const x of hit) if (x.state !== "unavailable") x.state = m.state ? "on" : "off"; push(); }, echo);
       return null;
     },
     "command/clear_override": (m) => {
       const g = state.groups[m.group_id];
-      for (const x of g.members.filter((y) => (m.member_ids ? m.member_ids.includes(y.id) : true))) {
+      for (const x of g.members.filter((y) => (m.member_ids ? m.member_ids.includes(y.id) : m.subgroup_id ? y.subgroup_id === m.subgroup_id : true))) {
         if (x.temporary) x.decision = { target: true, stage: 8, code: "on_schedule", until: null, notes: [], extra: {} };
         x.temporary = x.override = null;
       }
-      bump(g);
+      push();
       return null;
     },
     "command/automation": (m) => {
       const g = state.groups[m.group_id];
       if (m.subgroup_id) g.automation.subgroups[m.subgroup_id] = m.enabled;
       else g.automation = { ...g.automation, enabled: m.enabled, paused_until: null, hold: m.enabled ? null : "paused" };
-      bump(g);
+      push();
       return null;
     },
     "group/text": () => ({ text: "Weihnachten Stube\n  Abend 15:25–01:00" }),
@@ -240,6 +240,10 @@ export function createMock(fixture, opts = {}) {
   const bump = (g) => {
     if (g) g.revision += 1;
     state.revision += 1;
+    push();
+  };
+  // Laufzeit (Schalten, Automatik, Pause) gehört nicht zur Konfiguration: neuer Stand, gleiche Revision
+  const push = () => {
     setTimeout(() => {
       for (const e of subs) if (e.active) e.cb({ type: "snapshot", state: structuredClone(state) });
     }, 0);

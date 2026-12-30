@@ -197,6 +197,7 @@ SUBGROUP_SCHEMA = pb.Schema(
         pb.Optional("early_end", default={}): {str: EARLY_END_SCHEMA},
         pb.Optional("presence", default="inherit"): pb.In(["inherit", "own", "none"]),
         pb.Optional("presence_config"): pb.Any(None, PRESENCE_SCHEMA),
+        pb.Optional("rules_enabled"): bool,  # fehlt = true; keine Vorgabe, sonst stünde es in jeder Datei
     }
 )
 
@@ -466,6 +467,7 @@ def group_to_json(group: Group, meta: GroupMeta, *, archived: bool) -> dict[str,
                 "early_end": {k: early_end_to_json(v) for k, v in s.early_end.items()},
                 "presence": s.presence_mode,
                 "presence_config": presence_to_json(s.presence) if s.presence else None,
+                **({} if s.rules_enabled else {"rules_enabled": False}),
             }
             for s in group.subgroups
         ],
@@ -577,6 +579,7 @@ def group_from_json(data: Mapping[str, Any]) -> tuple[Group, GroupMeta, bool]:
             early_end={k: early_end_from_json(v) for k, v in s["early_end"].items()},
             presence_mode=s["presence"],
             presence=presence_from_json(s["presence_config"]) if s.get("presence_config") else None,
+            rules_enabled=s.get("rules_enabled", True),
         )
         for s in data["subgroups"]
     )

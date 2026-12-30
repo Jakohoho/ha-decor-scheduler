@@ -12,7 +12,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.decor_scheduler.const import DOMAIN
+from custom_components.decor_scheduler.const import CONFIG_STORE_KEY, DOMAIN
 from custom_components.decor_scheduler.dates import FixedDate, MovableDate, Season
 from custom_components.decor_scheduler.model import (
     BeforeEnd,
@@ -435,3 +435,57 @@ async def test_automation_hold_of_an_empty_group(rt: Any, call: Call) -> None:
     assert group["members"] == [] and group["automation"]["hold"] is None
     await ok(call, "command/automation", group_id=created["group_id"], enabled=False)
     assert (await ok(call, "state"))["groups"][created["group_id"]]["automation"]["hold"] == "paused"
+
+
+async def test_ignored_subgroup_rules_through_the_api(rt: Any, call: Call) -> None:
+    config = await ok(call, "config/get")
+    rich = next(g for g in config["groups"] if g["id"] == "rich")
+    assert all("rules_enabled" not in s for s in rich["subgroups"])
+    before = copy.deepcopy(rich)
+    revision = (await ok(call, "state"))["groups"]["rich"]["revision"]
+
+    rich["subgroups"][0]["rules_enabled"] = False
+    await ok(call, "group/update", group=rich, revision=revision)
+    state = (await ok(call, "state"))["groups"]["rich"]
+    assert [s.get("rules_enabled") for s in state["config"]["subgroups"]] == [False, None]
+    assert state["automation"]["subgroups"] == {"s1": True, "s2": True}  # die Automatik bleibt davon unberührt
+    assert state["config"]["subgroups"][0]["early_end"] == before["subgroups"][0]["early_end"]
+    assert "subgroup Kind: presence=own, early_end=['a'] (rules ignored)" in (
+        await ok(call, "group/text", group_id="rich")
+    )["text"].replace("  ", "")
+
+    # Rückgängig stellt die Regeln wieder her
+    entries = (await ok(call, "config/history"))["entries"]
+    baseline = next(e for e in entries if e["action"] == "baseline")
+    await ok(call, "config/restore", history_id=baseline["id"], revision=rt.revision, dry_run=False)
+    assert rt.engine.groups["rich"].subgroups[0].rules_enabled is True
+
+
+async def test_rules_enabled_must_be_a_boolean(rt: Any, call: Call) -> None:
+    config = await ok(call, "config/get")
+    next(g for g in config["groups"] if g["id"] == "rich")["subgroups"][0]["rules_enabled"] = "nein"
+    report = await ok(call, "config/validate", config=config)
+    assert not report["valid"] and any("rules_enabled" in e["path"] for e in report["errors"])
+
+
+async def test_stored_data_stays_readable_for_older_versions(
+    hass: HomeAssistant, rt: Any, call: Call, entry: MockConfigEntry, hass_storage: dict[str, Any]
+) -> None:
+    """Das neue Feld steht nur in der Datei, wenn es benutzt wird; sonst könnte 1.2.0 sie nicht mehr laden."""
+
+    async def stored() -> list[Any]:
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        rich = next(g for g in hass_storage[CONFIG_STORE_KEY]["data"]["groups"] if g["id"] == "rich")
+        return [s.get("rules_enabled", "fehlt") for s in rich["subgroups"]]
+
+    config = await ok(call, "config/get")
+    rich = next(g for g in config["groups"] if g["id"] == "rich")
+    rich["name"] = "Neu"
+    await ok(call, "group/update", group=rich, revision=1)
+    assert await stored() == ["fehlt", "fehlt"]
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    rich["subgroups"][1]["rules_enabled"] = False
+    await ok(call, "group/update", group=rich, revision=2)
+    assert await stored() == ["fehlt", False]

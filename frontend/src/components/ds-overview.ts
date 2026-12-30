@@ -11,12 +11,12 @@ import "./ds-timebar";
 import "./ds-timed";
 import type { TimedConfirm } from "./ds-timed";
 import { groupSwitch, occasionHead } from "./group-parts";
-import { byOccasion, displayName, groupCounts, isNoteworthy, notices, sameTemporary, temporaryLines, type Notice } from "../derive";
+import { byOccasion, displayName, groupCounts, groupParts, isHeld, isNoteworthy, notices, sameTemporary, temporaryLines, type GroupPart, type Notice } from "../derive";
 import { addDays, fmtDate, fmtDateLong, fmtTime, minutesOfDay } from "../format";
 import { groupPlanSpans, hasPresence, isOffline, isOn, overviewPreview, presenceAffects, presenceChanges } from "../overview";
 import { decisionLine, executionNote } from "../reasons";
 import { shared } from "../styles";
-import type { GroupView, HistoryEntry } from "../types";
+import type { GroupView, HistoryEntry, MemberView } from "../types";
 import type { Span } from "./ds-timebar";
 
 /** So lange zeigt ein Schalter das Ziel, wenn das Gerät sich nicht meldet; danach wieder den echten Zustand. */
@@ -24,7 +24,8 @@ const SWITCH_WAIT_MS = 15_000;
 
 /**
  * Übersicht nach Anlass: je Gruppe Zeitplan und Schalter von Hand (Automatik an: mit Endzeit, sonst nur an/aus).
- * Geräte zum direkten Schalten sind aufklappbar, Auffälligkeiten stehen darunter. Tag und Filter wählt ein Blatt.
+ * Geräte zum direkten Schalten sind aufklappbar, nach Untergruppen geordnet; auch eine Untergruppe lässt sich als Ganzes
+ * schalten. Auffälligkeiten stehen darunter. Tag und Filter wählt ein Blatt.
  */
 @customElement("ds-overview")
 export class DsOverview extends DsBase {
@@ -116,9 +117,43 @@ export class DsOverview extends DsBase {
         font-weight: 600;
       }
       .notes .notice-btn { margin-bottom: 8px; }
+      .parts {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0 16px 14px;
+      }
+      .part {
+        border: 1px solid var(--ds-line);
+        border-inline-start: 4px solid var(--ds-accent);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .part-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        background: var(--ds-accent-soft);
+      }
+      .part-note {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        padding: 8px 12px;
+        background: var(--ds-warn-soft);
+      }
+      .part-note span {
+        flex: 1 1 8rem;
+      }
+      .part .devices {
+        padding-inline: 12px;
+        border-bottom: 0;
+      }
       .devices {
         list-style: none;
-        margin: 0 16px 12px;
+        margin: 0;
         padding: 0;
         border-block: 1px solid var(--ds-line);
       }
@@ -137,7 +172,7 @@ export class DsOverview extends DsBase {
       .devices label.off {
         cursor: default;
       }
-      .devices .txt {
+      :is(.devices, .part-head) .txt {
         display: flex;
         flex-direction: column;
       }
@@ -161,16 +196,16 @@ export class DsOverview extends DsBase {
   @state() private onlyNoteworthy = false;
   /** Blatt „Tag wählen“ (Tag und Filter). */
   @state() private dayOpen = false;
-  /** Blatt „Vorübergehend an/aus“ für diese Gruppe, vorbelegt mit dem gewünschten Zustand. */
-  @state() private timed: { id: string; on: boolean } | null = null;
+  /** Blatt „Vorübergehend an/aus“ für diese Gruppe oder Untergruppe, vorbelegt mit dem gewünschten Zustand. */
+  @state() private timed: { id: string; part: string | null; on: boolean; devices: string } | null = null;
   @state() private history: HistoryEntry[] = [];
   @state() private plans = new Map<string, Span[] | "loading" | "error">();
   /** Aufgeklappte Gruppen (Geräteliste). */
   @state() private expanded = new Set<string>();
-  /** Gerade geschaltete Geräte (Entity-ID) und Gruppen (Gruppen-ID): gewünschter Zustand, bis er gemeldet wird. */
+  /** Gerade geschaltet (Entity-ID, Gruppen-ID oder „Gruppe/Untergruppe“): gewünschter Zustand, bis er gemeldet wird. */
   @state() private switching = new Map<string, boolean>();
   /** Laufender Befehl je Gerät oder Gruppe: Nur der neueste darf die Warteanzeige beenden. */
-  private waits = new Map<string, { timer?: ReturnType<typeof setTimeout> }>();
+  private waits = new Map<string, { devices: string; timer?: ReturnType<typeof setTimeout> }>();
   private loadedFor = "";
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -197,10 +232,27 @@ export class DsOverview extends DsBase {
         this.plans = new Map();
       }
       for (const [id, on] of this.switching) {
-        const members = state.groups[id]?.members ?? Object.values(state.groups).flatMap((g) => g.members).filter((m) => m.entity_id === id);
-        if (members.every((m) => !m.exists || isOffline(m) || m.state === (on ? "on" : "off"))) this.settle(id);
+        if (this.waits.get(id)?.devices !== this.scopeDevices(id) || this.scopeMembers(id).every((m) => !m.exists || isOffline(m) || m.state === (on ? "on" : "off"))) this.settle(id);
       }
     }
+  }
+
+  /** Schlüssel für Schalter und Warteanzeige einer Gruppe oder Untergruppe (Gruppen-IDs enthalten nie „/“). */
+  private scopeKey(g: GroupView, part: string | null): string {
+    return part === null ? g.id : `${g.id}/${part}`;
+  }
+
+  private scopeMembers(key: string): MemberView[] {
+    const { groups } = this.ctx.state;
+    const cut = key.indexOf("/");
+    const g = groups[cut < 0 ? key : key.slice(0, cut)];
+    if (g) return cut < 0 ? g.members : g.members.filter((m) => m.subgroup_id === key.slice(cut + 1));
+    return Object.values(groups).flatMap((x) => x.members).filter((m) => m.entity_id === key);
+  }
+
+  /** Geräte eines Schalters als Kennung: Ändert sich die Zuordnung, gelten offener Dialog und Warteanzeige nicht mehr. */
+  private scopeDevices(key: string): string {
+    return this.scopeMembers(key).map((m) => m.entity_id).sort().join();
   }
 
   private toggleGroup(id: string): void {
@@ -218,10 +270,10 @@ export class DsOverview extends DsBase {
     this.switching = next;
   }
 
-  /** Befehl senden und den gewünschten Zustand zeigen, bis er gemeldet wird. `id`: Entity-ID oder Gruppen-ID. */
+  /** Befehl senden und den gewünschten Zustand zeigen, bis er gemeldet wird. `id`: siehe `switching`. */
   private async send(id: string, on: boolean, call: Promise<unknown>, ok?: string): Promise<boolean> {
     clearTimeout(this.waits.get(id)?.timer);
-    const wait: { timer?: ReturnType<typeof setTimeout> } = {};
+    const wait: { devices: string; timer?: ReturnType<typeof setTimeout> } = { devices: this.scopeDevices(id) };
     this.waits.set(id, wait);
     this.switching = new Map(this.switching).set(id, on);
     const res = await this.ctx.run(call, ok);
@@ -233,29 +285,36 @@ export class DsOverview extends DsBase {
   }
 
   /** Automatik an: nach der Endzeit fragen. Sonst gibt es nichts zu überschreiben, also direkt schalten. */
-  private switchGroup(g: GroupView, input: HTMLInputElement): void {
+  private switchScope(g: GroupView, part: string | null, input: HTMLInputElement): void {
     const on = input.checked;
     const { api, t } = this.ctx;
-    if (g.automation.hold) {
-      void this.send(g.id, on, api.commandSwitch({ group_id: g.id, state: on }), t(on ? "toast.switched_on" : "toast.switched_off"));
+    if (isHeld(g, part)) {
+      void this.send(this.scopeKey(g, part), on, api.commandSwitch({ ...this.scope(g.id, part), state: on }), t(on ? "toast.switched_on" : "toast.switched_off"));
       return;
     }
     input.checked = !on; // bis zur Bestätigung gilt der bisherige Zustand
-    this.timed = { id: g.id, on };
+    this.timed = { id: g.id, part, on, devices: this.scopeDevices(this.scopeKey(g, part)) };
+  }
+
+  private scope(groupId: string, part: string | null): { group_id: string; subgroup_id?: string } {
+    return { group_id: groupId, ...(part === null ? {} : { subgroup_id: part }) };
   }
 
   private async confirmTimed(e: CustomEvent<TimedConfirm>): Promise<void> {
     const { api, t } = this.ctx;
-    const id = this.timed?.id;
     const { state: on, params, done } = e.detail;
-    if (!id || this.timedObsolete()) return done(false);
-    done(await this.send(id, on, api.commandTemporary({ group_id: id, state: on, ...params }), t("toast.temporary")));
+    const g = this.timed && this.ctx.state.groups[this.timed.id];
+    if (!this.timed || !g || this.timedObsolete()) return done(false);
+    const { part } = this.timed;
+    done(await this.send(this.scopeKey(g, part), on, api.commandTemporary({ ...this.scope(g.id, part), state: on, ...params }), t("toast.temporary")));
   }
 
-  /** Gruppe weg oder Automatik inzwischen aus (z. B. an einem anderen Gerät): Dann gibt es keine Endzeit mehr zu wählen. */
+  /** (Unter-)Gruppe weg, andere Geräte darin oder Automatik inzwischen aus (z. B. an einem anderen Gerät): Dann gibt es keine Endzeit mehr zu wählen. */
   private timedObsolete(): boolean {
-    const g = this.timed && this.ctx.state.groups[this.timed.id];
-    return !!this.timed && (!g || !!g.automation.hold);
+    if (!this.timed) return false;
+    const { id, part, devices } = this.timed;
+    const g = this.ctx.state.groups[id];
+    return !g || isHeld(g, part) || this.scopeDevices(this.scopeKey(g, part)) !== devices;
   }
 
   protected firstUpdated(): void {
@@ -327,8 +386,39 @@ export class DsOverview extends DsBase {
   private renderDevices(g: GroupView): unknown {
     const { t } = this.ctx;
     if (!g.members.length) return html`<p class="no-devices small muted wrap">${t("overview.no_devices")}</p>`;
+    return html`<div class="parts">
+      ${repeat(groupParts(g), (p) => p.id, (p) => (p.id === null ? this.deviceList(g, p.members) : this.renderPart(g, p)))}
+    </div>`;
+  }
+
+  /** Untergruppe: eigener Schalter für alle ihre Geräte, darunter die Geräte. */
+  private renderPart(g: GroupView, p: GroupPart): unknown {
+    const { t } = this.ctx;
+    const name = p.name || t("editor.subgroup_unnamed");
+    const on = this.switching.get(this.scopeKey(g, p.id)) ?? p.members.some(isOn);
+    // Hält die ganze Gruppe an, steht der Grund schon über den Geräten
+    const paused = !g.automation.hold && isHeld(g, p.id);
+    return html`<section class="part" data-part=${p.id} aria-label=${name}>
+      <label class="part-head">
+        <span class="grow txt">
+          <b class="wrap">${name}</b>
+          <span class="small wrap">${t("group.count_on", { on: p.members.filter(isOn).length, total: p.members.length })} · ${t("group.by_hand")}</span>
+          ${paused ? html`<span class="small muted wrap" data-control="hold">${t("overview.hold", { reason: "subgroup_paused" })}</span>` : nothing}
+        </span>
+        <span class="switch"><input type="checkbox" role="switch" aria-label=${t("group.manual_of", { name })} .checked=${live(on)}
+          ?disabled=${p.members.every((m) => !m.exists || isOffline(m))} @change=${(e: Event) => this.switchScope(g, p.id, e.target as HTMLInputElement)} /></span>
+      </label>
+      ${p.members.some((m) => m.override)
+        ? html`<div class="part-note"><span class="small wrap">${t("overview.part_manual")}</span><button class="btn" data-action="part-clear" @click=${() => void this.ctx.run(this.ctx.api.commandClear({ group_id: g.id, subgroup_id: p.id ?? undefined }), t("toast.cleared"))}>${t("device.clear")}</button></div>`
+        : nothing}
+      ${this.deviceList(g, p.members)}
+    </section>`;
+  }
+
+  private deviceList(g: GroupView, members: MemberView[]): unknown {
+    const { t } = this.ctx;
     return html`<ul class="devices">
-      ${repeat(g.members, (m) => m.id, (m) => {
+      ${repeat(members, (m) => m.id, (m) => {
         const usable = m.exists && !isOffline(m);
         const wanted = this.switching.get(m.entity_id);
         const on = wanted ?? isOn(m);
@@ -349,6 +439,12 @@ export class DsOverview extends DsBase {
     </ul>`;
   }
 
+  private timedName(): string {
+    const g = this.ctx.state.groups[this.timed?.id ?? ""];
+    const part = g?.config.subgroups.find((s) => s.id === this.timed?.part);
+    return part ? part.name || this.ctx.t("editor.subgroup_unnamed") : (g?.name ?? "");
+  }
+
   private groupSwitch(g: GroupView): unknown {
     const { t } = this.ctx;
     const c = groupCounts(g);
@@ -356,11 +452,10 @@ export class DsOverview extends DsBase {
     return groupSwitch({
       kind: "manual",
       label: t("group.manual_of", { name: g.name }),
-      text: t("group.manual"),
-      state: t(on ? "settings.state_on" : "settings.state_off"),
+      text: html`<b>${t("group.now", { state: on ? "on" : "off" })}</b><br />${t("group.by_hand")}`,
       on,
       disabled: !c.total || g.members.every((m) => !m.exists || isOffline(m)),
-      change: (input) => this.switchGroup(g, input),
+      change: (input) => this.switchScope(g, null, input),
     });
   }
 
@@ -373,8 +468,11 @@ export class DsOverview extends DsBase {
       const p = { n: x.memberIds.length, state: x.state ? "on" : "off", until: when(x.until) };
       // Ohne Automatik gibt es nichts zu überschreiben, der Zustand endet trotzdem von selbst
       const note = t("reason.temporary", p);
-      const text = !x.held ? t(x.all ? "overview.temp_all" : "overview.temp_some", p)
-        : x.all ? note : t("overview.device_note", { device: t("editor.devices_n", { n: p.n }), note });
+      const part = g.config.subgroups.find((s) => s.id === x.part);
+      const name = part && (part.name || t("editor.subgroup_unnamed"));
+      const text = x.held
+        ? x.all ? note : t("overview.device_note", { device: name ?? t("editor.devices_n", { n: p.n }), note })
+        : x.all ? t("overview.temp_all", p) : name ? t("overview.temp_part", { ...p, name }) : t("overview.temp_some", p);
       return html`<div class="control temp" data-control="temporary">${icon("clock", true)}<span class="wrap">${text}</span>
         ${x.held ? nothing : html`<button class="btn" data-action="clear" @click=${() => void this.ctx.run(this.ctx.api.commandClear({ group_id: g.id, member_ids: x.memberIds }), t("toast.cleared"))}>${t("device.clear")}</button>`}
       </div>`;
@@ -393,10 +491,10 @@ export class DsOverview extends DsBase {
     const localNotices = list.filter((n) => n.groupId === g.id);
     const changes = day <= today ? presenceChanges(this.history, g.id, day, fmt).filter((c) => g.members.some((m) => m.id === c.memberId)) : [];
     const mentioned = new Set(localNotices.map((n) => n.entityId));
-    // Gilt „Vorübergehend“ für die ganze Gruppe gleich, steht das schon über dem Zeitplan
-    const covered = sameTemporary(g);
+    // Gilt „Vorübergehend“ für die ganze Gruppe oder eine Untergruppe, steht das schon mit Namen über dem Zeitplan
+    const covered = new Set(sameTemporary(g) ? g.members.map((m) => m.id) : temporaryLines(g).flatMap((x) => (x.part === null ? [] : x.memberIds)));
     const other = g.members.filter((m) => isOffline(m) ||
-      (day === today && isNoteworthy(m) && !(covered && m.decision.code === "temporary" && (m.execution === "pending" || m.decision.target === (m.state === "on"))) &&
+      (day === today && isNoteworthy(m) && !(covered.has(m.id) && m.decision.code === "temporary" && (m.execution === "pending" || m.decision.target === (m.state === "on"))) &&
         (!mentioned.has(m.entity_id) || presenceAffects(m.decision.code))),
     );
     return { localNotices, changes, other };
@@ -538,7 +636,7 @@ export class DsOverview extends DsBase {
           </div>`}
     </div>
     ${this.renderDaySheet(day)}
-    <ds-timed-sheet .ctx=${this.ctx} ?open=${!!this.timed} .initialState=${this.timed?.on ?? true} heading=${t("timed.temporary_title", { name: state.groups[this.timed?.id ?? ""]?.name ?? "" })}
+    <ds-timed-sheet .ctx=${this.ctx} ?open=${!!this.timed} .initialState=${this.timed?.on ?? true} heading=${t("timed.temporary_title", { name: this.timedName() })}
       @timed-closed=${() => (this.timed = null)} @timed-confirm=${(e: CustomEvent<TimedConfirm>) => void this.confirmTimed(e)}></ds-timed-sheet>`;
   }
 }

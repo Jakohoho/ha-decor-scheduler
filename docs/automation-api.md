@@ -49,6 +49,11 @@ is changed with the `command/*` commands, is never part of the configuration his
 `archived` is read-only information and ignored on input. Archive and restore archived groups with
 `group/archive` and `group/restore`.
 
+A subgroup with `"rules_enabled": false` keeps its own rules (`excluded_windows`, `early_end`, `presence`) but ignores
+them: its devices follow the main group. The key is omitted when the rules apply. It is part of the configuration and
+independent of the automation of the subgroup (`command/automation` with `subgroup_id`), which is runtime state and
+stops all automatic commands for its devices.
+
 ### Revision and optimistic locking
 
 * The installation has one `revision`. Every change of the configuration increases it by one (changes that do not
@@ -142,7 +147,7 @@ groups deleted later are recreated). Archived groups are skipped (`skipped` in t
 | `decor_scheduler/member/remove` | `group_id`, `member_id`, `turn_off?` | Release results. `unknown_member` if the member does not exist. |
 | `decor_scheduler/member/move` | `group_id`, `member_id`, `target_group_id`, `subgroup_id?` | New `member_id`. |
 | `decor_scheduler/member/replace` | `group_id`, `member_id`, `entity_id` | Takes over name, subgroup and position. The new device must not already be in this or another active group. |
-| `decor_scheduler/member/set` | `group_id`, `member_id`, `decor_name?`, `subgroup_id?` (`null` = main part), `order?` | – |
+| `decor_scheduler/member/set` | `group_id`, `member_id`, `decor_name?`, `subgroup_id?` (`null` = main group), `order?` | – |
 | `decor_scheduler/member/reorder` | `group_id`, `member_ids` (all ids, new order) | – |
 | `decor_scheduler/names/reset` | `group_id?` (omit = all active groups), `subgroup_id?`, `only_main?`, `member_id?`, `include_archived?`, `dry_run?` | Affected names; `dry_run` only lists them. Only names are deleted. |
 | `decor_scheduler/repairs/resolve` | `group_id`, `member_id`, `action` (`remove`/`replace`), `entity_id?` | Same as the repair dialog for a missing device. |

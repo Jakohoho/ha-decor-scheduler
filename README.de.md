@@ -6,11 +6,12 @@ nächsten Jahr wieder starten, die Gruppen kennen ihre Zeiten noch.
 
 - **Gruppen** mit Anlass, Geräten, Zeitfenstern (feste Uhrzeit oder Sonnenauf-/-untergang ± Minuten, Grenzen, Wochentage je
   Fenster), optionalem Saisonzeitraum und Schaltmuster (alle zugleich, nacheinander, zufällig).
-- **Untergruppen** dürfen früher enden als der Hauptteil und eine eigene Anwesenheitsregel haben.
+- **Untergruppen** dürfen Fenster auslassen, früher enden als die Hauptgruppe und eine eigene Anwesenheitsregel haben.
+  Ihre Regeln lassen sich vorübergehend ignorieren, die Automatik ihrer Geräte auch ganz abschalten.
 - **Anwesenheit:** nur wenn jemand da ist, oder zu einer Uhrzeit früher aus, wenn jemand da ist. Quellen: Personen und
   Geräte-Tracker, Bewegungsmelder, Helfer. Fehlende Daten ändern nie den Plan – dann gilt der Zeitplan.
 - **Nie erzwingen:** Schaltet jemand von Hand, bleibt es so bis zum nächsten Schaltpunkt des Geräts (Handbetrieb, höchstens 48 h).
-- **Vorübergehend an/aus** je Gruppe mit Endzeit, direkt in der Übersicht; Pause mit Ende (Aktion),
+- **Vorübergehend an/aus** je Gruppe oder Untergruppe mit Endzeit, direkt in der Übersicht; Pause mit Ende (Aktion),
   Hauptschalter, Archiv, Verlauf, Konfigurationshistorie mit Rückgängig.
 - **Panel** (nur Administratoren): Übersicht nach Anlass mit Tagesplan, Schalter je Gruppe und schnellen
   Geräteschaltern, Gruppen, Suche und Diagnose („warum ist das an?“), Verlauf. Handy und PC, hell und dunkel, 11 Sprachen.

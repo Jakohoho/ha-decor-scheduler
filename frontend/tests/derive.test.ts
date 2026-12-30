@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byOccasion, groupCounts, isNoteworthy, istSpans, notices, sameTemporary, sollSpans, temporaryLines } from "../src/derive";
+import { byOccasion, groupCounts, groupParts, isHeld, isNoteworthy, istSpans, notices, sameTemporary, sollSpans, temporaryLines } from "../src/derive";
 import { makeTranslator } from "../src/i18n";
 import { executionNote } from "../src/reasons";
 import type { DecorState, GroupView, HistoryEntry, MemberView, PlanEdge } from "../src/types";
@@ -109,7 +109,7 @@ describe("temporaryLines", () => {
 
   it("fasst gleiche Befehle zusammen und erkennt, wann sie für die ganze Gruppe gelten", () => {
     const g = group("g", [member({ id: "a", ...temp(true, at("18:00:05")) }), member({ id: "b", ...temp(true, at("18:00:40")) })]);
-    expect(temporaryLines(g)).toEqual([{ state: true, until: at("18:00:05"), memberIds: ["a", "b"], all: true, held: false }]);
+    expect(temporaryLines(g)).toEqual([{ state: true, until: at("18:00:05"), memberIds: ["a", "b"], all: true, part: null, held: false }]);
   });
 
   it("trennt Geräte ab, die die Automatik gerade nicht steuert", () => {
@@ -129,6 +129,37 @@ describe("temporaryLines", () => {
     const g = group("g", [member({ id: "a", ...temp(true, at("18:00:00")) }), member({ id: "weg", exists: false, state: null })]);
     expect(temporaryLines(g)[0]?.all).toBe(true);
     expect(temporaryLines(group("leer", []))).toEqual([]);
+  });
+});
+
+describe("Untergruppen", () => {
+  const sub = (id: string, name = id) => ({ id, name, excluded_windows: [], early_end: {}, presence: "inherit" as const });
+  const withSubs = (members: MemberView[], ...ids: string[]): GroupView => {
+    const g = group("g", members);
+    g.config.subgroups = ids.map((id) => sub(id));
+    return g;
+  };
+
+  it("groupParts: erst Geräte ohne Untergruppe, dann je Untergruppe, leere entfallen", () => {
+    const g = withSubs([member({ id: "b1", subgroup_id: "b" }), member({ id: "x" }), member({ id: "a1", subgroup_id: "a" }), member({ id: "weg", subgroup_id: "gibt-es-nicht" })], "a", "leer", "b");
+    expect(groupParts(g).map((p) => [p.id, p.members.map((m) => m.id)])).toEqual([[null, ["x", "weg"]], ["a", ["a1"]], ["b", ["b1"]]]);
+    expect(groupParts(withSubs([member({ id: "a1", subgroup_id: "a" })], "a")).map((p) => p.id)).toEqual(["a"]);
+  });
+
+  it("isHeld: Gruppe angehalten oder Automatik der Untergruppe aus", () => {
+    const g = withSubs([member()], "a", "b");
+    g.automation.subgroups = { a: false, b: true };
+    expect([isHeld(g, null), isHeld(g, "a"), isHeld(g, "b")]).toEqual([false, true, false]);
+    g.automation.hold = "off_season";
+    expect([isHeld(g, null), isHeld(g, "b")]).toEqual([true, true]);
+  });
+
+  it("temporaryLines erkennt, wenn ein Befehl genau eine Untergruppe betrifft", () => {
+    const temp = { temporary: { state: true, until: "2026-12-11T18:00:00Z", user_id: null, restore: null } };
+    const two = (over: Partial<MemberView>) => withSubs([member({ id: "x" }), member({ id: "a1", subgroup_id: "a", ...temp }), member({ id: "a2", subgroup_id: "a", ...over })], "a");
+    expect(temporaryLines(two(temp)).map((x) => x.part)).toEqual(["a"]);
+    expect(temporaryLines(two({})).map((x) => x.part)).toEqual([null]);
+    expect(temporaryLines(two({ exists: false })).map((x) => x.part)).toEqual(["a"]);
   });
 });
 
