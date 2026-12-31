@@ -94,16 +94,17 @@ export function executionNote(member: MemberView, t: Translate): string | null {
   return null;
 }
 
+/** Von Hand, früher aus oder niemand da ist normaler Betrieb. Warnfarbe bleibt echten Störungen vorbehalten. */
 export const STATUS_TONE: Record<GroupStatus, Tone> = {
   problem: "error",
   paused: "muted",
   off_season: "muted",
-  temporary: "warn",
-  away: "warn",
-  early_off: "warn",
-  manual_on: "warn",
-  manual_off: "warn",
-  partly_manual: "warn",
+  temporary: "on",
+  away: "on",
+  early_off: "on",
+  manual_on: "on",
+  manual_off: "on",
+  partly_manual: "on",
   switching: "on",
   on_schedule: "on",
   off_schedule: "off",

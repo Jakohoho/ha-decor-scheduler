@@ -16,7 +16,7 @@ export class DsStepper extends LitElement {
       .st {
         display: inline-flex;
         align-items: center;
-        border: 1px solid var(--ds-line);
+        border: 1px solid var(--ds-outline);
         border-radius: 24px;
         background: var(--ds-card);
       }

@@ -18,7 +18,7 @@ export class DsSheet extends LitElement {
       dialog {
         padding: 0;
         border: 0;
-        background: var(--ds-card);
+        background: var(--ds-card-solid);
         color: var(--ds-text);
         max-width: 100vw;
         width: min(560px, 100vw);
@@ -67,15 +67,16 @@ export class DsSheet extends LitElement {
         padding-bottom: calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
       }
       footer {
-        display: flex;
-        gap: 12px;
-        justify-content: flex-end;
-        flex-wrap: wrap;
         padding: 12px 20px calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
         border-top: 1px solid var(--ds-line);
       }
-      footer[hidden] {
-        display: none;
+      /* Alle Knöpfe stecken in einer Hülle, deshalb hier statt am <footer> */
+      ::slotted([slot="footer"]) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
       }
     `,
   ];

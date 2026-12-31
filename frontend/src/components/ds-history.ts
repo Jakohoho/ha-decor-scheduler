@@ -4,7 +4,7 @@ import { live } from "lit/directives/live.js";
 import { DsBase } from "./base";
 import { icon } from "./icon";
 import "./ds-sheet";
-import { DEVIATIONS, historyText, historyTime } from "../history-text";
+import { historyText, historyTime, historyTone } from "../history-text";
 import { dayKey, fmtDateLong } from "../format";
 import { shared } from "../styles";
 import type { HistoryEntry } from "../types";
@@ -21,7 +21,7 @@ export class DsHistory extends DsBase {
       .page {
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
         padding: 16px;
         max-width: 760px;
         margin: 0 auto;
@@ -44,11 +44,16 @@ export class DsHistory extends DsBase {
       .dev {
         color: var(--ds-warn);
       }
+      .hand {
+        color: var(--ds-accent);
+      }
+      :is(.dev, .hand) b {
+        color: var(--ds-text);
+      }
       .daylabel {
         font-weight: 700;
         padding: 10px 14px;
-        background: var(--ds-accent-soft);
-        color: var(--ds-accent);
+        background: var(--ds-surface);
         border-radius: var(--ds-radius) var(--ds-radius) 0 0;
       }
     `,
@@ -154,7 +159,7 @@ export class DsHistory extends DsBase {
             ${d.items.map(
               (e) => html`<li class="entry">
                 <time class="tnum"><b>${historyTime(e, fmt)}</b></time>
-                <div class="wrap ${DEVIATIONS.has(e.kind) ? "dev" : ""}">
+                <div class="wrap ${historyTone(e.kind)}">
                   <b>${this.name(e)}</b>${this.name(e) ? html`<br />` : nothing}${historyText(e, t)}
                 </div>
               </li>`,

@@ -120,7 +120,7 @@ export class DsDevicePicker extends DsBase {
     return html`<div class="picker-res ${dim ? "lock" : ""}" data-entity=${r.entity_id}>
       <div class="grow"><b class="wrap">${r.name ?? r.entity_id}</b>
         <div class="small muted wrap">${[r.area ?? "", r.entity_id].filter(Boolean).join(" · ")}</div>
-        ${active ? html`<div class="small wrap" style="color:var(--ds-accent)">${active.group_name}</div>` : nothing}
+        ${active ? html`<div class="small wrap">${active.group_name}</div>` : nothing}
         ${offer.kind === "locked" ? html`<div class="small tone-warn wrap">${t("search.blocked_by_groups")}</div>` : nothing}
         ${offer.kind === "busy" ? html`<div class="small tone-warn wrap">${t("replace.busy")}</div>` : nothing}</div>
       ${offer.kind === "mine"

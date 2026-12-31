@@ -23,9 +23,9 @@ export class DsGroupHead extends DsBase {
         width: 100%;
         min-height: 48px;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 8px;
-        padding: 14px 0 12px 16px;
+        padding: 16px 0 12px 16px;
         cursor: pointer;
       }
       button.head:focus-visible {
@@ -43,6 +43,7 @@ export class DsGroupHead extends DsBase {
       }
       .chev {
         display: grid;
+        margin-top: 6px; /* auf der Mittelachse des 36 px hohen Schalters daneben */
         transition: transform 0.15s;
       }
       [aria-expanded="true"] .chev {
@@ -54,6 +55,7 @@ export class DsGroupHead extends DsBase {
         }
       }
       .name {
+        margin-bottom: 4px;
         font-weight: 700;
         font-size: 1.0625rem;
       }
@@ -79,9 +81,9 @@ export class DsGroupHead extends DsBase {
     return html`<button class="head" aria-expanded=${this.expanded} @click=${() => this.dispatchEvent(new CustomEvent("group-toggle"))}>
       <span class="main">
         <span class="name group-accent wrap">${g.name}</span>
-        <span class="small tone-${tone} wrap" data-tour="statusline"
-          >${this.status()}${c.total ? html` · <span class="nb">${t("group.count_on", { on: c.on, total: c.total })}</span>` : nothing}${c.unreachable
-            ? html` · ${t("group.unreachable", { n: c.unreachable })}`
+        <span class="status tone-${tone} wrap" data-tour="statusline"
+          >${this.status()}${c.total ? html`\u00a0· <span class="nb">${t("group.count_on", { on: c.on, total: c.total })}</span>` : nothing}${c.unreachable
+            ? html`\u00a0· <span class="unreachable">${t("group.unreachable", { n: c.unreachable })}</span>`
             : nothing}</span
         >
         <span class="small muted wrap">${nextText}</span>

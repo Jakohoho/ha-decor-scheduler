@@ -38,7 +38,7 @@ export class DsOverview extends DsBase {
       .page {
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
         padding: 16px;
         max-width: 960px;
         margin: 0 auto;
@@ -59,7 +59,6 @@ export class DsOverview extends DsBase {
         gap: 4px 14px;
         font-size: 0.75rem;
         color: var(--ds-text2);
-        padding: 0 2px;
       }
       .legend i {
         display: inline-block;
@@ -70,13 +69,23 @@ export class DsOverview extends DsBase {
         vertical-align: middle;
       }
       .legend .s {
-        border: 1.5px solid var(--ds-accent);
+        border: 1.5px solid var(--ds-light-line);
+        background: var(--ds-light-soft);
       }
+      /* Schalter und Gruppenname beginnen auf gleicher Höhe, egal wie viele Zeilen darunter stehen */
       .group-row {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 12px;
         padding-inline-end: 16px;
+      }
+      .group-row .group-switch {
+        margin-block: 16px 12px;
+      }
+      /* So breit wie das längste Wort: Der Schalter schließt mit der Zeitleiste ab, der Name bekommt den Rest.
+         Nur auf Deutsch, in den anderen Sprachen bräuchte die Beschriftung dadurch mehr Zeilen. */
+      .group-row .group-switch:lang(de) {
+        width: min-content;
       }
       .group-row ds-group-head {
         flex: 1 1 auto;
@@ -89,18 +98,19 @@ export class DsOverview extends DsBase {
         gap: 4px 10px;
         margin: 0 16px 12px;
         padding: 8px 12px;
-        border-radius: 10px;
+        border-radius: var(--ds-radius-in);
         font-size: 0.875rem;
+        background: var(--ds-surface);
+      }
+      /* Von Hand geschaltet: Farbe der Bedienung */
+      :is(.control.temp, .part-note) {
         background: var(--ds-accent-soft);
       }
-      .control.temp {
-        background: var(--ds-warn-soft);
-      }
       .control > svg {
-        color: var(--ds-accent);
+        color: var(--ds-text2);
       }
       .control.temp > svg {
-        color: var(--ds-warn);
+        color: var(--ds-accent);
       }
       .control > span {
         flex: 1 1 12rem;
@@ -109,7 +119,9 @@ export class DsOverview extends DsBase {
       .control .btn {
         margin-inline-start: auto;
       }
-      .notes { border-top: 1px solid var(--ds-line); margin-bottom: -8px; }
+      /* Die Zeile ist als Tippziel hoch genug, zugeklappt braucht sie keinen Rand darunter */
+      .notes { border-top: 1px solid var(--ds-line); margin-bottom: -16px; }
+      .notes[open] { padding-bottom: 8px; }
       .notes summary {
         cursor: pointer;
         padding: 13px 0;
@@ -121,12 +133,12 @@ export class DsOverview extends DsBase {
         display: flex;
         flex-direction: column;
         gap: 12px;
-        margin: 0 16px 14px;
+        margin: 0 16px 12px;
       }
       .part {
         border: 1px solid var(--ds-line);
-        border-inline-start: 4px solid var(--ds-accent);
-        border-radius: 12px;
+        border-inline-start: 4px solid var(--ds-outline);
+        border-radius: var(--ds-radius-in);
         overflow: hidden;
       }
       .part-head {
@@ -134,7 +146,7 @@ export class DsOverview extends DsBase {
         align-items: center;
         gap: 12px;
         padding: 10px 12px;
-        background: var(--ds-accent-soft);
+        background: var(--ds-surface);
       }
       .part-note {
         display: flex;
@@ -142,7 +154,6 @@ export class DsOverview extends DsBase {
         flex-wrap: wrap;
         gap: 4px 10px;
         padding: 8px 12px;
-        background: var(--ds-warn-soft);
       }
       .part-note span {
         flex: 1 1 8rem;
@@ -184,6 +195,11 @@ export class DsOverview extends DsBase {
         flex-direction: column;
         gap: 8px;
         padding: 0 16px 16px;
+      }
+      /* Das SVG hat über dem Balken 7 px Luft für die Jetzt-Linie */
+      .group-content ds-timebar {
+        pointer-events: none; /* ragt in die Kopfzeile */
+        margin-top: -8px;
       }
       .empty {
         padding: 32px 16px;
@@ -608,7 +624,8 @@ export class DsOverview extends DsBase {
     const visible = occasions
       .map((o) => ({ ...o, groups: o.groups.filter((g) => this.isVisible(g, day, list)) }))
       .filter((o) => o.groups.length);
-    return html`<div class="page">
+    // lang auch hier: WebKit wertet :lang() nach einem Sprachwechsel sonst nicht neu aus
+    return html`<div class="page lights" lang=${fmt.lang}>
       <div>
         <div class="page-head">
           <h1>${t("nav.overview")}</h1>

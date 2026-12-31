@@ -84,7 +84,7 @@ export class DsTour extends DsBase {
       }
       .card {
         position: absolute;
-        background: var(--ds-card);
+        background: var(--ds-card-solid);
         color: var(--ds-text);
         border-radius: var(--ds-radius);
         padding: 18px;

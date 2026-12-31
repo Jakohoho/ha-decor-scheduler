@@ -38,10 +38,9 @@ const ACTIONS = new Set<string>(CONFIG_ACTIONS);
 
 const PRESENCE = new Set(["present", "absent", "unknown"]);
 
-export const DEVIATIONS = new Set([
-  "manual_detected", "unavailable", "offline", "not_reached", "failed", "external_ignored", "member_conflict", "skipped", "back_online",
-  "history_gap",
-]);
+/** Darstellung im Verlauf: Warnfarbe nur für echte Störungen, von Hand Geschaltetes in der Farbe der Bedienung. */
+const TROUBLE = new Set(["unavailable", "offline", "not_reached", "failed", "member_conflict", "history_gap"]);
+export const historyTone = (kind: string): string => (TROUBLE.has(kind) ? "dev" : kind === "manual_detected" ? "hand" : "");
 
 const reasonText = (t: Translate, code: string): string => t(REASONS.has(code) ? `hist.reason.${code}` : "hist.reason.other");
 const stateOf = (v: string | undefined): string => (v === "on" || v === "off" ? v : "other");

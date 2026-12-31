@@ -97,9 +97,9 @@ export class DecorSchedulerPanel extends LitElement {
         padding: 0 12px;
         border-radius: 24px;
         border: 0;
-        background: var(--ds-accent-soft);
-        color: var(--ds-accent);
-        font-weight: 700;
+        background: var(--ds-surface);
+        color: var(--ds-text);
+        font-weight: 600;
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -115,6 +115,21 @@ export class DecorSchedulerPanel extends LitElement {
           justify-content: center;
         }
       }
+      /* In diesen Sprachen ist der Titel so lang, dass das auch auf breiteren Handys gilt */
+      @container (max-width: 460px) {
+        .chip:is(:lang(es), :lang(it), :lang(pl), :lang(pt)) {
+          min-width: 48px;
+          justify-content: center;
+        }
+        .chip:is(:lang(es), :lang(it), :lang(pl), :lang(pt)) .chiptext {
+          display: none;
+        }
+      }
+      @container (max-width: 340px) {
+        header .title {
+          font-size: 1.0625rem;
+        }
+      }
       .chip.paused {
         background: var(--ds-warn-soft);
         color: var(--ds-warn);
@@ -123,7 +138,13 @@ export class DecorSchedulerPanel extends LitElement {
         width: 10px;
         height: 10px;
         border-radius: 50%;
-        background: currentColor;
+        background: var(--ds-ok);
+      }
+      @media (forced-colors: active) {
+        .chip i {
+          forced-color-adjust: none;
+          background: ButtonText;
+        }
       }
       main {
         flex: 1 1 auto;
@@ -160,6 +181,7 @@ export class DecorSchedulerPanel extends LitElement {
         outline-offset: -4px;
       }
       nav.bottom .pillbg {
+        display: grid; /* sonst zählt die Zeilenhöhe mit und die Fläche stößt oben an */
         padding: 2px 18px;
         border-radius: 14px;
       }
@@ -226,15 +248,15 @@ export class DecorSchedulerPanel extends LitElement {
       }
       .toast {
         background: var(--ds-text);
-        color: var(--ds-card);
+        color: var(--ds-on-text);
         padding: 12px 18px;
-        border-radius: 12px;
+        border-radius: var(--ds-radius-in);
         max-width: 560px;
         box-shadow: 0 6px 20px rgb(0 0 0 / 0.3);
       }
       .toast.error {
         background: var(--ds-error);
-        color: #fff;
+        color: var(--ds-on-accent);
       }
       .center {
         padding: 48px 24px;
@@ -246,7 +268,7 @@ export class DecorSchedulerPanel extends LitElement {
       }
       .demo {
         background: var(--ds-accent);
-        color: var(--text-primary-color, #fff);
+        color: var(--ds-on-accent);
         text-align: center;
         font-weight: 700;
         padding: 6px 12px;

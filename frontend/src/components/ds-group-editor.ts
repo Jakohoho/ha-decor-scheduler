@@ -83,11 +83,12 @@ export class DsGroupEditor extends DsBase {
       .top {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 4px;
         flex-wrap: wrap;
+        margin-inline: -8px; /* am Handy stehen Zurück und ⋮ unter Menü und ⋮ der Kopfzeile */
       }
       @media (max-width: 640px) {
-        .top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 4px; }
+        .top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; }
         .top h1 { font-size: 1.25rem; text-align: center; }
       }
       .summary-text { margin-top: 3px; }
@@ -99,7 +100,7 @@ export class DsGroupEditor extends DsBase {
       .blocks {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 12px;
         min-width: 0;
       }
       @container (min-width: 870px) {
@@ -127,8 +128,12 @@ export class DsGroupEditor extends DsBase {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 10px 14px;
+        padding: 8px 12px;
         min-height: 56px;
+      }
+      /* Das Tippziel darf in den Innenabstand ragen, sonst wären Blöcke mit „?“ höher als die übrigen */
+      details.block > summary .icon-btn {
+        margin-block: -4px;
       }
       details.block > summary::-webkit-details-marker {
         display: none;
@@ -139,17 +144,12 @@ export class DsGroupEditor extends DsBase {
       details.block > summary .ic {
         width: 36px;
         height: 36px;
-        border-radius: 10px;
-        background: var(--ds-accent-soft);
-        color: var(--ds-accent);
+        border-radius: var(--ds-radius-in);
+        background: var(--ds-surface);
+        color: var(--ds-text);
         display: grid;
         place-items: center;
         flex: none;
-      }
-      details.identity > summary,
-      details.pv > summary {
-        min-height: 48px;
-        padding-block: 4px;
       }
       .block-summary {
         min-width: 0;
@@ -160,7 +160,7 @@ export class DsGroupEditor extends DsBase {
         white-space: normal;
       }
       .preview-errors {
-        padding: 8px 14px;
+        padding: 8px 12px;
       }
       /* Aufbau in drei Ebenen: Block (offen: farbiger Kopf) → getönte Fläche → weiße Abschnitte mit eigener Kopfzeile */
       details.block {
@@ -179,7 +179,7 @@ export class DsGroupEditor extends DsBase {
       .sect,
       details.sub {
         border: 1px solid var(--ds-line);
-        border-radius: 12px;
+        border-radius: var(--ds-radius-in);
         background: var(--ds-card);
         overflow: clip;
       }
@@ -190,7 +190,7 @@ export class DsGroupEditor extends DsBase {
         min-height: 48px;
         padding: 4px 4px 4px 12px;
         border-bottom: 1px solid var(--ds-line);
-        background: color-mix(in srgb, var(--ds-accent) 6%, var(--ds-card));
+        background: var(--ds-surface);
       }
       .sect > header .title {
         flex: 1 1 auto;
@@ -233,7 +233,7 @@ export class DsGroupEditor extends DsBase {
         font-size: 0.875rem;
       }
       details.sub {
-        border-inline-start: 4px solid var(--ds-accent);
+        border-inline-start: 4px solid var(--ds-outline);
       }
       details.sub > summary {
         list-style: none;
@@ -280,7 +280,7 @@ export class DsGroupEditor extends DsBase {
         min-width: 0;
         justify-content: space-between;
         text-align: start;
-        border-radius: 12px;
+        border-radius: var(--ds-radius-in);
         padding: 6px 12px;
         font-weight: 400;
       }
@@ -322,11 +322,11 @@ export class DsGroupEditor extends DsBase {
         position: sticky;
         bottom: 0;
         z-index: 3;
-        background: var(--ds-card);
+        background: var(--ds-card-solid);
         border: 1px solid var(--ds-line);
         border-radius: var(--ds-radius);
         box-shadow: 0 -4px 16px rgb(0 0 0 / 0.15);
-        padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px) * 0);
+        padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px) * 0);
         display: flex;
         flex-wrap: wrap;
         gap: 10px 12px;
@@ -347,7 +347,6 @@ export class DsGroupEditor extends DsBase {
         border-top: 0;
       }
       .computed {
-        color: var(--ds-accent);
         font-weight: 600;
         font-size: 0.8125rem;
       }

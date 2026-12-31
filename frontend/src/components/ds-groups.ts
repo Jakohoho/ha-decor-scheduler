@@ -54,7 +54,7 @@ export class DsGroups extends DsBase {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 6px;
+        gap: 4px;
         padding: 6px 0;
         border: 0;
         border-radius: 9px;
@@ -70,6 +70,11 @@ export class DsGroups extends DsBase {
         align-items: center;
         gap: 4px;
         max-width: 100%;
+        margin-bottom: 4px;
+      }
+      /* Feste Breite: Der Schalter springt nicht, wenn die Beschriftung von „an“ auf „aus“ wechselt */
+      .group-switch {
+        min-width: 5rem;
       }
       .create-group {
         align-self: flex-start;
@@ -116,10 +121,11 @@ export class DsGroups extends DsBase {
       <div class="group-head">
         <button class="group-main" @click=${() => this.ctx.go({ view: "group", id: g.id })} aria-label=${t("group.open", { name: g.name })}>
           <span class="group-title"><span class="group-accent wrap">${g.name}</span>${icon(mdiPencilOutline, true)}</span>
-          <span class="small tone-${STATUS_TONE[g.status]} wrap">${t(`status.${g.status}`)}
-            ${c.total ? html` · <span class="nb">${t("group.count_on", { on: c.on, total: c.total })}</span>` : nothing}
-            ${c.unreachable ? html` · ${t("group.unreachable", { n: c.unreachable })}` : nothing}
-          </span>
+          <span class="status tone-${STATUS_TONE[g.status]} wrap"
+            >${t(`status.${g.status}`)}${c.total ? html`\u00a0· <span class="nb">${t("group.count_on", { on: c.on, total: c.total })}</span>` : nothing}${c.unreachable
+              ? html`\u00a0· <span class="unreachable">${t("group.unreachable", { n: c.unreachable })}</span>`
+              : nothing}</span
+          >
           ${until ? html`<span class="small muted wrap">${t("reason.not_controlled.paused_until", { until: `${fmtDate(until, fmt)}\u00a0${fmtTime(until, fmt)}` })}</span>` : nothing}
         </button>
         ${groupSwitch({
@@ -240,7 +246,7 @@ export class DsGroups extends DsBase {
             ${this.restoreAuto ? this.renderWouldSwitch(r.a, r.check) : html`<p class="small muted wrap">${t("archive.preview_off")}</p>`}
             <p class="small muted wrap">${t("archive.restore_note")}</p>
           </div>
-          <div slot="footer" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:flex-end">
+          <div slot="footer">
             ${plan.open.length ? html`<span class="small tone-error wrap" style="flex:1 1 12rem;align-self:center">${t("archive.blocked_note", { n: plan.open.length })}</span>` : nothing}
             <button class="btn primary" data-action="do-restore" ?disabled=${plan.open.length > 0 || this.restoring} @click=${() => void this.doRestore(r.a)}>${t("archive.restore")}</button>
           </div>`

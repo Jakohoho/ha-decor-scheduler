@@ -25,10 +25,11 @@ export class DsDialogs extends DsBase {
       .set {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px 12px;
         flex-wrap: wrap;
         justify-content: space-between;
         min-height: 48px;
+        padding-block: 4px;
       }
       .set > span {
         flex: 1 1 14rem;

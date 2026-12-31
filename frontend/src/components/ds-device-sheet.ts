@@ -10,8 +10,8 @@ import type { DevicePick } from "./ds-device-picker";
 import type { TimedConfirm } from "./ds-timed";
 import { displayName, istSpans, sollSpans } from "../derive";
 import { addDays, fmtDate, fmtDateLong, fmtWhen, minutesOfDay } from "../format";
-import { DEVIATIONS, historyText, historyTime } from "../history-text";
-import { isOn } from "../overview";
+import { historyText, historyTime, historyTone } from "../history-text";
+import { isOffline, isOn } from "../overview";
 import { decisionLine, decisionTone, executionNote } from "../reasons";
 import { shared } from "../styles";
 import type { Explain, ExplainChain, HistoryEntry, MemberView, PlanEdge } from "../types";
@@ -36,8 +36,10 @@ export class DsDeviceSheet extends DsBase {
         align-items: flex-start;
         font-size: 0.9375rem;
       }
-      .chain .passed {
-        color: var(--ds-text2);
+      .chain li > :first-child {
+        display: grid;
+        place-items: center;
+        height: 1.4em; /* Symbol auf Höhe der ersten Textzeile, alle Zeilen gleich hoch */
       }
       .chain .applies {
         font-weight: 700;
@@ -45,7 +47,6 @@ export class DsDeviceSheet extends DsBase {
       }
       .chain .not_reached {
         color: var(--ds-text2);
-        opacity: 0.7;
       }
       .week {
         display: flex;
@@ -89,6 +90,9 @@ export class DsDeviceSheet extends DsBase {
       }
       .events .dev {
         color: var(--ds-warn);
+      }
+      .events .hand {
+        color: var(--ds-accent);
       }
     `,
   ];
@@ -190,6 +194,7 @@ export class DsDeviceSheet extends DsBase {
     const dayEvents = this.history
       .filter((e) => e.time && new Date(e.time).toLocaleDateString("sv", { timeZone: fmt.tz }) === this.day)
       .sort((a, b) => a.time.localeCompare(b.time));
+    const failed = !!chain && decisionTone(chain.decision, member) === "error";
     return html`<ds-sheet ?open=${!!tgt} heading=${name} closeLabel=${t("common.close")} full wide @sheet-closed=${() => this.dispatchEvent(new CustomEvent("device-closed"))}>
       ${!this.explain
         ? html`<p class="muted">${t("common.loading")}</p>`
@@ -200,8 +205,8 @@ export class DsDeviceSheet extends DsBase {
               <div class="small muted wrap">${member?.name ?? ""} · <span class="nb">${tgt?.entityId}</span></div>
               <div class="small wrap"><b>${chain.group_name}</b></div>
               ${member
-                ? html`<div class="banner ${decisionTone(chain.decision, member) === "error" ? "error" : decisionTone(chain.decision, member) === "warn" ? "" : "info"}">
-                    ${icon(decisionTone(chain.decision, member) === "on" || decisionTone(chain.decision, member) === "off" ? "info" : "alert")}
+                ? html`<div class="banner ${failed ? "error" : isOffline(member) ? "" : "info"}">
+                    ${icon(failed || isOffline(member) ? "alert" : "info")}
                     <span class="wrap">${decisionLine(chain.decision, this.lineCtx(), member)}${executionNote(member, t) ? html` · <b>${executionNote(member, t)}</b>` : nothing}</span>
                   </div>`
                 : nothing}
@@ -232,7 +237,7 @@ export class DsDeviceSheet extends DsBase {
               ${dayEvents.length
                 ? html`<ul class="events">
                     ${dayEvents.map(
-                      (e) => html`<li><time>${historyTime(e, fmt)}</time><span class="wrap ${DEVIATIONS.has(e.kind) ? "dev" : ""}">${historyText(e, t)}</span></li>`,
+                      (e) => html`<li><time>${historyTime(e, fmt)}</time><span class="wrap ${historyTone(e.kind)}">${historyText(e, t)}</span></li>`,
                     )}
                   </ul>`
                 : html`<p class="muted small">${t("device.no_events")}</p>`}

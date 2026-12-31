@@ -25,28 +25,35 @@ export class DsTimebar extends LitElement {
       .axis {
         display: flex;
         justify-content: space-between;
-        font-size: 0.6875rem;
+        font-size: 0.75rem;
+        line-height: 1.2;
         color: var(--ds-text2);
         font-variant-numeric: tabular-nums;
         padding: 0 1px;
       }
       .soll {
-        fill: none;
-        stroke: var(--ds-accent);
+        fill: var(--ds-light-soft);
+        stroke: var(--ds-light-line);
         stroke-width: 1.5;
       }
       .ist {
-        fill: var(--ds-accent);
+        fill: var(--ds-light);
+        stroke: var(--ds-light-line); /* auf Hell hebt erst der Rand das Gold vom Plan ab */
+        stroke-width: 1.5;
       }
       .track {
-        fill: var(--ds-accent-soft);
+        fill: var(--ds-surface);
+      }
+      /* Die Leiste wird nur in der Breite gedehnt, die Linien sollen trotzdem überall gleich dick sein */
+      :is(.soll, .ist, .tick, .now, .gap) {
+        vector-effect: non-scaling-stroke;
       }
       .tick {
         stroke: var(--ds-line);
         stroke-width: 1;
       }
       .now {
-        stroke: var(--ds-warn);
+        stroke: var(--ds-text);
         stroke-width: 2;
       }
       .gap {
@@ -54,6 +61,27 @@ export class DsTimebar extends LitElement {
         stroke: var(--ds-warn);
         stroke-width: 2;
         stroke-dasharray: 2 3;
+      }
+      @media (forced-colors: active) {
+        svg.bar {
+          forced-color-adjust: none;
+        }
+        :is(.track, .soll) {
+          fill: Canvas;
+          stroke: CanvasText;
+        }
+        :is(.soll, .ist) {
+          stroke: Highlight;
+        }
+        .ist {
+          fill: Highlight;
+        }
+        :is(.tick, .now) {
+          stroke: CanvasText;
+        }
+        .gap {
+          stroke: GrayText;
+        }
       }
     `,
   ];

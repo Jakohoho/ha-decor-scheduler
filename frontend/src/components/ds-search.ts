@@ -19,7 +19,7 @@ export class DsSearch extends DsBase {
       .page {
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
         padding: 16px;
         max-width: 760px;
         margin: 0 auto;
@@ -38,17 +38,17 @@ export class DsSearch extends DsBase {
         padding-inline-start: 44px;
         min-height: 56px;
         font-size: 1.125rem;
-        border: 2px solid var(--ds-accent);
+        border: 2px solid var(--ds-outline);
       }
       h3.sec {
         font-size: 0.75rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--ds-text2);
-        margin-top: 6px;
+        margin-top: 8px;
       }
       .hit {
-        padding: 14px 16px;
+        padding: 12px 16px;
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
@@ -120,11 +120,11 @@ export class DsSearch extends DsBase {
     const archived = r.assignments.filter((a) => a.archived);
     const name = active?.decor_name || r.name || r.entity_id;
     return html`<div class="card hit">
-      <span style="color:var(--ds-accent)">${icon(r.domain === "light" ? "bulb" : "plug")}</span>
+      <span class="muted">${icon(r.domain === "light" ? "bulb" : "plug")}</span>
       <button class="hitmain" @click=${() => this.ctx.openDevice(r.entity_id, active?.group_id)} aria-label=${t("device.open", { name })}>
         <b class="wrap">${name}</b>
         <div class="small muted wrap">${[r.name && r.name !== name ? r.name : "", r.area ?? "", r.entity_id].filter(Boolean).join(" · ")}</div>
-        ${active ? html`<div class="small wrap" style="color:var(--ds-accent)"><b>${active.group_name}</b></div>` : nothing}
+        ${active ? html`<div class="small wrap"><b>${active.group_name}</b></div>` : nothing}
         ${r.line ? html`<div class="small wrap tone-muted">${decisionLine(r.line, this.lineCtx())}</div>` : nothing}
         ${!active && archived.length ? html`<div class="small muted wrap">${t("search.only_archive", { group: archived.map((a) => a.group_name).join(", ") })}</div>` : nothing}
         ${active && archived.length ? html`<div class="small muted wrap">${t("search.also_archive", { group: archived.map((a) => a.group_name).join(", ") })}</div>` : nothing}
