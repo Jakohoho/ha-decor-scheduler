@@ -11,7 +11,7 @@ import "./ds-timebar";
 import "./ds-timed";
 import type { TimedConfirm } from "./ds-timed";
 import { groupSwitch, occasionHead } from "./group-parts";
-import { byOccasion, displayName, groupCounts, groupParts, isHeld, isNoteworthy, notices, sameTemporary, temporaryLines, type GroupPart, type Notice } from "../derive";
+import { byOccasion, displayName, groupCounts, groupParts, isHeld, isNoteworthy, notices, sameTemporary, scopeOn, temporaryLines, type GroupPart, type Notice } from "../derive";
 import { addDays, fmtDate, fmtDateLong, fmtTime, minutesOfDay } from "../format";
 import { groupPlanSpans, hasPresence, isOffline, isOn, overviewPreview, presenceAffects, presenceChanges } from "../overview";
 import { decisionLine, executionNote } from "../reasons";
@@ -248,7 +248,7 @@ export class DsOverview extends DsBase {
         this.plans = new Map();
       }
       for (const [id, on] of this.switching) {
-        if (this.waits.get(id)?.devices !== this.scopeDevices(id) || this.scopeMembers(id).every((m) => !m.exists || isOffline(m) || m.state === (on ? "on" : "off"))) this.settle(id);
+        if (this.waits.get(id)?.devices !== this.scopeDevices(id) || this.reported(id, on)) this.settle(id);
       }
     }
   }
@@ -258,11 +258,28 @@ export class DsOverview extends DsBase {
     return part === null ? g.id : `${g.id}/${part}`;
   }
 
+  /** Gruppe und Untergruppe zu einem Schlüssel; null bei einem einzelnen Gerät. */
+  private scopeOf(key: string): { g: GroupView; part: string | null } | null {
+    const cut = key.indexOf("/");
+    const g = this.ctx.state.groups[cut < 0 ? key : key.slice(0, cut)];
+    return g ? { g, part: cut < 0 ? null : key.slice(cut + 1) } : null;
+  }
+
+  /**
+   * Zeigt der gemeldete Stand den gewünschten Zustand? Mit Automatik steht das Soll sofort fest, ein Gerät, das nicht
+   * reagiert, hält Gruppe und Untergruppe also nicht auf. Ohne Automatik und bei einzelnen Geräten zählt die Rückmeldung.
+   */
+  private reported(key: string, on: boolean): boolean {
+    const scope = this.scopeOf(key);
+    const members = this.scopeMembers(key);
+    if (scope && members.every((m) => !isHeld(scope.g, m.subgroup_id))) return scopeOn(scope.g, scope.part) === on;
+    return members.every((m) => !m.exists || isOffline(m) || m.state === (on ? "on" : "off"));
+  }
+
   private scopeMembers(key: string): MemberView[] {
     const { groups } = this.ctx.state;
-    const cut = key.indexOf("/");
-    const g = groups[cut < 0 ? key : key.slice(0, cut)];
-    if (g) return cut < 0 ? g.members : g.members.filter((m) => m.subgroup_id === key.slice(cut + 1));
+    const scope = this.scopeOf(key);
+    if (scope) return scope.part === null ? scope.g.members : scope.g.members.filter((m) => m.subgroup_id === scope.part);
     return Object.values(groups).flatMap((x) => x.members).filter((m) => m.entity_id === key);
   }
 
@@ -411,7 +428,7 @@ export class DsOverview extends DsBase {
   private renderPart(g: GroupView, p: GroupPart): unknown {
     const { t } = this.ctx;
     const name = p.name || t("editor.subgroup_unnamed");
-    const on = this.switching.get(this.scopeKey(g, p.id)) ?? p.members.some(isOn);
+    const on = this.switching.get(this.scopeKey(g, p.id)) ?? scopeOn(g, p.id);
     // Hält die ganze Gruppe an, steht der Grund schon über den Geräten
     const paused = !g.automation.hold && isHeld(g, p.id);
     return html`<section class="part" data-part=${p.id} aria-label=${name}>
@@ -464,7 +481,7 @@ export class DsOverview extends DsBase {
   private groupSwitch(g: GroupView): unknown {
     const { t } = this.ctx;
     const c = groupCounts(g);
-    const on = this.switching.get(g.id) ?? c.on > 0;
+    const on = this.switching.get(g.id) ?? scopeOn(g, null);
     return groupSwitch({
       kind: "manual",
       label: t("group.manual_of", { name: g.name }),

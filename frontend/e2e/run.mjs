@@ -116,6 +116,7 @@ const openSub = async (p, id) => {
 const patchGroup = async (p, id, patch) => {
   await p.evaluate(([gid, x]) => {
     const g = Object.assign(window.__mock.state.groups[gid], x);
+    window.__mock.sync();
     for (const e of window.__mock.subs) if (e.active) e.cb({ type: "delta", groups: { [gid]: structuredClone(g) } });
   }, [id, patch]);
   await p.waitForTimeout(100);
@@ -824,6 +825,84 @@ async function functional() {
     await page.waitForTimeout(150);
     const clear = await calls(page, "command/clear_override");
     check(clear.length === 1 && clear[0].subgroup_id === "balkon" && !clear[0].member_ids && !(await part.locator('[data-action="part-clear"]').count()), "Untergruppe gemeinsam zurück zur Automatik", JSON.stringify(clear[0]));
+    await page.context().close();
+  });
+  await guard("16ab. Schalter zeigt, was gelten soll, nicht ob noch irgendwo ein Gerät an ist", async () => {
+    page = await newPage();
+    await open(page);
+    await card(page).locator("ds-group-head button.head").click();
+    const part = card(page).locator('[data-part="balkon"]').locator(".part-head").getByRole("switch");
+    const device = (id) => card(page).locator(`[data-device="${id}"]`).getByRole("switch");
+    const label = () => card(page).locator(".group-switch").innerText();
+    const sheet = page.locator("ds-overview ds-timed-sheet ds-sheet[open]");
+    /** Alle Geräte nach Plan, `stuck` macht das Gegenteil. */
+    const plan = async (target, stuck = []) => {
+      await page.evaluate(([on, odd]) => {
+        for (const m of window.__mock.state.groups.stube.members) {
+          m.temporary = m.override = null;
+          m.decision = { target: on, stage: on ? 8 : 5, code: on ? "on_schedule" : "schedule", until: null, notes: [], extra: {} };
+          m.state = odd.includes(m.entity_id) !== on ? "on" : "off";
+        }
+      }, [target, stuck]);
+      await patchGroup(page, "stube", { in_window: target });
+    };
+
+    await plan(false, ["light.balkon"]);
+    check(!(await manualSwitch(page).isChecked()) && /^Off now/.test(await label()) && !(await part.isChecked()) && (await device("light.balkon").isChecked()), "Tagsüber hängt ein Gerät auf an: Gruppe und Untergruppe aus, das Gerät zeigt an", await label());
+    await manualSwitch(page).click();
+    await sheet.locator("dialog[open]").waitFor();
+    check((await sheet.getByRole("button", { name: "On", exact: true }).getAttribute("aria-pressed")) === "true", "Antippen bietet Einschalten an");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    await plan(true, ["light.balkon"]);
+    check((await manualSwitch(page).isChecked()) && (await part.isChecked()) && !(await device("light.balkon").isChecked()), "Abends geht ein Gerät nicht an: Gruppe und Untergruppe an");
+
+    // Gruppe für eine Zeit aus, ein Gerät einzeln wieder an, danach zurück zum Plan
+    await plan(true);
+    await manualSwitch(page).click();
+    await sheet.locator("[data-timed-confirm]").click();
+    await sheet.waitFor({ state: "detached" });
+    await page.waitForTimeout(200);
+    await device("light.fenster").click();
+    await page.waitForTimeout(200);
+    check((await device("light.fenster").isChecked()) && !(await manualSwitch(page).isChecked()) && !(await part.isChecked()), "Ein Gerät von Hand wieder an: Schalter bleibt aus");
+    await page.evaluate(() => { for (const m of window.__mock.state.groups.stube.members) m.temporary = null; });
+    await patchGroup(page, "stube", {});
+    check((await manualSwitch(page).isChecked()) && (await part.isChecked()), "Zeit abgelaufen: Schalter ist wieder an");
+
+    // Ein Gerät reagiert nicht: „Zurück zur Automatik“ wirkt trotzdem sofort, nicht erst nach der Wartezeit
+    await plan(true);
+    await page.evaluate(() => window.__mock.stuck.add("light.balkon"));
+    await manualSwitch(page).click();
+    await sheet.locator("[data-timed-confirm]").click();
+    await sheet.waitFor({ state: "detached" });
+    await page.waitForTimeout(300);
+    check(!(await manualSwitch(page).isChecked()) && !(await part.isChecked()) && (await device("light.balkon").isChecked()), "Gruppe vorübergehend aus, ein Gerät reagiert nicht: Schalter aus");
+    await card(page).locator('[data-control="temporary"] [data-action="clear"]').click();
+    await page.waitForTimeout(300);
+    check(await manualSwitch(page).isChecked(), "Zurück zur Automatik: Schalter sofort an");
+
+    // Ohne Automatik zählt, was die meisten Geräte tun
+    await page.evaluate(() => { const g = window.__mock.state.groups.stube; for (const m of g.members) m.state = m.entity_id === "light.balkon" ? "on" : "off"; });
+    await patchGroup(page, "stube", { automation: { enabled: false, paused_until: null, subgroups: {}, hold: "paused" } });
+    check(!(await manualSwitch(page).isChecked()) && (await part.isChecked()), "Ohne Automatik, 1 von 4 an: Gruppe aus, Untergruppe an");
+    await manualSwitch(page).click();
+    await page.waitForTimeout(300);
+    check((await calls(page, "command/switch")).at(-1).state === true && (await manualSwitch(page).isChecked()), "Antippen schaltet direkt alle ein");
+    await page.context().close();
+
+    // Ohne Automatik schnell aus und wieder an, die Geräte melden sich verspätet: Der Schalter springt dazwischen nicht zurück
+    page = await newPage();
+    await open(page, { echo: "900" });
+    await page.evaluate(() => { for (const [i, m] of window.__mock.state.groups.stube.members.entries()) { m.override = null; m.state = i < 2 ? "on" : "off"; } });
+    await patchGroup(page, "stube", { automation: { enabled: false, paused_until: null, subgroups: {}, hold: "paused" } });
+    check(await manualSwitch(page).isChecked(), "Ohne Automatik, 2 von 4 an: an");
+    await manualSwitch(page).click();
+    await page.waitForTimeout(400);
+    await manualSwitch(page).click();
+    const seen = [];
+    for (let i = 0; i < 20; i++) { seen.push(await manualSwitch(page).isChecked()); await page.waitForTimeout(80); }
+    check(seen.every(Boolean) && (await calls(page, "command/switch")).map((c) => c.state).join() === "false,true", "Schnell aus und wieder an: Schalter bleibt an", seen.map(Number).join(""));
     await page.context().close();
   });
   await guard("16b. Editor: Untergruppen einklappbar, zwei klar getrennte Schalter, Geräte zuordnen", async () => {

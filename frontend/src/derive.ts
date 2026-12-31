@@ -209,6 +209,27 @@ export function groupCounts(g: GroupView): { on: number; total: number; unreacha
   };
 }
 
+/**
+ * Stand des Schalters einer Gruppe (`part` null) oder Untergruppe: was für die meisten ihrer Geräte gerade gelten soll.
+ * Ein Gerät, das nicht reagiert oder einzeln von Hand geschaltet ist, kippt ihn nicht. Geräte ohne Automatik haben kein
+ * Soll, für sie zählt, was sie gerade tun.
+ * Bei Gleichstand scheiden nacheinander die Geräte aus, die am wenigsten über die Gruppe sagen (`rank` von hinten):
+ * 3 ohne Automatik · 2 von Hand · 1 vorübergehend · 0 nach Plan. Steht es auch dann gleich, gilt „an“.
+ */
+export function scopeOn(g: GroupView, part: string | null): boolean {
+  const votes = g.members.flatMap((m) => {
+    if (!m.exists || (part !== null && m.subgroup_id !== part)) return [];
+    const { target, code } = m.decision;
+    if (target === null || isHeld(g, m.subgroup_id)) return isOffline(m) ? [] : [{ on: isOn(m), rank: 3 }];
+    return [{ on: target, rank: code === "manual" ? 2 : code === "temporary" ? 1 : 0 }];
+  });
+  for (let max = 3; max >= 0; max--) {
+    const lead = votes.reduce((n, v) => (v.rank > max ? n : n + (v.on ? 1 : -1)), 0);
+    if (lead) return lead > 0;
+  }
+  return votes.length > 0;
+}
+
 /** Ist die Automatik der Gruppe aktiv? Eine zeitliche Pause (`paused_until` nach `now`) zählt als pausiert. */
 export function isAutomationActive(
   automation: Pick<GroupView["automation"], "enabled" | "paused_until">,

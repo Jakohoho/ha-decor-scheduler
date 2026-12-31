@@ -293,6 +293,64 @@ await guard("Untergruppen (Pixel 7)", async () => {
   }
 });
 
+// 2aa) Schalter zeigt, was gelten soll: ein Gerät hängt auf an; Gruppe für kurze Zeit aus, ein Gerät einzeln wieder an
+await guard("Schalterstand gegen echtes Backend (Pixel 7)", async () => {
+  const before = await ws((call) => call("decor_scheduler/state"));
+  const gid = before.group_order.find((g) => before.groups[g].name === "Haus B Fenster");
+  const original = before.groups[gid].config;
+  const group = async () => (await ws((call) => call("decor_scheduler/state"))).groups[gid];
+  const clock = (h) => new Date(Date.now() + h * 3600000).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+  const edge = (time) => ({ type: "time", time, not_before: null, not_after: null });
+  const plan = async (from, to, count = original.members.length) => {
+    const g = await group();
+    const [start, end] = [clock(from), clock(to)];
+    await ws((call) => call("decor_scheduler/group/update", { revision: g.revision, group: { ...original, presence: { mode: "none", early_off_at: null, sources: [] }, subgroups: [],
+      members: original.members.slice(0, count).map((m) => ({ ...m, subgroup_id: null })),
+      windows: [{ id: "jetzt", label: "Jetzt", start: edge(start), end: edge(end), end_next_day: end < start, weekdays: null }] } }));
+  };
+  const service = (name, data) => ws((call) => call("call_service", { domain: "decor_testdevices", service: name, service_data: data }));
+  const [first, ...others] = original.members.map((m) => m.entity_id);
+  const settled = async (want) => { for (let i = 0; i < 40; i++) { const g = await group(); if (g.members.every((m) => m.state === (want[m.entity_id] ?? want.rest))) return true; await new Promise((r) => setTimeout(r, 500)); } return false; };
+  const page = await newPage(PROFILES.pixel7);
+  try {
+    await plan(-1, 2);
+    check(await settled({ rest: "on" }), "Ausgangslage: Plan an, alle Geräte an");
+    await openPanel(page);
+    const card = page.locator(`ds-overview [data-group="${gid}"]`);
+    const sw = card.locator(".group-switch").getByRole("switch");
+    await card.locator("ds-group-head button.head").click();
+    check(await sw.isChecked(), "Plan an: Schalter an");
+
+    await service("set_behavior", { entity_id: first, fail: true });
+    await plan(3, 4);
+    check(await settled({ rest: "off", [first]: "on" }), "Plan aus, ein Gerät reagiert nicht und bleibt an", JSON.stringify((await group()).members.map((m) => m.state)));
+    await page.waitForTimeout(1000);
+    check(!(await sw.isChecked()) && /^Jetzt aus/.test(await card.locator(".group-switch").innerText()) && new RegExp(`1 von ${others.length + 1} an`).test(await card.locator("ds-group-head").evaluate((el) => window.__deepText(el))), "Schalter aus, Zähler nennt das eine Gerät");
+    await page.screenshot({ path: join(outDir, "schalter-ein-geraet-haengt-pixel7.png") });
+    await service("set_behavior", { entity_id: first, fail: false });
+
+    // Mit genau zwei Geräten steht es danach 1:1
+    await plan(-1, 2, 2);
+    check((await settled({ rest: "on" })) && (await group()).members.length === 2, "Wieder Plan an, beide Geräte an");
+    await ws((call) => call("decor_scheduler/command/temporary", { group_id: gid, state: false, duration_s: 20 }));
+    check(await settled({ rest: "off" }), "Gruppe für 20 s aus");
+    await card.locator(`[data-device="${first}"]`).getByRole("switch").click();
+    check(await settled({ rest: "off", [first]: "on" }), "Ein Gerät im Panel wieder an");
+    check(!(await sw.isChecked()), "Schalter bleibt aus");
+    await page.screenshot({ path: join(outDir, "schalter-ein-geraet-von-hand-pixel7.png") });
+    check(await settled({ rest: "on" }), "Zeit abgelaufen, alle Geräte an");
+    await page.waitForTimeout(1000);
+    const g = await group();
+    check((await sw.isChecked()) && g.members.find((m) => m.entity_id === first).decision.code === "manual", "Schalter wieder an, das eine Gerät gilt noch als von Hand geschaltet");
+  } finally {
+    await service("set_behavior", { entity_id: first, fail: false }).catch(() => undefined);
+    await ws((call) => call("decor_scheduler/command/clear_override", { group_id: gid })).catch(() => undefined);
+    const g = await group();
+    await ws((call) => call("decor_scheduler/group/update", { group: original, revision: g.revision }));
+    await page.context().close();
+  }
+});
+
 // 2b) Companion App randlos (Pixel 10): untere Leiste sofort sichtbar; Gerät in der Übersicht schalten
 await guard("Pixel 10 randlos: untere Leiste und Schalten in der Übersicht", async () => {
   const page = await newPage({ ...devices["Pixel 7"], viewport: { width: 412, height: 923 } });

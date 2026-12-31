@@ -19,6 +19,27 @@ export function createMock(fixture, opts = {}) {
     return day === 1 ? g.plan.tomorrow : g.plan.today;
   };
 
+  // Soll je Gerät wie die Prüfkette des Backends (planner.decide): fehlt · vorübergehend · ohne Automatik · von Hand · Plan
+  const plans = new Map();
+  const reachable = (x) => x.state === "on" || x.state === "off";
+  const reacts = (x) => reachable(x) && !mock.stuck.has(x.entity_id);
+  const sync = () => {
+    for (const g of Object.values(state.groups))
+      for (const x of g.members) {
+        const { code } = x.decision;
+        if (!["missing", "temporary", "not_controlled", "manual"].includes(code)) plans.set(x.entity_id, x.decision);
+        const set = (target, stage, next, until = null) => {
+          if (code !== next || x.decision.target !== target) x.decision = { target, stage, code: next, until, notes: [], extra: {} };
+        };
+        const reason = g.automation.hold ?? (g.automation.subgroups[x.subgroup_id] === false ? "subgroup_paused" : null);
+        if (!x.exists) set(null, 1, "missing");
+        else if (x.temporary) set(x.temporary.state, 2, "temporary", x.temporary.until);
+        else if (reason) x.decision = { target: null, stage: 3, code: "not_controlled", until: null, notes: [], extra: { reason } };
+        else if (x.override) set(x.override.state, 4, "manual", x.override.until);
+        else x.decision = plans.get(x.entity_id) ?? { target: g.in_window, stage: g.in_window ? 8 : 5, code: g.in_window ? "on_schedule" : "schedule", until: null, notes: [], extra: {} };
+      }
+  };
+
   const handlers = {
     state: () => state,
     "device/search": (m) => {
@@ -134,10 +155,16 @@ export function createMock(fixture, opts = {}) {
     "command/switch": (m) => {
       // wie das Backend: Antwort sofort, das Gerät meldet sich erst danach (opts.echoMs; negativ = nie)
       const g = state.groups[m.group_id];
-      const hit = g.members.filter((x) => (m.member_ids ? m.member_ids.includes(x.id) : m.subgroup_id ? x.subgroup_id === m.subgroup_id : true) && x.exists && x.state !== "unavailable");
+      const hit = g.members.filter((x) => (m.member_ids ? m.member_ids.includes(x.id) : m.subgroup_id ? x.subgroup_id === m.subgroup_id : true) && x.exists);
       const echo = opts.echoMs ?? 0;
-      for (const x of g.members) if (hit.includes(x)) x.temporary = null; // neuester Befehl gilt
-      if (echo >= 0) setTimeout(() => { for (const x of hit) x.state = m.state ? "on" : "off"; push(); }, echo);
+      const since = new Date(Math.max(Date.now(), Date.parse(state.now))).toISOString(); // ein Zeitpunkt je Befehl
+      for (const x of hit) {
+        x.temporary = null; // neuester Befehl gilt; mit Automatik ist das Handbetrieb
+        const free = g.automation.hold || g.automation.subgroups[x.subgroup_id] === false;
+        x.override = free ? null : { state: m.state, since, until: null, source: "user:u-admin", user_id: "u-admin" };
+      }
+      push();
+      if (echo >= 0) setTimeout(() => { for (const x of hit) if (reacts(x)) x.state = m.state ? "on" : "off"; push(); }, echo);
       return null;
     },
     "command/temporary": (m) => {
@@ -146,21 +173,17 @@ export function createMock(fixture, opts = {}) {
       const until = m.until ?? new Date(Math.max(Date.now(), Date.parse(state.now)) + m.duration_s * 1000).toISOString();
       const hit = g.members.filter((x) => (m.member_ids ? m.member_ids.includes(x.id) : m.subgroup_id ? x.subgroup_id === m.subgroup_id : true) && x.exists);
       for (const x of hit) {
-        x.temporary = { state: m.state, until, user_id: "u-admin", restore: x.temporary?.restore ?? x.state === "on" };
+        x.temporary = { state: m.state, until, user_id: "u-admin", restore: x.temporary ? x.temporary.restore : reachable(x) ? x.state === "on" : null };
         x.override = null;
-        x.decision = { target: m.state, stage: 2, code: "temporary", until, notes: [], extra: {} };
       }
       push();
       const echo = opts.echoMs ?? 0;
-      if (echo >= 0) setTimeout(() => { for (const x of hit) if (x.state !== "unavailable") x.state = m.state ? "on" : "off"; push(); }, echo);
+      if (echo >= 0) setTimeout(() => { for (const x of hit) if (reacts(x)) x.state = m.state ? "on" : "off"; push(); }, echo);
       return null;
     },
     "command/clear_override": (m) => {
       const g = state.groups[m.group_id];
-      for (const x of g.members.filter((y) => (m.member_ids ? m.member_ids.includes(y.id) : m.subgroup_id ? y.subgroup_id === m.subgroup_id : true))) {
-        if (x.temporary) x.decision = { target: true, stage: 8, code: "on_schedule", until: null, notes: [], extra: {} };
-        x.temporary = x.override = null;
-      }
+      for (const x of g.members.filter((y) => (m.member_ids ? m.member_ids.includes(y.id) : m.subgroup_id ? y.subgroup_id === m.subgroup_id : true))) x.temporary = x.override = null;
       push();
       return null;
     },
@@ -168,6 +191,7 @@ export function createMock(fixture, opts = {}) {
       const g = state.groups[m.group_id];
       if (m.subgroup_id) g.automation.subgroups[m.subgroup_id] = m.enabled;
       else g.automation = { ...g.automation, enabled: m.enabled, paused_until: null, hold: m.enabled ? null : "paused" };
+      for (const x of g.members) if (!m.subgroup_id || x.subgroup_id === m.subgroup_id) x.override = null; // wie die Engine
       push();
       return null;
     },
@@ -244,6 +268,7 @@ export function createMock(fixture, opts = {}) {
   };
   // Laufzeit (Schalten, Automatik, Pause) gehört nicht zur Konfiguration: neuer Stand, gleiche Revision
   const push = () => {
+    sync();
     setTimeout(() => {
       for (const e of subs) if (e.active) e.cb({ type: "snapshot", state: structuredClone(state) });
     }, 0);
@@ -281,6 +306,6 @@ export function createMock(fixture, opts = {}) {
       },
     },
   };
-  const mock = { hass, calls, subs, state, restoreDryRun: opts.restoreDryRun ?? null, updateMs: opts.updateMs ?? 0 };
+  const mock = { hass, calls, subs, state, sync, stuck: new Set(), restoreDryRun: opts.restoreDryRun ?? null, updateMs: opts.updateMs ?? 0 };
   return mock;
 }

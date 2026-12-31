@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byOccasion, groupCounts, groupParts, isHeld, isNoteworthy, istSpans, notices, sameTemporary, sollSpans, temporaryLines } from "../src/derive";
+import { byOccasion, groupCounts, groupParts, isHeld, isNoteworthy, istSpans, notices, sameTemporary, scopeOn, sollSpans, temporaryLines } from "../src/derive";
 import { makeTranslator } from "../src/i18n";
 import { executionNote } from "../src/reasons";
 import type { DecorState, GroupView, HistoryEntry, MemberView, PlanEdge } from "../src/types";
@@ -185,4 +185,107 @@ it("Geräte ohne gültigen Zustand gelten überall gleich als nicht erreichbar",
     expect(isNoteworthy(member({ state: st, decision: { ...m.decision, target: null } })), String(st)).toBe(true);
     expect(executionNote(m, t), String(st)).toBe(t("exec.unavailable"));
   }
+});
+
+describe("Schalter einer Gruppe oder Untergruppe (scopeOn)", () => {
+  type Kind = "plan" | "temp" | "hand" | "free";
+  let n = 0;
+  /** `soll` null = ohne Automatik, dann zählt `state`. */
+  const dev = (kind: Kind, soll: boolean | null, over: Partial<MemberView> = {}): MemberView => {
+    const id = `m${++n}`;
+    const [stage, code] = { plan: [soll ? 8 : 5, soll ? "on_schedule" : "schedule"], temp: [2, "temporary"], hand: [4, "manual"], free: [3, "not_controlled"] }[kind] as [number, string];
+    return member({ id, entity_id: `switch.${id}`, state: soll ? "on" : "off", decision: { target: kind === "free" ? null : soll, stage, code, until: null, notes: [], extra: [] }, ...over });
+  };
+  const times = (k: number, make: () => MemberView): MemberView[] => Array.from({ length: k }, make);
+  const grp = (members: MemberView[], over: Partial<GroupView> = {}): GroupView => ({ ...group("g", members), ...over });
+  const night = (members: MemberView[]): GroupView => grp(members, { in_window: true });
+  const day = (members: MemberView[]): GroupView => grp(members, { in_window: false });
+  const held = (members: MemberView[]): GroupView => grp(members, { automation: { enabled: false, paused_until: null, subgroups: {}, hold: "paused" } });
+  const on = (g: GroupView): boolean => scopeOn(g, null);
+
+  it("tagsüber aus, auch wenn ein Gerät nicht reagiert und an bleibt", () => {
+    expect(on(day([...times(8, () => dev("plan", false)), dev("plan", false, { state: "on", execution: "failed" })]))).toBe(false);
+    expect(on(day([dev("plan", false, { state: "on", execution: "failed" })]))).toBe(false);
+  });
+
+  it("abends an, auch wenn ein Gerät nicht einschaltet", () => {
+    expect(on(night([dev("plan", true), dev("plan", true, { state: "off", execution: "failed" })]))).toBe(true);
+  });
+
+  it("Gruppe vorübergehend aus, ein Gerät wieder von Hand an: aus, nach Ablauf an", () => {
+    expect(on(night([dev("temp", false), dev("hand", true)]))).toBe(false);
+    expect(on(night([dev("plan", true), dev("hand", true)]))).toBe(true);
+    expect(on(night([dev("plan", true), dev("hand", false)]))).toBe(true);
+  });
+
+  it("ein einzelnes abweichendes Gerät kippt den Schalter nie", () => {
+    for (const soll of [true, false])
+      for (const rest of ["plan", "temp"] as const)
+        for (const odd of ["temp", "hand", "free"] as const)
+          for (let k = rest === "temp" && odd === "temp" ? 2 : 1; k < 5; k++)
+            for (const view of [night, day]) expect(on(view([dev(odd, !soll), ...times(k, () => dev(rest, soll))])), `${k}× ${rest} ${soll}, 1× ${odd}`).toBe(soll);
+  });
+
+  it("die Mehrheit zählt, auch wenn sie von Hand geschaltet ist", () => {
+    // Alles von Hand aus, ein Gerät zurück zur Automatik
+    expect(on(night([...times(8, () => dev("hand", false)), dev("plan", true)]))).toBe(false);
+    expect(on(day([dev("hand", true), dev("hand", true), dev("plan", false)]))).toBe(true);
+    expect(on(night([dev("plan", false), dev("plan", false), dev("plan", true)]))).toBe(false);
+  });
+
+  it("alle Geräte von Hand geschaltet: dieser Zustand, bei nur einem Gerät seiner", () => {
+    expect(on(day([dev("hand", true)]))).toBe(true);
+    expect(on(night([dev("hand", false)]))).toBe(false);
+    expect(on(day(times(3, () => dev("hand", true))))).toBe(true);
+  });
+
+  it("weichen alle ab und stehen gleich viele an wie aus: an, egal wann, in welcher Reihenfolge und wie oft geschaltet", () => {
+    const hand = (state: boolean, since: string): MemberView => dev("hand", state, { override: { state, since, until: null, source: "device", user_id: null } });
+    const temp = (state: boolean, restore: boolean | null): MemberView => dev("temp", state, { temporary: { state, until: "2026-12-11T20:00:00Z", user_id: null, restore } });
+    const [t0, t1] = ["2026-12-11T18:00:00+00:00", "2026-12-11T18:05:00+00:00"];
+    for (const view of [night, day]) {
+      // Eine Lampe aus, die andere danach gedimmt (zählt als von Hand an) und umgekehrt
+      expect(on(view([hand(false, t0), hand(true, t1)]))).toBe(true);
+      expect(on(view([hand(false, t1), hand(true, t0)]))).toBe(true);
+      for (const restore of [true, false, null]) expect(on(view([temp(false, restore), temp(true, true)]))).toBe(true);
+    }
+  });
+
+  it("Untergruppe früher aus, Fenster ausgelassen, niemand da: aus", () => {
+    for (const code of ["early_end", "window_excluded", "away", "early_off_present", "not_today"]) {
+      const off = dev("plan", false, { subgroup_id: "s" });
+      off.decision.code = code;
+      const g = night([dev("plan", true), dev("plan", true), off]);
+      expect([scopeOn(g, null), scopeOn(g, "s")], code).toEqual([true, false]);
+    }
+  });
+
+  it("Gleichstand im Plan (z. B. bei einem niemand da): an", () => {
+    expect(on(night([dev("plan", true), dev("plan", false)]))).toBe(true);
+  });
+
+  it("ohne Automatik zählt, was die Geräte gerade tun, bei Gleichstand an", () => {
+    expect(on(held([dev("free", false), dev("free", false), dev("free", true)]))).toBe(false);
+    expect(on(held([dev("free", false), dev("free", true)]))).toBe(true);
+    // Ein noch laufender „Vorübergehend“-Befehl ändert daran nichts: Der Schalter schaltet hier direkt um
+    expect(on(held([dev("temp", false, { state: "on" })]))).toBe(true);
+    expect(on(held([dev("temp", true, { state: "off" }), dev("free", false)]))).toBe(false);
+    expect(on(held(times(2, () => dev("free", false))))).toBe(false);
+    expect(on(held([dev("free", null, { state: "unavailable" }), dev("free", false)]))).toBe(false);
+  });
+
+  it("nicht erreichbare Geräte zählen mit ihrem Soll, fehlende gar nicht", () => {
+    expect(on(night([dev("temp", false, { state: "unavailable" }), dev("hand", true)]))).toBe(false);
+    const missing = (): MemberView => dev("free", null, { exists: false, state: "on" });
+    expect(on(night([missing(), missing(), dev("plan", true)]))).toBe(true);
+    expect(on(day([missing()]))).toBe(false);
+    expect(on(day([]))).toBe(false);
+  });
+
+  it("Untergruppe: nur ihre Geräte, ohne Automatik ihr wirklicher Zustand", () => {
+    const g = night([...times(3, () => dev("plan", true)), dev("plan", false, { subgroup_id: "s", state: "on" })]);
+    expect([scopeOn(g, null), scopeOn(g, "s")]).toEqual([true, false]);
+    const paused = { ...day([dev("plan", false), dev("plan", false), dev("free", true, { subgroup_id: "s" }), dev("free", false, { subgroup_id: "s" })]), automation: { enabled: true, paused_until: null, subgroups: { s: false }, hold: null } };
+    expect([scopeOn(paused, null), scopeOn(paused, "s")]).toEqual([false, true]);
+  });
 });
